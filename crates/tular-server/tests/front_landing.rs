@@ -193,3 +193,97 @@ async fn hero_video_is_served_as_mp4_with_range_when_present() {
         assert!(html.contains("data-hero-video"), "{lang}");
     }
 }
+
+#[tokio::test]
+async fn landing_is_agent_first_in_both_languages() {
+    let (app, _d) = app().await;
+    for (path, h1, title, cta, faq, blog, canonical) in [
+        (
+            "/",
+            "Promo dan referral yang <em>disetel AI agent lo.</em>",
+            "Tular: promo dan referral yang disetel AI agent lo",
+            "Sambungin agent lo",
+            "Gak pakai AI, bisa?",
+            "href=\"/blog\"",
+            "rel=\"canonical\" href=\"http://localhost:8080/\"",
+        ),
+        (
+            "/en",
+            "The promo and referral engine your <em>AI agent runs.</em>",
+            "Tular: the promo and referral engine your AI agent runs",
+            "Connect your agent",
+            "No AI agent, can I still use it?",
+            "href=\"/en/blog\"",
+            "rel=\"canonical\" href=\"http://localhost:8080/en\"",
+        ),
+    ] {
+        let (res, html) = get(&app, path).await;
+        assert_eq!(res.status(), StatusCode::OK, "{path}");
+        assert!(html.contains(h1), "{path} h1");
+        assert!(
+            html.contains(&format!("<title>{title}</title>")),
+            "{path} title"
+        );
+        assert!(
+            html.contains(&format!("property=\"og:title\" content=\"{title}\"")),
+            "{path} og:title"
+        );
+        assert!(
+            html.contains("property=\"og:description\""),
+            "{path} og:desc"
+        );
+        assert!(
+            html.contains("MCP") && html.contains("Claude Code"),
+            "{path}"
+        );
+        assert!(html.contains(canonical), "{path} canonical");
+        assert!(html.contains("hreflang=\"x-default\""), "{path}");
+        // hero CTA scrolls to the connect section, which exists
+        assert!(html.contains("href=\"#connect\"") && html.contains("id=\"connect\""));
+        assert!(html.contains(cta), "{path} cta");
+        // hero chat + why-agent-first + prompts + nav anchors
+        assert!(
+            html.contains("lp-chat") && html.contains("data-typed"),
+            "{path}"
+        );
+        assert!(html.contains("id=\"agent\"") && html.contains("href=\"/llms.txt\""));
+        assert!(html.contains("tular-integrate"), "{path} skill");
+        assert_eq!(
+            html.matches("data-copy-target=\"prompt-").count(),
+            6,
+            "{path}"
+        );
+        assert!(html.contains(faq), "{path} faq");
+        assert!(html.contains(blog), "{path} blog link");
+        // the agent section comes before the simulator
+        assert!(
+            html.find("id=\"agent\"") < html.find("id=\"simulator\""),
+            "{path}"
+        );
+        no_dashes(&html, path);
+    }
+}
+
+#[tokio::test]
+async fn dark_section_chips_have_readable_text() {
+    let (app, _d) = app().await;
+    // the chip that sits on the dark connect section carries the .lp-code class ...
+    let (_, html) = get(&app, "/").await;
+    let connect = &html[html.find("id=\"connect\"").unwrap()..];
+    assert!(connect.contains("class=\"lp-code\""));
+    // ... and the stylesheet gives it a dark-section variant with light text
+    let (_, css) = get(&app, "/static/landing.css").await;
+    assert!(css.contains(".lp-dark .lp-code { color: #e8fff1;"));
+    assert!(css.contains(".lp-dark a:not(.btn)"));
+}
+
+#[tokio::test]
+async fn llms_files_open_with_the_agent_first_connect_steps() {
+    let (app, _d) = app().await;
+    for path in ["/llms.txt", "/llms-full.txt"] {
+        let (_, txt) = get(&app, path).await;
+        assert!(txt.contains("Tular is agent-first"), "{path}");
+        assert!(txt.contains("https://tular.brianarfi.com/mcp"), "{path}");
+        assert!(txt.contains("tular_ak_"), "{path}");
+    }
+}

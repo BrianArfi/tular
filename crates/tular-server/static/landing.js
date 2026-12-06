@@ -375,19 +375,41 @@
     renderStats();
   }
 
-  /* ---------- AI replay ---------- */
+  /* ---------- AI replay (also the hero chat) ---------- */
   function initReplay(box) {
     var steps = $$(".lp-step", box);
     var btn = $("[data-replay-btn]", box);
     var timers = [];
+    var typing = null;
+    function typeInto(el, ms) {
+      var full = el.getAttribute("data-full") || el.textContent;
+      el.setAttribute("data-full", full);
+      el.innerHTML = '<span class="done"></span><span class="rest"></span>';
+      var done = el.firstChild, rest = el.lastChild;
+      var t0 = performance.now();
+      clearInterval(typing);
+      typing = setInterval(function () {
+        var p = Math.min(1, (performance.now() - t0) / ms);
+        var n = Math.ceil(full.length * p);
+        done.textContent = full.slice(0, n);
+        rest.textContent = full.slice(n);
+        if (p >= 1) { clearInterval(typing); typing = null; }
+      }, 30);
+    }
     function play() {
       timers.forEach(clearTimeout); timers = [];
+      clearInterval(typing); typing = null;
       steps.forEach(function (s) { s.classList.remove("show"); });
       box.classList.add("lp-replay-armed");
       var at = 150;
       steps.forEach(function (s) {
-        timers.push(setTimeout(function () { s.classList.add("show"); }, at));
-        at += s.classList.contains("out") ? 900 : s.classList.contains("user") ? 800 : 520;
+        var tp = $("[data-typed]", s);
+        var ms = tp ? Math.min(1800, (tp.getAttribute("data-full") || tp.textContent).length * 18) : 0;
+        timers.push(setTimeout(function () {
+          s.classList.add("show");
+          if (tp) typeInto(tp, ms);
+        }, at));
+        at += ms + (s.classList.contains("out") ? 900 : s.classList.contains("user") ? 800 : 520);
       });
     }
     if (btn) btn.addEventListener("click", function () { if (!reduced) play(); });

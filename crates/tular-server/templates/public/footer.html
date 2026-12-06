@@ -2,20 +2,24 @@
   <div class="container-t grid gap-8 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
     <div>
       <p class="text-lg font-extrabold text-slate-900">Tular</p>
-      <p class="mt-2 max-w-sm text-sm text-slate-600">{% if m.lang == "en" %}Promo and referral engine for websites you build with AI. Open source, AGPL-3.0.{% else %}Mesin promo dan referral buat website yang lo bikin pakai AI. Open source, AGPL-3.0.{% endif %}</p>
+      <p class="mt-2 max-w-sm text-sm text-slate-600">{% if m.lang == "en" %}Promo and referral engine your AI agent runs, through MCP. Open source, AGPL-3.0.{% else %}Mesin promo dan referral yang disetel AI agent lo, lewat MCP. Open source, AGPL-3.0.{% endif %}</p>
     </div>
     <div class="grid content-start gap-2">
       <p class="text-sm font-bold text-slate-900">{% if m.lang == "en" %}Product{% else %}Produk{% endif %}</p>
 {% if m.lang == "en" %}
+      <a class="footer-link" href="/en#agent">For agents</a>
       <a class="footer-link" href="/en#simulator">Try it</a>
       <a class="footer-link" href="/en#pricing">Pricing</a>
       <a class="footer-link" href="/en/docs">Docs</a>
       <a class="footer-link" href="/en/docs/mcp">MCP</a>
+      <a class="footer-link" href="/en/blog">Blog</a>
 {% else %}
+      <a class="footer-link" href="/#agent">Untuk agent</a>
       <a class="footer-link" href="/#simulator">Coba sendiri</a>
       <a class="footer-link" href="/#harga">Harga</a>
       <a class="footer-link" href="/docs">Docs</a>
       <a class="footer-link" href="/docs/mcp">MCP</a>
+      <a class="footer-link" href="/blog">Blog</a>
 {% endif %}
       <a class="footer-link" href="/demo">Demo</a>
     </div>

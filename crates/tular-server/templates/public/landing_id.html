@@ -1,7 +1,9 @@
 {% extends "public/layout.html" %}
-{% block title %}Tular: promo dan referral buat website yang lo bikin pakai AI{% endblock %}
-{% block ogtitle %}Tular: promo dan referral buat website yang lo bikin pakai AI{% endblock %}
-{% block description %}Tular: mesin promo dan referral buat website yang lo bikin pakai AI. Slot promo gak jebol, kode bisa ditumpuk, komisi 2 lapis, semua bisa disuruh lewat AI. Gratis buat mulai.{% endblock %}
+{% block title %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
+{% block ogtitle %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
+{% block description %}Tular itu mesin promo dan referral yang dibikin buat AI agent. Bilang ke Claude Code, Cursor, atau VS Code, agent lo masang promo lewat server MCP. Slot gak jebol, komisi 2 lapis, gratis buat mulai.{% endblock %}
+{% block head %}<meta property="og:description" content="Bilang ke AI agent lo promo apa yang lo mau. Agent-nya masang lewat MCP Tular, lo ngecek di panel. Slot gak jebol, komisi 2 lapis, gratis buat mulai.">
+{% endblock %}
 {% block scripts %}
 {% if demo_pk != "" %}<script src="/w.js" data-key="{{ demo_pk }}" defer></script>
 {% endif %}<script src="/static/landing.js" defer></script>
@@ -14,67 +16,249 @@
   <div class="lp-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container-t lp-hero-grid">
     <div class="min-w-0">
-      <p class="eyebrow rise">Promo + referral, gratis buat mulai</p>
-      <h1 class="lp-h1 rise rise-2 mt-5">Landing page lo jadi sejam. <em>Promo dan referralnya</em> jangan dibikin dari nol.</h1>
-      <div class="lp-story rise rise-3">
-        <p>Lo baru kelar bikin landing page pakai AI, cuma sejam. Terus kepikiran <strong>harga khusus 50 orang pertama</strong>, <strong>kode promo komunitas</strong>, plus <strong>referral</strong>.</p>
-        <p>Buka lagi chat AI-nya, dan baru sadar itu artinya bikin kuota, kode, komisi, sampai pencairan dari nol. Sejam tadi berubah jadi seminggu.</p>
-        <p><strong>Cukup satu kalimat: bilang ke AI lo, Tular yang ngerjain.</strong></p>
-      </div>
+      <p class="eyebrow rise">Agent-first, gratis buat mulai</p>
+      <h1 class="lp-h1 rise rise-2 mt-5">Promo dan referral yang <em>disetel AI agent lo.</em></h1>
+      <p class="lp-lede rise rise-3">Bilang ke <strong>Claude Code, Cursor, atau VS Code</strong> (klien MCP apa pun) lo mau promo apa. Agent-nya yang masang lewat server MCP Tular, dan lo tinggal ngecek hasilnya di panel.</p>
       <div class="lp-cta-row rise rise-4">
-        <a class="btn btn-primary btn-lg" href="/login">Mulai gratis</a>
-        <a class="btn btn-secondary btn-lg" href="#simulator">Coba hitung sendiri</a>
+        <a class="btn btn-primary btn-lg" href="#connect">Sambungin agent lo</a>
+        <a class="btn btn-secondary btn-lg" href="/demo">Coba demo</a>
       </div>
       <p class="lp-fine rise rise-4">Gak perlu kartu kredit. Login pakai link email, tanpa password.</p>
       <ul class="lp-chips rise rise-4" aria-label="Isi singkat">
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Slot gak bisa jebol</li>
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Kode bisa ditumpuk</li>
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Referral 2 lapis</li>
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Bisa disuruh lewat AI</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>MCP bawaan</li>
+        <li class="lp-chip tech"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>REST API</li>
+        <li class="lp-chip tech"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>llms.txt</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Skill buat agent</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Panel buat ngecek</li>
       </ul>
     </div>
 
     <div class="lp-media rise rise-3">
-{% if has_video %}
-      <div class="lp-frame">
-        <div class="lp-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="lp-video-box">
-          <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/static/video/tular-hero-id-poster.webp" aria-label="Video singkat: Tular ngitung promo, slot, dan komisi referral">
-            <source src="/static/video/tular-hero-id.mp4" type="video/mp4">
-          </video>
-          <button type="button" class="lp-play" data-video-play hidden>Putar video</button>
+      <div class="lp-term lp-chat" data-replay role="group" aria-label="Contoh percakapan dengan agent: promo dipasang lewat Tular MCP">
+        <div class="lp-term-bar"><i></i><i></i><i></i><span>Claude Code + Tular MCP</span><span class="lp-live-dot">MCP tersambung</span><button type="button" data-replay-btn>Putar ulang</button></div>
+        <div class="lp-steps">
+          <div class="lp-step user">
+            <small>Lo ngomong ke agent (ringkasan)</small>
+            <span class="lp-typed" data-typed>Pasang promo 50 pembeli pertama Rp199.000 buat Kelas AI, kode KOMUNITAS10 10% yang bisa ditumpuk, plus referral 20% dan 5%. Terus hitung harganya.</span>
+          </div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>upsert_product</b> <span>kelas-ai, Rp499.000</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_promo</b> <span>Harga 50 orang pertama, Rp199.000, 50 slot</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_promo</b> <span>KOMUNITAS10, 10%, bisa ditumpuk</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>update_program</b> <span>komisi 20% dan 5%, teman 5%</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>quote</b> <span>kelas-ai + KOMUNITAS10</span></div></div>
+          <div class="lp-step out">
+            <p><b>Promo udah live.</b> Slot masih 50 dari 50.</p>
+            <table class="lp-mini">
+              <tr><td>Harga normal</td><td>Rp499.000</td></tr>
+              <tr><td>Early bird dan KOMUNITAS10</td><td>-Rp319.900</td></tr>
+              <tr class="sum"><td>Total bayar</td><td>Rp179.100</td></tr>
+            </table>
+          </div>
         </div>
+        <p class="lp-seal">Dipersingkat dari rekaman asli 6 Des 2026, toko demo.</p>
       </div>
-{% else %}
-      <div class="lp-ill" aria-label="Contoh hitungan harga di checkout">
-        <div class="card p-5 sm:p-6">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <p class="text-sm font-semibold text-slate-500">Kelas AI untuk Pemula</p>
-              <p class="text-sm text-slate-400 line-through">Rp499.000</p>
+    </div>
+  </div>
+</section>
+
+<!-- WHY AGENT-FIRST -->
+<section class="lp-sec lp-alt" id="agent">
+  <div class="container-t">
+    <p class="lp-kicker">Alasan agent-first</p>
+    <h2 class="lp-h2 section-title">Dibikin supaya agent bisa ngerjain semuanya, dan lo tetap pegang kendali.</h2>
+    <p class="lp-lead">Gak cuma ada tombol MCP. Tiap angka di bawah ini bisa lo cek di kode dan dokumentasinya.</p>
+    <div class="lp-why">
+      <div class="lp-wcard lp-reveal">
+        <p class="lp-big">32<small>tool MCP</small></p>
+        <h3>Semua kerjaan ada tool-nya</h3>
+        <p>Promo, kode, program referral, affiliate, order, refund, sampai nandain pencairan udah dibayar. 14 tool cuma baca (ditandai read-only), 18 sisanya yang nulis.</p>
+        <p class="lp-wsrc"><a href="/docs/mcp">Daftar tool di dokumentasi MCP</a></p>
+      </div>
+      <div class="lp-wcard lp-reveal lp-d1">
+        <p class="lp-big">3<small>jenis key</small></p>
+        <h3>Key yang dibatasi</h3>
+        <ul><li><span class="lp-code">tular_ak_</span> buat agent lo: semua situs di akun lo</li><li><span class="lp-code">tular_sk_</span> kekunci ke satu situs</li><li><span class="lp-code">tular_pk_</span> publik: cuma boleh baca harga dan klik</li></ul>
+        <p>Key mentah cuma tampil sekali, dan bisa dicabut kapan aja.</p>
+        <p class="lp-wsrc"><a href="/docs/mcp">Soal autentikasi</a></p>
+      </div>
+      <div class="lp-wcard lp-reveal lp-d2">
+        <p class="lp-big">15<small>menit slot dikunci</small></p>
+        <h3>Aman kalau agent ngulang</h3>
+        <p>Slot promo dikunci server selama checkout, jadi gak bisa jebol. <span class="lp-code">record_conversion</span> idempotent lewat <span class="lp-code">order_id</span>, jadi order gak kecatat dobel. Bikin atau ubah promo, bikin kode, dan bikin key masuk audit log bareng key MCP yang dipakai.</p>
+        <p class="lp-wsrc"><a href="/docs/integrasi">Panduan integrasi</a></p>
+      </div>
+      <div class="lp-wcard lp-reveal lp-d3">
+        <p class="lp-big">5<small>jalur baca buat mesin</small></p>
+        <h3>Agent baca sendiri</h3>
+        <ul><li><a href="/llms.txt">/llms.txt</a> dan <a href="/llms-full.txt">/llms-full.txt</a></li><li><a href="/openapi.json">/openapi.json</a></li><li>skill <span class="lp-code">tular-integrate</span> buat agent coding</li><li>resource MCP <span class="lp-code">tular://docs/integration</span></li></ul>
+        <p>Plus prompt MCP <span class="lp-code">launch_promo</span> buat setup promo early bird.</p>
+        <p class="lp-wsrc"><a href="https://github.com/BrianArfi/tular/tree/main/skills/tular-integrate" rel="noopener">Skill di GitHub</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONNECT YOUR AGENT -->
+<section class="lp-sec lp-dark" id="connect">
+  <div class="container-t">
+    <p class="lp-kicker">Sambungin agent lo</p>
+    <h2 class="lp-h2 section-title">Sambungin sekali, lalu tinggal ngomong.</h2>
+    <p class="lp-lead">Cuma tiga langkah. Setelah itu agent lo punya 32 tool Tular, dan lo gak perlu buka panel buat masang promo.</p>
+    <div class="lp-conn">
+      <ol class="lp-ol">
+        <li><b>Daftar dan ambil key</b>Login pakai link email, lalu ambil key akun <span class="lp-code">tular_ak_...</span> di panel, menu Integrasi.</li>
+        <li><b>Tempel ke agent lo</b>Satu perintah buat Claude Code, atau satu file JSON buat Cursor dan VS Code.</li>
+        <li><b>Ngomong aja</b>Ketik permintaan lo kayak ngobrol. Contoh yang siap disalin ada tepat di bawah.</li>
+      </ol>
+      <div class="lp-ai-side lp-install min-w-0" data-tabs>
+          <div class="tabs-list" role="tablist" aria-label="Pilih editor">
+            <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="true" aria-controls="panel-cc">Claude Code</button>
+            <button type="button" role="tab" class="tab" id="tab-cursor" data-tab="cursor" aria-selected="false" tabindex="-1" aria-controls="panel-cursor">Cursor</button>
+            <button type="button" role="tab" class="tab" id="tab-vscode" data-tab="vscode" aria-selected="false" tabindex="-1" aria-controls="panel-vscode">VS Code</button>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc">
+            <p class="mb-3 text-sm text-slate-300">Satu perintah di terminal:</p>
+            <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
+    --header "Authorization: Bearer tular_ak_..."</code></pre><button type="button" class="copy" data-copy-target="snip-cc" aria-label="Salin perintah">Salin</button></div>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-cursor" data-panel="cursor" aria-labelledby="tab-cursor" hidden>
+            <p class="mb-3 text-sm text-slate-300">Taruh di <span class="lp-code">.cursor/mcp.json</span>:</p>
+            <div class="code"><pre id="snip-cursor"><code>{
+    "mcpServers": {
+      "tular": {
+        "url": "https://tular.brianarfi.com/mcp",
+        "headers": { "Authorization": "Bearer tular_ak_..." }
+      }
+    }
+  }</code></pre><button type="button" class="copy" data-copy-target="snip-cursor" aria-label="Salin konfigurasi">Salin</button></div>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-vscode" data-panel="vscode" aria-labelledby="tab-vscode" hidden>
+            <p class="mb-3 text-sm text-slate-300">Taruh di <span class="lp-code">.vscode/mcp.json</span>:</p>
+            <div class="code"><pre id="snip-vscode"><code>{
+    "servers": {
+      "tular": {
+        "type": "http",
+        "url": "https://tular.brianarfi.com/mcp",
+        "headers": { "Authorization": "Bearer tular_ak_..." }
+      }
+    }
+  }</code></pre><button type="button" class="copy" data-copy-target="snip-vscode" aria-label="Salin konfigurasi">Salin</button></div>
+          </div>
+          <p class="text-sm text-slate-300">Ambil key <span class="lp-code">tular_ak_...</span> di panel setelah daftar. Panduan lengkap ada di <a href="/docs/mcp">dokumentasi MCP</a>, dan ada <a href="/llms.txt">llms.txt</a> buat agent lain.</p>
+        </div>
+    </div>
+  </div>
+</section>
+
+<!-- COPY-READY PROMPTS -->
+<section class="lp-sec" id="prompt">
+  <div class="container-t">
+    <p class="lp-kicker">Prompt siap copy</p>
+    <h2 class="lp-h2 section-title">Tinggal tempel ke agent lo.</h2>
+    <p class="lp-lead">Semua prompt ini jalan lewat tool MCP yang ada sekarang. Ganti nama situs, angka, dan produknya sesuai punya lo.</p>
+    <div class="lp-prompts">
+      <div class="lp-prompt lp-reveal">
+        <h3>Promo 50 pembeli pertama</h3>
+        <p id="prompt-1">Pasang promo diskon 30% buat 50 pembeli pertama Kelas AI di situs toko-demo, mulai besok jam 09.00 WIB. Habis itu hitung harga contohnya.</p>
+        <p class="lp-tools">Tool yang dipakai: create_promo, quote</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-1" aria-label="Salin prompt: Promo 50 pembeli pertama">Salin</button>
+      </div>
+      <div class="lp-prompt lp-reveal lp-d1">
+        <h3>Referral dua lapis</h3>
+        <p id="prompt-2">Setel program referral di toko-demo: komisi 10% buat yang ngajak, 3% buat yang ngajak orang yang ngajak, dan teman yang diajak dapet diskon 5%. Tahan komisi 7 hari sebelum bisa dicairkan.</p>
+        <p class="lp-tools">Tool yang dipakai: update_program</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-2" aria-label="Salin prompt: Referral dua lapis">Salin</button>
+      </div>
+      <div class="lp-prompt lp-reveal lp-d2">
+        <h3>Kode komunitas</h3>
+        <p id="prompt-3">Bikin kode KOMUNITAS10 diskon 10% di toko-demo yang bisa ditumpuk sama promo lain, maksimal dipakai 100 kali.</p>
+        <p class="lp-tools">Tool yang dipakai: create_promo, create_codes</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-3" aria-label="Salin prompt: Kode komunitas">Salin</button>
+      </div>
+      <div class="lp-prompt lp-reveal">
+        <h3>Promo paling laku</h3>
+        <p id="prompt-4">Promo mana yang paling laku 7 hari terakhir di toko-demo? Kasih omzet, total diskon, dan sisa slotnya.</p>
+        <p class="lp-tools">Tool yang dipakai: get_stats, promo_stats, list_promos</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-4" aria-label="Salin prompt: Promo paling laku">Salin</button>
+      </div>
+      <div class="lp-prompt lp-reveal lp-d1">
+        <h3>Komisi siap dibayar</h3>
+        <p id="prompt-5">Siapa aja affiliate di toko-demo yang komisinya udah siap dibayar, dan ada pengajuan pencairan yang nunggu? Rangkum aja, jangan ditandai dibayar dulu.</p>
+        <p class="lp-tools">Tool yang dipakai: list_affiliates, list_payouts</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-5" aria-label="Salin prompt: Komisi siap dibayar">Salin</button>
+      </div>
+      <div class="lp-prompt lp-reveal lp-d2">
+        <h3>Email pengingat</h3>
+        <p id="prompt-6">Ubah email pengingat setelah beli di toko-demo jadi lebih santai dan kirim 3 hari setelah pembelian. Tunjukin preview-nya dulu sebelum disimpan.</p>
+        <p class="lp-tools">Tool yang dipakai: list_templates, preview_template, update_template</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-6" aria-label="Salin prompt: Email pengingat">Salin</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI REPLAY -->
+<section class="lp-sec lp-dark" id="ai">
+  <div class="container-t">
+    <p class="lp-kicker">Rekaman asli</p>
+    <h2 class="lp-h2 section-title">Lihat agent ngerjain, bukan lo yang klik-klik.</h2>
+    <p class="lp-lead">Ini rekaman beneran dari 6 Desember 2026: Claude Code nyambung ke server MCP Tular dan masang promo di toko demo. Satu permintaan, tujuh jenis tool, dan hasilnya langsung bisa dipakai.</p>
+
+    <div class="lp-ai-grid">
+      <div class="lp-term" data-replay>
+          <div class="lp-term-bar"><i></i><i></i><i></i><span>Claude Code + Tular MCP</span><button type="button" data-replay-btn>Putar ulang</button></div>
+          <div class="lp-steps">
+            <div class="lp-step user">
+              <small>Permintaan (ringkasan, teks aslinya gak tersimpan)</small>
+              Bikin situs <b>toko-demo</b> kalau belum ada, lalu pasang di situ:
+              <ul>
+                <li>produk Kelas AI untuk Pemula, Rp499.000</li>
+                <li>promo 50 orang pertama jadi Rp199.000, sampai 31 Des 2026</li>
+                <li>kode KOMUNITAS10, diskon 10%, bisa ditumpuk</li>
+                <li>referral 20% dan 5%, teman dapet diskon 5%</li>
+              </ul>
+              Bikin key publik, hitung harga pakai kodenya, lalu kasih gw ID dan hasilnya.
             </div>
-            <span class="badge badge-amber">Sisa 7 dari 50</span>
+            <div class="lp-step lp-tool"><span class="dot"></span><div><b>list_sites</b> <span>cek slug toko-demo, belum ada</span></div></div>
+            <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_site</b> <span>toko-demo</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>upsert_product</b> <span>kelas-ai, Rp499.000</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>update_program</b> <span>komisi 20% dan 5%, teman 5%</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>Harga 50 orang pertama, Rp199.000, 50 slot</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>KOMUNITAS10, 10%, bisa ditumpuk</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_api_key</b> <span>kind pk, tular_pk_...</span></div></div>
+            <div class="lp-step note">Kelima panggilan di atas jalan bersamaan.</div>
+            <div class="lp-step lp-tool"><span class="dot"></span><div><b>quote</b> <span>kelas-ai + KOMUNITAS10</span></div></div>
+            <div class="lp-step out">
+              <p><b>Situs baru udah jadi</b>, promo early bird <code>prm_01m9531g...</code> dan promo kode <code>prm_01m9531h...</code> aktif, key publik <code>tular_pk_...</code> udah jadi dan cuma tampil sekali.</p>
+              <table class="lp-mini">
+                <tr><td>Harga normal</td><td>Rp499.000</td></tr>
+                <tr><td>Potongan early bird (jadi Rp199.000)</td><td>-Rp300.000</td></tr>
+                <tr><td>KOMUNITAS10 (10% dari Rp199.000)</td><td>-Rp19.900</td></tr>
+                <tr class="sum"><td>Total bayar</td><td>Rp179.100</td></tr>
+              </table>
+              <p>Kode 10% dihitung dari harga setelah early bird, bukan dari Rp499.000. Slot masih 50 dari 50, karena quote tanpa reserve gak nahan slot.</p>
+            </div>
+            <div class="lp-step user">
+              <small>Sesi berikutnya, hari yang sama (ringkasan)</small>
+              Ada pengajuan pencairan? Tandai yang udah gw transfer, lalu kasih statistik 30 hari.
+            </div>
+            <div class="lp-step out">
+              <p>Ada satu pengajuan: <b>Andi Pratama, Rp47.262</b> ke DANA. Udah gw tandai dibayar.</p>
+              <ul>
+                <li>Omzet Rp557.200 dari 3 order, total diskon Rp939.800</li>
+                <li>Sisa slot early bird: 47 dari 50</li>
+                <li>Komisi siap dibayar: Rp37.810 (Budi Santoso)</li>
+              </ul>
+            </div>
           </div>
-          <div class="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100" role="img" aria-label="43 dari 50 slot udah terpakai">
-            <div class="h-full w-[86%] rounded-full bg-amber-tular-500"></div>
-          </div>
-          <ul class="mt-5 grid gap-2.5 text-[0.9375rem]">
-            <li class="flex justify-between gap-3"><span class="text-slate-600">Harga 50 orang pertama</span><span class="font-bold tabular-nums text-slate-900">Rp199.000</span></li>
-            <li class="flex justify-between gap-3"><span class="text-slate-600">Kode <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-800">KOMUNITAS10</span> (10%)</span><span class="font-bold tabular-nums text-brand-700">-Rp19.900</span></li>
-            <li class="flex justify-between gap-3"><span class="text-slate-600">Dari teman (5%)</span><span class="font-bold tabular-nums text-brand-700">-Rp8.955</span></li>
-            <li class="flex justify-between gap-3 border-t border-slate-200 pt-3 text-lg"><span class="font-bold text-slate-900">Total</span><span class="font-extrabold tabular-nums text-slate-900">Rp170.145</span></li>
-          </ul>
+          <p class="lp-seal">Rekaman asli 6 Des 2026, toko demo. Key diganti tular_pk_...</p>
         </div>
-        <div class="ticket flex items-center justify-between gap-3 px-4 py-3">
-          <div class="min-w-0">
-            <p class="text-xs font-bold uppercase tracking-wide text-amber-tular-700">Kartu ajak teman</p>
-            <p class="text-sm text-slate-700">Kode lo: <span class="font-mono font-bold">BUDI7KQ</span>, teman dapet 5%</p>
-          </div>
-          <span class="badge badge-green shrink-0">Komisi 20%</span>
-        </div>
-        <p class="text-center text-xs text-slate-500">Contoh tampilan dengan angka ilustrasi.</p>
+
+      <div class="lp-rstats">
+        <div class="lp-rstat lp-reveal"><b>1</b><span>permintaan dari lo</span></div>
+        <div class="lp-rstat lp-reveal"><b>7</b><span>jenis tool yang dipanggil</span></div>
+        <div class="lp-rstat lp-reveal"><b>5</b><span>panggilan jalan bersamaan</span></div>
       </div>
-{% endif %}
     </div>
   </div>
 </section>
@@ -82,7 +266,7 @@
 <!-- PROBLEM -->
 <section class="lp-sec lp-alt" id="masalah">
   <div class="container-t">
-    <p class="lp-kicker">Ini sebabnya bisa jadi seminggu</p>
+    <p class="lp-kicker">Makanya bisa makan waktu seminggu</p>
     <h2 class="lp-h2 section-title">Promo kelihatannya gampang. Sampai ada orang yang beneran beli.</h2>
     <p class="lp-lead">AI jago bikin halaman. Tapi urusan uang dan aturan main yang berubah-ubah itu beda cerita.</p>
     <div class="lp-feat">
@@ -94,7 +278,7 @@
       <div class="lp-fcard lp-reveal lp-d1">
         <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></div>
         <h3>Kode yang saling tabrakan</h3>
-        <p>Harga early bird, kode komunitas, dan kode dari teman. Boleh ditumpuk atau enggak? Urutannya gimana? Tiap jawaban berarti sebaris kode baru.</p>
+        <p>Harga early bird, kode komunitas, dan kode dari teman. Boleh ditumpuk atau gak? Urutannya gimana? Tiap jawaban berarti sebaris kode baru.</p>
       </div>
       <div class="lp-fcard lp-reveal lp-d2">
         <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5 7 15.5M12 11.5l5 4"/></svg></div>
@@ -170,8 +354,8 @@
     <h2 class="lp-h2 section-title">Empat langkah dari "pengen ada promo" ke "komisi cair".</h2>
     <ol class="lp-flow">
       <li class="lp-step-card lp-reveal">
-        <h3>Atur lewat AI</h3>
-        <p>Bilang ke AI lo: promo, kode, dan aturan referral. Tular nyimpen semuanya.</p>
+        <h3>Atur lewat agent</h3>
+        <p>Bilang ke agent lo: promo, kode, dan aturan referral. Dia masang lewat MCP, Tular nyimpen semuanya.</p>
       </li>
       <li class="lp-step-card lp-reveal lp-d1">
         <h3>Hitung saat checkout</h3>
@@ -201,6 +385,20 @@
         <path d="M347 114v22h264v-10" class="dg-l2 lp-dash"/><text x="480" y="154" class="dg-s">/v1/conversions</text>
       </svg>
     </div>
+{% if has_video %}
+    <figure class="lp-video-sec lp-reveal">
+      <div class="lp-frame">
+              <div class="lp-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="lp-video-box">
+                <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/static/video/tular-hero-id-poster.webp" aria-label="Video singkat: Tular ngitung promo, slot, dan komisi referral">
+                  <source src="/static/video/tular-hero-id.mp4" type="video/mp4">
+                </video>
+                <button type="button" class="lp-play" data-video-play hidden>Putar video</button>
+              </div>
+            </div>
+      <figcaption>Video singkat: Tular ngitung promo, slot, dan komisi referral.</figcaption>
+    </figure>
+{% endif %}
   </div>
 </section>
 
@@ -214,7 +412,7 @@
       <div class="lp-fcard lp-reveal">
         <div class="feature-icon feature-icon-amber" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a3 3 0 0 0 0 6v3h18v-3a3 3 0 0 0 0-6V6H3z"/><path d="M13 6v12" stroke-dasharray="2 3"/></svg></div>
         <h3>Promo X orang pertama</h3>
-        <p>Server ngitung slot dan ngunci-nya selama pembeli checkout. Dua orang gak bisa rebutan satu slot terakhir, dan slot yang gak jadi dibayar otomatis kebuka lagi.</p>
+        <p>Server ngitung slot dan nguncinya selama pembeli checkout. Dua orang gak bisa rebutan satu slot terakhir, dan slot yang gak jadi dibayar otomatis kebuka lagi.</p>
       </div>
       <div class="lp-fcard lp-reveal lp-d1">
         <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></div>
@@ -238,106 +436,8 @@
       </div>
       <div class="lp-fcard lp-reveal lp-d2">
         <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></div>
-        <h3>Panel + API + MCP</h3>
-        <p>Mau klik-klik di panel, panggil API dari server lo, atau suruh AI lewat MCP, semuanya jalan di data yang sama.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- AI REPLAY -->
-<section class="lp-sec lp-dark" id="ai">
-  <div class="container-t">
-    <a id="agent"></a><p class="lp-kicker">Agent-first</p>
-    <h2 class="lp-h2 section-title">Lihat AI ngerjain, bukan lo yang klik-klik.</h2>
-    <p class="lp-lead">Ini rekaman beneran dari 6 Desember 2026: Claude Code nyambung ke server MCP Tular dan masang promo di toko demo. Satu permintaan, tujuh jenis tool, dan hasilnya langsung bisa dipakai.</p>
-
-    <div class="lp-ai-grid">
-      <div class="lp-term" data-replay>
-        <div class="lp-term-bar"><i></i><i></i><i></i><span>Claude Code + Tular MCP</span><button type="button" data-replay-btn>Putar ulang</button></div>
-        <div class="lp-steps">
-          <div class="lp-step user">
-            <small>Permintaan (ringkasan, teks aslinya gak tersimpan)</small>
-            Bikin situs <b>toko-demo</b> kalau belum ada, lalu pasang di situ:
-            <ul>
-              <li>produk Kelas AI untuk Pemula, Rp499.000</li>
-              <li>promo 50 orang pertama jadi Rp199.000, sampai 31 Des 2026</li>
-              <li>kode KOMUNITAS10, diskon 10%, bisa ditumpuk</li>
-              <li>referral 20% dan 5%, teman dapat diskon 5%</li>
-            </ul>
-            Bikin key publik, hitung harga pakai kodenya, lalu kasih gw ID dan hasilnya.
-          </div>
-          <div class="lp-step lp-tool"><span class="dot"></span><div><b>list_sites</b> <span>cek slug toko-demo, belum ada</span></div></div>
-          <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_site</b> <span>toko-demo</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>upsert_product</b> <span>kelas-ai, Rp499.000</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>update_program</b> <span>komisi 20% dan 5%, teman 5%</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>Harga 50 orang pertama, Rp199.000, 50 slot</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>KOMUNITAS10, 10%, bisa ditumpuk</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_api_key</b> <span>kind pk, tular_pk_...</span></div></div>
-          <div class="lp-step note">Kelima panggilan di atas jalan bersamaan.</div>
-          <div class="lp-step lp-tool"><span class="dot"></span><div><b>quote</b> <span>kelas-ai + KOMUNITAS10</span></div></div>
-          <div class="lp-step out">
-            <p><b>Situs baru udah jadi</b>, promo early bird <code>prm_01m9531g...</code> dan promo kode <code>prm_01m9531h...</code> aktif, key publik <code>tular_pk_...</code> udah jadi dan cuma tampil sekali.</p>
-            <table class="lp-mini">
-              <tr><td>Harga normal</td><td>Rp499.000</td></tr>
-              <tr><td>Potongan early bird (jadi Rp199.000)</td><td>-Rp300.000</td></tr>
-              <tr><td>KOMUNITAS10 (10% dari Rp199.000)</td><td>-Rp19.900</td></tr>
-              <tr class="sum"><td>Total bayar</td><td>Rp179.100</td></tr>
-            </table>
-            <p>Kode 10% dihitung dari harga setelah early bird, bukan dari Rp499.000. Slot masih 50 dari 50, karena quote tanpa reserve gak nahan slot.</p>
-          </div>
-          <div class="lp-step user">
-            <small>Sesi berikutnya, hari yang sama (ringkasan)</small>
-            Ada pengajuan pencairan? Tandai yang udah gw transfer, lalu kasih statistik 30 hari.
-          </div>
-          <div class="lp-step out">
-            <p>Ada satu pengajuan: <b>Andi Pratama, Rp47.262</b> ke DANA. Udah gw tandai dibayar.</p>
-            <ul>
-              <li>Omzet Rp557.200 dari 3 order, total diskon Rp939.800</li>
-              <li>Sisa slot early bird: 47 dari 50</li>
-              <li>Komisi siap dibayar: Rp37.810 (Budi Santoso)</li>
-            </ul>
-          </div>
-        </div>
-        <p class="lp-seal">Rekaman asli 6 Des 2026, toko demo. Key diganti tular_pk_...</p>
-      </div>
-
-      <div class="lp-ai-side lp-install" data-tabs>
-        <h3 class="text-xl text-white">Sambungin sekali, lalu tinggal ngomong.</h3>
-        <div class="tabs-list" role="tablist" aria-label="Pilih editor">
-          <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="true" aria-controls="panel-cc">Claude Code</button>
-          <button type="button" role="tab" class="tab" id="tab-cursor" data-tab="cursor" aria-selected="false" tabindex="-1" aria-controls="panel-cursor">Cursor</button>
-          <button type="button" role="tab" class="tab" id="tab-vscode" data-tab="vscode" aria-selected="false" tabindex="-1" aria-controls="panel-vscode">VS Code</button>
-        </div>
-        <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc">
-          <p class="mb-3 text-sm text-slate-300">Satu perintah di terminal:</p>
-          <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
-  --header "Authorization: Bearer tular_ak_..."</code></pre><button type="button" class="copy" data-copy-target="snip-cc" aria-label="Salin perintah">Salin</button></div>
-        </div>
-        <div class="min-w-0" role="tabpanel" id="panel-cursor" data-panel="cursor" aria-labelledby="tab-cursor" hidden>
-          <p class="mb-3 text-sm text-slate-300">Taruh di <span class="lp-code">.cursor/mcp.json</span>:</p>
-          <div class="code"><pre id="snip-cursor"><code>{
-  "mcpServers": {
-    "tular": {
-      "url": "https://tular.brianarfi.com/mcp",
-      "headers": { "Authorization": "Bearer tular_ak_..." }
-    }
-  }
-}</code></pre><button type="button" class="copy" data-copy-target="snip-cursor" aria-label="Salin konfigurasi">Salin</button></div>
-        </div>
-        <div class="min-w-0" role="tabpanel" id="panel-vscode" data-panel="vscode" aria-labelledby="tab-vscode" hidden>
-          <p class="mb-3 text-sm text-slate-300">Taruh di <span class="lp-code">.vscode/mcp.json</span>:</p>
-          <div class="code"><pre id="snip-vscode"><code>{
-  "servers": {
-    "tular": {
-      "type": "http",
-      "url": "https://tular.brianarfi.com/mcp",
-      "headers": { "Authorization": "Bearer tular_ak_..." }
-    }
-  }
-}</code></pre><button type="button" class="copy" data-copy-target="snip-vscode" aria-label="Salin konfigurasi">Salin</button></div>
-        </div>
-        <p class="text-sm text-slate-300">Ambil key <span class="lp-code">tular_ak_...</span> di panel setelah daftar. Panduan lengkap ada di <a href="/docs/mcp">dokumentasi MCP</a>, dan ada <a href="/llms.txt">llms.txt</a> buat agen lain.</p>
+        <h3>MCP, API, dan panel</h3>
+        <p>Agent lewat MCP, server lewat API, dan lo ngecek di panel. Semuanya jalan di data yang sama.</p>
       </div>
     </div>
   </div>
@@ -373,7 +473,7 @@
       </figure>
       <figure class="lp-shot lp-reveal lp-d1">
         <div class="lp-browser"><div class="lp-browser-bar"><i></i><i></i><i></i><span>tular.brianarfi.com/panel/promos/new</span></div><img src="/static/img/landing/promo-form-id.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Form bikin promo: harga early bird, jumlah slot, jadwal, dan aturan tumpuk, dengan data contoh"></div>
-        <figcaption><b>Bikin promo</b>Harga, slot, jadwal, dan boleh ditumpuk atau enggak.</figcaption>
+        <figcaption><b>Bikin promo</b>Harga, slot, jadwal, dan boleh ditumpuk atau gak.</figcaption>
       </figure>
       <figure class="lp-shot lp-reveal">
         <div class="lp-phone-row"><div class="lp-phone"><img src="/static/img/landing/portal-id.webp" width="390" height="844" loading="lazy" decoding="async" alt="Portal affiliate di HP: klik, penjualan, komisi, dan tombol minta pencairan, dengan data contoh"></div></div>
@@ -567,6 +667,10 @@
         <summary>Data gw dan data pembeli gw aman?</summary>
         <div>Tular ngenkripsi data rekening affiliate, nyimpen IP pengunjung dalam bentuk hash, dan ngolah data pembeli atas nama lo. Penjelasan lengkapnya ada di <a href="/privacy">halaman privacy</a>. Kalau mau data sepenuhnya di tangan lo, pakai self-host.</div>
       </details>
+      <details class="faq">
+        <summary>Gak pakai AI, bisa?</summary>
+        <div>Bisa. Semua yang bisa dikerjain agent juga bisa lewat panel (klik-klik), lewat REST API dari server lo, dan lewat widget di halaman. Agent itu jalur tercepat, bukan satu-satunya jalur.</div>
+      </details>
     </div>
   </div>
 </section>
@@ -576,7 +680,7 @@
   <div class="container-t">
     <div class="lp-final lp-reveal">
       <h2>Landing page jadi dalam sejam, promonya lo pasang dalam lima menit.</h2>
-      <p>Daftar, ambil key, suruh AI lo. Sisanya Tular.</p>
+      <p>Daftar, ambil key, suruh AI lo. Sisanya Tular yang urus.</p>
       <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <a class="btn btn-lg bg-white text-brand-900" href="/login">Mulai gratis</a>
         <a class="btn btn-lg border-white/30 text-white" href="/docs">Baca panduan integrasi</a>

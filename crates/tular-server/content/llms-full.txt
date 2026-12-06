@@ -2,6 +2,8 @@
 
 Tular is a promo and referral engine for websites. It computes prices (promos, codes, referral discounts), reserves limited slots without overselling, records orders, and keeps a ledger of 2-level affiliate commissions and payout requests. It never holds or moves money: the site owner collects payment through their own gateway and pays commissions themselves.
 
+Tular is agent-first: you tell an AI agent (Claude Code, Cursor, VS Code or any MCP client) which promo or referral program you want, and the agent sets it up through Tular's MCP server at https://tular.brianarfi.com/mcp (Streamable HTTP, 32 tools). To connect, create an account key `tular_ak_...` in the web panel (Integration menu) and send it as `Authorization: Bearer <key>`. The panel is there for a human to check the result; everything it does is also available as MCP tools and REST endpoints.
+
 Hosted at https://tular.brianarfi.com . Self-hosting is supported (single Rust binary + SQLite). Server license AGPL-3.0, widget and examples MIT. Repo: https://github.com/BrianArfi/tular
 
 ## Conventions

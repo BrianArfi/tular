@@ -1,7 +1,9 @@
 {% extends "public/layout.html" %}
-{% block title %}Tular: promos and referrals for websites you build with AI{% endblock %}
-{% block ogtitle %}Tular: promos and referrals for websites you build with AI{% endblock %}
-{% block description %}Tular is a promo and referral engine for websites you build with AI. Promo slots that never oversell, stackable codes, 2-level commissions, and everything can be run by your AI. Free to start.{% endblock %}
+{% block title %}Tular: the promo and referral engine your AI agent runs{% endblock %}
+{% block ogtitle %}Tular: the promo and referral engine your AI agent runs{% endblock %}
+{% block description %}Tular is a promo and referral engine built for AI agents. Tell Claude Code, Cursor or VS Code what you want, and your agent sets it up through the MCP server. Slots never oversell, 2-level commissions, free to start.{% endblock %}
+{% block head %}<meta property="og:description" content="Tell your AI agent which promo you want. It sets it up through Tular's MCP server, and you double-check in the panel. Slots never oversell, 2-level commissions, free to start.">
+{% endblock %}
 {% block scripts %}
 {% if demo_pk != "" %}<script src="/w.js" data-key="{{ demo_pk }}" defer></script>
 {% endif %}<script src="/static/landing.js" defer></script>
@@ -14,67 +16,249 @@
   <div class="lp-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container-t lp-hero-grid">
     <div class="min-w-0">
-      <p class="eyebrow rise">Promos + referrals, free to start</p>
-      <h1 class="lp-h1 rise rise-2 mt-5">Your landing page took an hour. <em>Don't build the promo and referral side</em> from scratch.</h1>
-      <div class="lp-story rise rise-3">
-        <p>You just finished a landing page with AI. It took an hour. Then you think of a <strong>special price for the first 50 buyers</strong>, a <strong>community promo code</strong>, and <strong>referrals</strong>.</p>
-        <p>You open the AI chat again and see what that means: quotas, codes, commissions and payouts, all from zero. That hour turns into a week.</p>
-        <p><strong>The way out is one sentence: tell your AI, and Tular does the rest.</strong></p>
-      </div>
+      <p class="eyebrow rise">Agent-first, free to start</p>
+      <h1 class="lp-h1 rise rise-2 mt-5">The promo and referral engine your <em>AI agent runs.</em></h1>
+      <p class="lp-lede rise rise-3">Tell <strong>Claude Code, Cursor or VS Code</strong> (any MCP client) which promo you want. Your agent sets it up through Tular's MCP server, and you double-check the result in the panel.</p>
       <div class="lp-cta-row rise rise-4">
-        <a class="btn btn-primary btn-lg" href="/login">Start free</a>
-        <a class="btn btn-secondary btn-lg" href="#simulator">Try the math yourself</a>
+        <a class="btn btn-primary btn-lg" href="#connect">Connect your agent</a>
+        <a class="btn btn-secondary btn-lg" href="/en/demo">Try the demo</a>
       </div>
       <p class="lp-fine rise rise-4">No credit card. You sign in with an email link, no password.</p>
       <ul class="lp-chips rise rise-4" aria-label="At a glance">
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Slots never oversell</li>
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Stackable codes</li>
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>2-level referrals</li>
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Run it from your AI</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Built-in MCP</li>
+        <li class="lp-chip tech"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>REST API</li>
+        <li class="lp-chip tech"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>llms.txt</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Agent skill</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Panel to double-check</li>
       </ul>
     </div>
 
     <div class="lp-media rise rise-3">
-{% if has_video %}
-      <div class="lp-frame">
-        <div class="lp-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="lp-video-box">
-          <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/static/video/tular-hero-en-poster.webp" aria-label="Short video: Tular working out a promo price, slots and referral commissions">
-            <source src="/static/video/tular-hero-en.mp4" type="video/mp4">
-          </video>
-          <button type="button" class="lp-play" data-video-play hidden>Play video</button>
+      <div class="lp-term lp-chat" data-replay role="group" aria-label="Example conversation with an agent: a promo set up through the Tular MCP server">
+        <div class="lp-term-bar"><i></i><i></i><i></i><span>Claude Code + Tular MCP</span><span class="lp-live-dot">MCP connected</span><button type="button" data-replay-btn>Replay</button></div>
+        <div class="lp-steps">
+          <div class="lp-step user">
+            <small>You tell the agent (summary)</small>
+            <span class="lp-typed" data-typed>Set up a first-50-buyers promo at Rp199,000 for the AI Course, a stackable 10% code KOMUNITAS10, plus referrals at 20% and 5%. Then work out the price.</span>
+          </div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>upsert_product</b> <span>kelas-ai, Rp499,000</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_promo</b> <span>First 50 buyers, Rp199,000, 50 slots</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_promo</b> <span>KOMUNITAS10, 10%, stackable</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>update_program</b> <span>commission 20% and 5%, friend 5%</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>quote</b> <span>kelas-ai + KOMUNITAS10</span></div></div>
+          <div class="lp-step out">
+            <p><b>The promo is live.</b> Slots are still 50 of 50.</p>
+            <table class="lp-mini">
+              <tr><td>Normal price</td><td>Rp499,000</td></tr>
+              <tr><td>Early bird and KOMUNITAS10</td><td>-Rp319,900</td></tr>
+              <tr class="sum"><td>Total to pay</td><td>Rp179,100</td></tr>
+            </table>
+          </div>
         </div>
+        <p class="lp-seal">Shortened from the real recording, 6 Dec 2026, demo shop.</p>
       </div>
-{% else %}
-      <div class="lp-ill" aria-label="Example checkout price breakdown">
-        <div class="card p-5 sm:p-6">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <p class="text-sm font-semibold text-slate-500">AI Course for Beginners</p>
-              <p class="text-sm text-slate-400 line-through">Rp499,000</p>
+    </div>
+  </div>
+</section>
+
+<!-- WHY AGENT-FIRST -->
+<section class="lp-sec lp-alt" id="agent">
+  <div class="container-t">
+    <p class="lp-kicker">Why agent-first</p>
+    <h2 class="lp-h2 section-title">Built so an agent can do all of it, while you stay in control.</h2>
+    <p class="lp-lead">It is more than an MCP button. Every number below can be checked in the code and the docs.</p>
+    <div class="lp-why">
+      <div class="lp-wcard lp-reveal">
+        <p class="lp-big">32<small>MCP tools</small></p>
+        <h3>A tool for every job</h3>
+        <p>Promos, codes, the referral program, affiliates, orders, refunds, and marking a payout as paid. 14 tools only read (flagged read-only), the other 18 write.</p>
+        <p class="lp-wsrc"><a href="/en/docs/mcp">Tool list in the MCP docs</a></p>
+      </div>
+      <div class="lp-wcard lp-reveal lp-d1">
+        <p class="lp-big">3<small>kinds of key</small></p>
+        <h3>Keys with a fence around them</h3>
+        <ul><li><span class="lp-code">tular_ak_</span> for your agent: every site on your account</li><li><span class="lp-code">tular_sk_</span> locked to one site</li><li><span class="lp-code">tular_pk_</span> public: can only read prices and clicks</li></ul>
+        <p>A raw key is shown once, and you can revoke it any time.</p>
+        <p class="lp-wsrc"><a href="/en/docs/mcp">About authentication</a></p>
+      </div>
+      <div class="lp-wcard lp-reveal lp-d2">
+        <p class="lp-big">15<small>minutes a slot is held</small></p>
+        <h3>Safe when an agent retries</h3>
+        <p>The server holds a promo slot during checkout, so slots cannot oversell. <span class="lp-code">record_conversion</span> is idempotent on <span class="lp-code">order_id</span>, so an order is never recorded twice. Creating or changing a promo, creating a code and creating a key go to the audit log with the MCP key that was used.</p>
+        <p class="lp-wsrc"><a href="/en/docs">Integration guide</a></p>
+      </div>
+      <div class="lp-wcard lp-reveal lp-d3">
+        <p class="lp-big">5<small>ways to read it, for machines</small></p>
+        <h3>Agents read it themselves</h3>
+        <ul><li><a href="/llms.txt">/llms.txt</a> and <a href="/llms-full.txt">/llms-full.txt</a></li><li><a href="/openapi.json">/openapi.json</a></li><li>the <span class="lp-code">tular-integrate</span> skill for coding agents</li><li>the MCP resource <span class="lp-code">tular://docs/integration</span></li></ul>
+        <p>Plus the MCP prompt <span class="lp-code">launch_promo</span> for setting up an early-bird promo.</p>
+        <p class="lp-wsrc"><a href="https://github.com/BrianArfi/tular/tree/main/skills/tular-integrate" rel="noopener">Skill on GitHub</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONNECT YOUR AGENT -->
+<section class="lp-sec lp-dark" id="connect">
+  <div class="container-t">
+    <p class="lp-kicker">Connect your agent</p>
+    <h2 class="lp-h2 section-title">Connect once, then just talk to it.</h2>
+    <p class="lp-lead">Three steps. After that your agent has 32 Tular tools, and you never need to open the panel to set up a promo.</p>
+    <div class="lp-conn">
+      <ol class="lp-ol">
+        <li><b>Sign up and get a key</b>Sign in with an email link, then take the account key <span class="lp-code">tular_ak_...</span> from the panel, under Integration.</li>
+        <li><b>Paste it into your agent</b>One command for Claude Code, or one JSON file for Cursor and VS Code.</li>
+        <li><b>Just ask</b>Type your request like you would to a colleague. Copy-ready examples are right below.</li>
+      </ol>
+      <div class="lp-ai-side lp-install min-w-0" data-tabs>
+          <div class="tabs-list" role="tablist" aria-label="Choose your editor">
+            <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="true" aria-controls="panel-cc">Claude Code</button>
+            <button type="button" role="tab" class="tab" id="tab-cursor" data-tab="cursor" aria-selected="false" tabindex="-1" aria-controls="panel-cursor">Cursor</button>
+            <button type="button" role="tab" class="tab" id="tab-vscode" data-tab="vscode" aria-selected="false" tabindex="-1" aria-controls="panel-vscode">VS Code</button>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc">
+            <p class="mb-3 text-sm text-slate-300">One command in the terminal:</p>
+            <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
+    --header "Authorization: Bearer tular_ak_..."</code></pre><button type="button" class="copy" data-copy-target="snip-cc" aria-label="Copy command">Copy</button></div>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-cursor" data-panel="cursor" aria-labelledby="tab-cursor" hidden>
+            <p class="mb-3 text-sm text-slate-300">Put this in <span class="lp-code">.cursor/mcp.json</span>:</p>
+            <div class="code"><pre id="snip-cursor"><code>{
+    "mcpServers": {
+      "tular": {
+        "url": "https://tular.brianarfi.com/mcp",
+        "headers": { "Authorization": "Bearer tular_ak_..." }
+      }
+    }
+  }</code></pre><button type="button" class="copy" data-copy-target="snip-cursor" aria-label="Copy config">Copy</button></div>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-vscode" data-panel="vscode" aria-labelledby="tab-vscode" hidden>
+            <p class="mb-3 text-sm text-slate-300">Put this in <span class="lp-code">.vscode/mcp.json</span>:</p>
+            <div class="code"><pre id="snip-vscode"><code>{
+    "servers": {
+      "tular": {
+        "type": "http",
+        "url": "https://tular.brianarfi.com/mcp",
+        "headers": { "Authorization": "Bearer tular_ak_..." }
+      }
+    }
+  }</code></pre><button type="button" class="copy" data-copy-target="snip-vscode" aria-label="Copy config">Copy</button></div>
+          </div>
+          <p class="text-sm text-slate-300">Get your <span class="lp-code">tular_ak_...</span> key in the panel after you sign up. The full guide is in the <a href="/en/docs/mcp">MCP docs</a>, and there is an <a href="/llms.txt">llms.txt</a> for other agents.</p>
+        </div>
+    </div>
+  </div>
+</section>
+
+<!-- COPY-READY PROMPTS -->
+<section class="lp-sec" id="prompt">
+  <div class="container-t">
+    <p class="lp-kicker">Copy-ready prompts</p>
+    <h2 class="lp-h2 section-title">Paste these into your agent.</h2>
+    <p class="lp-lead">Every prompt here works with the MCP tools that exist today. Swap in your own site name, numbers and product.</p>
+    <div class="lp-prompts">
+      <div class="lp-prompt lp-reveal">
+        <h3>First-50-buyers promo</h3>
+        <p id="prompt-1">Set up a 30% discount promo for the first 50 buyers of the AI Course on the toko-demo site, starting tomorrow at 09:00 Jakarta time. Then price a sample order.</p>
+        <p class="lp-tools">Tools used: create_promo, quote</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-1" aria-label="Copy prompt: First-50-buyers promo">Copy</button>
+      </div>
+      <div class="lp-prompt lp-reveal lp-d1">
+        <h3>Two-level referral</h3>
+        <p id="prompt-2">Set up the referral program on toko-demo: 10% commission for the referrer, 3% for the person who referred them, and 5% off for the friend who is invited. Hold commissions for 7 days before they can be paid out.</p>
+        <p class="lp-tools">Tools used: update_program</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-2" aria-label="Copy prompt: Two-level referral">Copy</button>
+      </div>
+      <div class="lp-prompt lp-reveal lp-d2">
+        <h3>Community code</h3>
+        <p id="prompt-3">Create the code KOMUNITAS10 on toko-demo, 10% off, stackable with other promos, usable at most 100 times.</p>
+        <p class="lp-tools">Tools used: create_promo, create_codes</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-3" aria-label="Copy prompt: Community code">Copy</button>
+      </div>
+      <div class="lp-prompt lp-reveal">
+        <h3>Best-selling promo</h3>
+        <p id="prompt-4">Which promo sold best in the last 7 days on toko-demo? Give me revenue, total discount and slots left.</p>
+        <p class="lp-tools">Tools used: get_stats, promo_stats, list_promos</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-4" aria-label="Copy prompt: Best-selling promo">Copy</button>
+      </div>
+      <div class="lp-prompt lp-reveal lp-d1">
+        <h3>Commissions ready to pay</h3>
+        <p id="prompt-5">Which affiliates on toko-demo have commissions ready to pay, and are any payout requests waiting? Just summarise, do not mark anything as paid yet.</p>
+        <p class="lp-tools">Tools used: list_affiliates, list_payouts</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-5" aria-label="Copy prompt: Commissions ready to pay">Copy</button>
+      </div>
+      <div class="lp-prompt lp-reveal lp-d2">
+        <h3>Reminder email</h3>
+        <p id="prompt-6">Change the post-purchase reminder email on toko-demo to a friendlier tone and send it 3 days after purchase. Show me the preview before you save it.</p>
+        <p class="lp-tools">Tools used: list_templates, preview_template, update_template</p>
+        <button type="button" class="lp-copy" data-copy-target="prompt-6" aria-label="Copy prompt: Reminder email">Copy</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI REPLAY -->
+<section class="lp-sec lp-dark" id="ai">
+  <div class="container-t">
+    <p class="lp-kicker">Real recording</p>
+    <h2 class="lp-h2 section-title">Watch an agent do it instead of clicking around.</h2>
+    <p class="lp-lead">This is a real recording from 6 December 2026: Claude Code connects to the Tular MCP server and sets up a promo for the demo shop. One request, seven kinds of tool, and a result you can use right away.</p>
+
+    <div class="lp-ai-grid">
+      <div class="lp-term" data-replay>
+          <div class="lp-term-bar"><i></i><i></i><i></i><span>Claude Code + Tular MCP</span><button type="button" data-replay-btn>Replay</button></div>
+          <div class="lp-steps">
+            <div class="lp-step user">
+              <small>Request (summary, the original text was not saved)</small>
+              Create the site <b>toko-demo</b> if it does not exist, then set up:
+              <ul>
+                <li>the product "AI Course for Beginners", Rp499,000</li>
+                <li>a first-50-buyers promo at Rp199,000, until 31 Dec 2026</li>
+                <li>code KOMUNITAS10, 10% off, stackable</li>
+                <li>referrals at 20% and 5%, 5% off for the friend</li>
+              </ul>
+              Create a public key, price it with that code, then give me the IDs and the result.
             </div>
-            <span class="badge badge-amber">7 of 50 left</span>
+            <div class="lp-step lp-tool"><span class="dot"></span><div><b>list_sites</b> <span>check for the slug toko-demo, not found</span></div></div>
+            <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_site</b> <span>toko-demo</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>upsert_product</b> <span>kelas-ai, Rp499,000</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>update_program</b> <span>commission 20% and 5%, friend 5%</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>First 50 buyers, Rp199,000, 50 slots</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>KOMUNITAS10, 10%, stackable</span></div></div>
+            <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_api_key</b> <span>kind pk, tular_pk_...</span></div></div>
+            <div class="lp-step note">The five calls above ran at the same time.</div>
+            <div class="lp-step lp-tool"><span class="dot"></span><div><b>quote</b> <span>kelas-ai + KOMUNITAS10</span></div></div>
+            <div class="lp-step out">
+              <p><b>New site created</b>, the early-bird promo <code>prm_01m9531g...</code> and the code promo <code>prm_01m9531h...</code> are active, and the public key <code>tular_pk_...</code> was created and shown only once.</p>
+              <table class="lp-mini">
+                <tr><td>Normal price</td><td>Rp499,000</td></tr>
+                <tr><td>Early-bird discount (down to Rp199,000)</td><td>-Rp300,000</td></tr>
+                <tr><td>KOMUNITAS10 (10% of Rp199,000)</td><td>-Rp19,900</td></tr>
+                <tr class="sum"><td>Total to pay</td><td>Rp179,100</td></tr>
+              </table>
+              <p>The 10% code is taken from the price after the early-bird discount, not from Rp499,000. Slots are still 50 of 50, because a quote without reserve does not hold a slot.</p>
+            </div>
+            <div class="lp-step user">
+              <small>Next session, same day (summary)</small>
+              Any payout requests? Mark the ones I transferred, then give me the 30-day stats.
+            </div>
+            <div class="lp-step out">
+              <p>There is one request: <b>Andi Pratama, Rp47,262</b> to DANA. I marked it paid.</p>
+              <ul>
+                <li>Revenue Rp557,200 from 3 orders, total discount Rp939,800</li>
+                <li>Early-bird slots left: 47 of 50</li>
+                <li>Commission ready to pay: Rp37,810 (Budi Santoso)</li>
+              </ul>
+            </div>
           </div>
-          <div class="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100" role="img" aria-label="43 of 50 slots used">
-            <div class="h-full w-[86%] rounded-full bg-amber-tular-500"></div>
-          </div>
-          <ul class="mt-5 grid gap-2.5 text-[0.9375rem]">
-            <li class="flex justify-between gap-3"><span class="text-slate-600">First 50 buyers price</span><span class="font-bold tabular-nums text-slate-900">Rp199,000</span></li>
-            <li class="flex justify-between gap-3"><span class="text-slate-600">Code <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-800">KOMUNITAS10</span> (10%)</span><span class="font-bold tabular-nums text-brand-700">-Rp19,900</span></li>
-            <li class="flex justify-between gap-3"><span class="text-slate-600">From a friend (5%)</span><span class="font-bold tabular-nums text-brand-700">-Rp8,955</span></li>
-            <li class="flex justify-between gap-3 border-t border-slate-200 pt-3 text-lg"><span class="font-bold text-slate-900">Total</span><span class="font-extrabold tabular-nums text-slate-900">Rp170,145</span></li>
-          </ul>
+          <p class="lp-seal">Real recording, 6 Dec 2026, demo shop. Key replaced with tular_pk_...</p>
         </div>
-        <div class="ticket flex items-center justify-between gap-3 px-4 py-3">
-          <div class="min-w-0">
-            <p class="text-xs font-bold uppercase tracking-wide text-amber-tular-700">Share card</p>
-            <p class="text-sm text-slate-700">Your code: <span class="font-mono font-bold">BUDI7KQ</span>, your friend gets 5% off</p>
-          </div>
-          <span class="badge badge-green shrink-0">20% commission</span>
-        </div>
-        <p class="text-center text-xs text-slate-500">Example screen with illustrative numbers.</p>
+
+      <div class="lp-rstats">
+        <div class="lp-rstat lp-reveal"><b>1</b><span>request from you</span></div>
+        <div class="lp-rstat lp-reveal"><b>7</b><span>kinds of tool called</span></div>
+        <div class="lp-rstat lp-reveal"><b>5</b><span>calls ran at the same time</span></div>
       </div>
-{% endif %}
     </div>
   </div>
 </section>
@@ -170,8 +354,8 @@
     <h2 class="lp-h2 section-title">Four steps from "I want a promo" to "commission paid".</h2>
     <ol class="lp-flow">
       <li class="lp-step-card lp-reveal">
-        <h3>Set it up through AI</h3>
-        <p>Tell your AI the promo, the codes and the referral rules. Tular stores all of it.</p>
+        <h3>Set it up through your agent</h3>
+        <p>Tell your agent the promo, the codes and the referral rules. It sets them up over MCP and Tular stores all of it.</p>
       </li>
       <li class="lp-step-card lp-reveal lp-d1">
         <h3>Price it at checkout</h3>
@@ -201,6 +385,20 @@
         <path d="M347 114v22h264v-10" class="dg-l2 lp-dash"/><text x="480" y="154" class="dg-s">/v1/conversions</text>
       </svg>
     </div>
+{% if has_video %}
+    <figure class="lp-video-sec lp-reveal">
+      <div class="lp-frame">
+              <div class="lp-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="lp-video-box">
+                <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/static/video/tular-hero-en-poster.webp" aria-label="Short video: Tular working out a promo price, slots and referral commissions">
+                  <source src="/static/video/tular-hero-en.mp4" type="video/mp4">
+                </video>
+                <button type="button" class="lp-play" data-video-play hidden>Play video</button>
+              </div>
+            </div>
+      <figcaption>Short video: Tular working out a promo price, slots and referral commissions.</figcaption>
+    </figure>
+{% endif %}
   </div>
 </section>
 
@@ -238,106 +436,8 @@
       </div>
       <div class="lp-fcard lp-reveal lp-d2">
         <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></div>
-        <h3>Panel + API + MCP</h3>
-        <p>Click around in the panel, call the API from your server, or tell your AI through MCP. All of it runs on the same data.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- AI REPLAY -->
-<section class="lp-sec lp-dark" id="ai">
-  <div class="container-t">
-    <p class="lp-kicker">Agent-first</p>
-    <h2 class="lp-h2 section-title">Watch an AI do it instead of clicking around.</h2>
-    <p class="lp-lead">This is a real recording from 6 December 2026: Claude Code connects to the Tular MCP server and sets up a promo for the demo shop. One request, seven kinds of tool, and a result you can use right away.</p>
-
-    <div class="lp-ai-grid">
-      <div class="lp-term" data-replay>
-        <div class="lp-term-bar"><i></i><i></i><i></i><span>Claude Code + Tular MCP</span><button type="button" data-replay-btn>Replay</button></div>
-        <div class="lp-steps">
-          <div class="lp-step user">
-            <small>Request (summary, the original text was not saved)</small>
-            Create the site <b>toko-demo</b> if it does not exist, then set up:
-            <ul>
-              <li>the product "AI Course for Beginners", Rp499,000</li>
-              <li>a first-50-buyers promo at Rp199,000, until 31 Dec 2026</li>
-              <li>code KOMUNITAS10, 10% off, stackable</li>
-              <li>referrals at 20% and 5%, 5% off for the friend</li>
-            </ul>
-            Create a public key, price it with that code, then give me the IDs and the result.
-          </div>
-          <div class="lp-step lp-tool"><span class="dot"></span><div><b>list_sites</b> <span>check for the slug toko-demo, not found</span></div></div>
-          <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_site</b> <span>toko-demo</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>upsert_product</b> <span>kelas-ai, Rp499,000</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>update_program</b> <span>commission 20% and 5%, friend 5%</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>First 50 buyers, Rp199,000, 50 slots</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>KOMUNITAS10, 10%, stackable</span></div></div>
-          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_api_key</b> <span>kind pk, tular_pk_...</span></div></div>
-          <div class="lp-step note">The five calls above ran at the same time.</div>
-          <div class="lp-step lp-tool"><span class="dot"></span><div><b>quote</b> <span>kelas-ai + KOMUNITAS10</span></div></div>
-          <div class="lp-step out">
-            <p><b>New site created</b>, the early-bird promo <code>prm_01m9531g...</code> and the code promo <code>prm_01m9531h...</code> are active, and the public key <code>tular_pk_...</code> was created and shown only once.</p>
-            <table class="lp-mini">
-              <tr><td>Normal price</td><td>Rp499,000</td></tr>
-              <tr><td>Early-bird discount (down to Rp199,000)</td><td>-Rp300,000</td></tr>
-              <tr><td>KOMUNITAS10 (10% of Rp199,000)</td><td>-Rp19,900</td></tr>
-              <tr class="sum"><td>Total to pay</td><td>Rp179,100</td></tr>
-            </table>
-            <p>The 10% code is taken from the price after the early-bird discount, not from Rp499,000. Slots are still 50 of 50, because a quote without reserve does not hold a slot.</p>
-          </div>
-          <div class="lp-step user">
-            <small>Next session, same day (summary)</small>
-            Any payout requests? Mark the ones I transferred, then give me the 30-day stats.
-          </div>
-          <div class="lp-step out">
-            <p>There is one request: <b>Andi Pratama, Rp47,262</b> to DANA. I marked it paid.</p>
-            <ul>
-              <li>Revenue Rp557,200 from 3 orders, total discount Rp939,800</li>
-              <li>Early-bird slots left: 47 of 50</li>
-              <li>Commission ready to pay: Rp37,810 (Budi Santoso)</li>
-            </ul>
-          </div>
-        </div>
-        <p class="lp-seal">Real recording, 6 Dec 2026, demo shop. Key replaced with tular_pk_...</p>
-      </div>
-
-      <div class="lp-ai-side lp-install" data-tabs>
-        <h3 class="text-xl text-white">Connect once, then just talk to it.</h3>
-        <div class="tabs-list" role="tablist" aria-label="Choose your editor">
-          <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="true" aria-controls="panel-cc">Claude Code</button>
-          <button type="button" role="tab" class="tab" id="tab-cursor" data-tab="cursor" aria-selected="false" tabindex="-1" aria-controls="panel-cursor">Cursor</button>
-          <button type="button" role="tab" class="tab" id="tab-vscode" data-tab="vscode" aria-selected="false" tabindex="-1" aria-controls="panel-vscode">VS Code</button>
-        </div>
-        <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc">
-          <p class="mb-3 text-sm text-slate-300">One command in the terminal:</p>
-          <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
-  --header "Authorization: Bearer tular_ak_..."</code></pre><button type="button" class="copy" data-copy-target="snip-cc" aria-label="Copy command">Copy</button></div>
-        </div>
-        <div class="min-w-0" role="tabpanel" id="panel-cursor" data-panel="cursor" aria-labelledby="tab-cursor" hidden>
-          <p class="mb-3 text-sm text-slate-300">Put this in <span class="lp-code">.cursor/mcp.json</span>:</p>
-          <div class="code"><pre id="snip-cursor"><code>{
-  "mcpServers": {
-    "tular": {
-      "url": "https://tular.brianarfi.com/mcp",
-      "headers": { "Authorization": "Bearer tular_ak_..." }
-    }
-  }
-}</code></pre><button type="button" class="copy" data-copy-target="snip-cursor" aria-label="Copy config">Copy</button></div>
-        </div>
-        <div class="min-w-0" role="tabpanel" id="panel-vscode" data-panel="vscode" aria-labelledby="tab-vscode" hidden>
-          <p class="mb-3 text-sm text-slate-300">Put this in <span class="lp-code">.vscode/mcp.json</span>:</p>
-          <div class="code"><pre id="snip-vscode"><code>{
-  "servers": {
-    "tular": {
-      "type": "http",
-      "url": "https://tular.brianarfi.com/mcp",
-      "headers": { "Authorization": "Bearer tular_ak_..." }
-    }
-  }
-}</code></pre><button type="button" class="copy" data-copy-target="snip-vscode" aria-label="Copy config">Copy</button></div>
-        </div>
-        <p class="text-sm text-slate-300">Get your <span class="lp-code">tular_ak_...</span> key in the panel after you sign up. The full guide is in the <a href="/en/docs/mcp">MCP docs</a>, and there is an <a href="/llms.txt">llms.txt</a> for other agents.</p>
+        <h3>MCP, API and panel</h3>
+        <p>Your agent uses MCP, your server uses the API, and you double-check in the panel. All of it runs on the same data.</p>
       </div>
     </div>
   </div>
@@ -566,6 +666,10 @@
       <details class="faq">
         <summary>Are my data and my buyers' data safe?</summary>
         <div>Tular encrypts affiliate payout details, stores visitor IPs only as hashes, and processes buyer data on your behalf. The full explanation is on the <a href="/en/privacy">privacy page</a>. If you want the data fully in your own hands, self-host.</div>
+      </details>
+      <details class="faq">
+        <summary>No AI agent, can I still use it?</summary>
+        <div>Yes. Everything an agent can do you can also do in the panel (point and click), through the REST API from your server, and with the widget on your page. An agent is the fastest route, not the only one.</div>
       </details>
     </div>
   </div>
