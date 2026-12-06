@@ -1,0 +1,52 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+repository = "https://github.com/brianarfi/tular"
+publish = false
+
+[workspace.dependencies]
+tular-core = { path = "crates/tular-core" }
+tular-promo = { path = "crates/tular-promo" }
+tular-referral = { path = "crates/tular-referral" }
+
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+futures = "0.3"
+axum = "0.8"
+tower = "0.5"
+tower-http = { version = "0.7", features = ["trace", "cors", "compression-br", "compression-gzip", "set-header", "timeout", "limit", "request-id"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "derive", "macros", "migrate", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+clap = { version = "4", features = ["derive", "env"] }
+ulid = "3"
+jiff = { version = "1", features = ["serde", "tzdb-bundle-always"] }
+sha2 = "0.11"
+hmac = "0.13"
+aes-gcm = "0.11"
+rand = "0.10"
+base64 = "0.23"
+hex = "0.4"
+url = "2"
+lettre = { version = "0.11", default-features = false, features = ["tokio1", "tokio1-rustls", "ring", "webpki-roots", "smtp-transport", "builder"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+utoipa = { version = "5", features = ["chrono"] }
+schemars = "1"
+tempfile = "3"
+askama = "0.16"
+rust-embed = "8"
+governor = "0.10"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

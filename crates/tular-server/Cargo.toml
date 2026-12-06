@@ -1,0 +1,41 @@
+[package]
+name = "tular-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "tular_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tular"
+path = "src/main.rs"
+
+[dependencies]
+tular-core.workspace = true
+tular-promo.workspace = true
+tular-referral.workspace = true
+anyhow.workspace = true
+askama.workspace = true
+axum.workspace = true
+clap.workspace = true
+governor.workspace = true
+reqwest.workspace = true
+rust-embed.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tular-core = { workspace = true, features = ["testing"] }
+tower = { workspace = true, features = ["util"] }
+tempfile.workspace = true

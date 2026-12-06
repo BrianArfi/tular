@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - Tular{% endblock %}
+{% block content %}
+<main>
+<p>{{ status }}</p>
+<h1>{{ title }}</h1>
+<p>{{ message }}</p>
+{% if show_login %}<p><a href="/login">Minta link masuk baru</a></p>{% else %}<p><a href="/">Kembali ke beranda</a></p>{% endif %}
+</main>
+{% endblock %}
