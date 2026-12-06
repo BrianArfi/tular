@@ -1,0 +1,16 @@
+{
+  "admin.col.account": "Account",
+  "admin.col.consent": "Consent",
+  "admin.col.last_login": "Last login",
+  "admin.col.orders30": "Orders, 30 days",
+  "admin.col.plan": "Plan",
+  "admin.col.signup": "Signed up",
+  "admin.export": "Export leads (CSV)",
+  "admin.is_admin": "admin",
+  "admin.next": "Next",
+  "admin.plan_for": "Plan for {email}",
+  "admin.prev": "Previous",
+  "admin.set": "Set",
+  "admin.title": "Admin",
+  "admin.total": "{n} accounts on page {page}."
+}

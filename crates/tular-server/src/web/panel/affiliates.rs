@@ -1,9 +1,8 @@
 //! `/panel/s/{slug}/affiliates`: list, add, detail, update, new portal link.
 use super::{
-    Cx, Errors, Nav, Opt, Q, csrf, fmt_int, money_input, opt, opt_str, parse_money, parse_percent,
-    percent_input, show_rfc,
+    Cx, Errors, Nav, Opt, Q, csrf, money_input, opt, opt_str, parse_money, parse_percent,
+    percent_input, show_rfc_tr, status,
 };
-use crate::web::labels;
 use crate::{
     app::AppState,
     error::AppResult,
@@ -17,7 +16,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use tular_core::Site;
+use tular_core::{Site, Tr};
 use tular_referral::{
     Affiliate, AffiliatePatch, AffiliateSource, AffiliateStatus, NewAffiliate, RateType,
     affiliates, program,
@@ -28,9 +27,9 @@ pub struct Row {
     pub name: String,
     pub contact: String,
     pub code: String,
-    pub status_label: &'static str,
+    pub status_label: String,
     pub status_tone: &'static str,
-    pub source: &'static str,
+    pub source: String,
     pub joined: String,
 }
 
@@ -55,6 +54,7 @@ pub struct AddForm {
 struct ListPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     rows: Vec<Row>,
     next: Option<String>,
     search: String,
@@ -63,17 +63,17 @@ struct ListPage {
     errors: Errors,
 }
 
-fn status_view(s: AffiliateStatus) -> (&'static str, &'static str) {
-    labels::affiliate(s)
+fn status_view(tr: Tr, s: AffiliateStatus) -> (String, &'static str) {
+    status::affiliate(tr, s)
 }
 
-fn source_text(s: AffiliateSource) -> &'static str {
-    match s {
-        AffiliateSource::Manual => "Manual",
-        AffiliateSource::Buyer => "Pembeli",
-        AffiliateSource::Signup => "Daftar sendiri",
-        AffiliateSource::Api => "API",
-    }
+fn source_text(tr: Tr, s: AffiliateSource) -> String {
+    tr.t(match s {
+        AffiliateSource::Manual => "panel.affiliates.source.manual",
+        AffiliateSource::Buyer => "panel.affiliates.source.buyer",
+        AffiliateSource::Signup => "panel.affiliates.source.signup",
+        AffiliateSource::Api => "panel.affiliates.source.api",
+    })
 }
 
 async fn build_list(
@@ -95,11 +95,12 @@ async fn build_list(
     )
     .await?;
     let site = cx.site().clone();
+    let tr = cx.tr;
     let rows = page
         .data
         .iter()
         .map(|a| {
-            let (status_label, status_tone) = status_view(a.status);
+            let (status_label, status_tone) = status_view(tr, a.status);
             Row {
                 id: a.id.clone(),
                 name: a.name.clone(),
@@ -111,14 +112,15 @@ async fn build_list(
                 code: a.code.clone(),
                 status_label,
                 status_tone,
-                source: source_text(a.source),
-                joined: show_rfc(&site, &a.created_at),
+                source: source_text(tr, a.source),
+                joined: show_rfc_tr(tr, &site, &a.created_at),
             }
         })
         .collect();
     Ok(render(ListPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
+        tr,
         rows,
         next: page.next_cursor,
         search,
@@ -136,7 +138,8 @@ pub async fn list(
     Query(q): Query<Q>,
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "affiliates", &q).await?;
-    build_list(&state, cx, &q, None, AddForm::default(), Errors::default()).await
+    let errors = Errors::new(cx.tr);
+    build_list(&state, cx, &q, None, AddForm::default(), errors).await
 }
 
 #[derive(Deserialize, Default)]
@@ -171,12 +174,13 @@ pub async fn create(
         code: p.code.trim().into(),
         parent_code: p.parent_code.trim().into(),
     };
-    let mut errors = Errors::default();
+    let tr = cx.tr;
+    let mut errors = Errors::new(tr);
     if form.name.is_empty() {
-        errors.add("name", "Nama wajib diisi.");
+        errors.add("name", &tr.t("panel.v.name_required_plain"));
     }
     if form.email.is_empty() && form.phone.is_empty() {
-        errors.add("email", "Isi email atau WhatsApp.");
+        errors.add("email", &tr.t("panel.v.contact_required"));
     }
     if !errors.any() {
         let input = NewAffiliate {
@@ -210,7 +214,7 @@ pub async fn create(
                     &Q::default(),
                     Some(created),
                     AddForm::default(),
-                    Errors::default(),
+                    Errors::new(tr),
                 )
                 .await?;
                 res.headers_mut().insert(
@@ -237,10 +241,10 @@ pub struct Detail {
     pub email: String,
     pub phone: String,
     pub parent: String,
-    pub source: &'static str,
-    pub payout: &'static str,
+    pub source: String,
+    pub payout: String,
     pub joined: String,
-    pub status_label: &'static str,
+    pub status_label: String,
     pub status_tone: &'static str,
 }
 
@@ -255,7 +259,7 @@ pub struct RefRow {
     pub level: i64,
     pub amount: String,
     pub commission: String,
-    pub status_label: &'static str,
+    pub status_label: String,
     pub status_tone: &'static str,
     pub when: String,
 }
@@ -273,6 +277,7 @@ pub struct EditForm {
 struct DetailPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     a: Detail,
     tiles: Vec<Tile>,
     referrals: Vec<RefRow>,
@@ -292,10 +297,10 @@ fn status_str(s: AffiliateStatus) -> &'static str {
     }
 }
 
-fn rate_text(site: &Site, t: RateType, v: i64) -> String {
+fn rate_text(tr: Tr, site: &Site, t: RateType, v: i64) -> String {
     match t {
-        RateType::Percent => percent_input(v),
-        RateType::Fixed => money_input(site, v),
+        RateType::Percent => percent_input(tr, v),
+        RateType::Fixed => money_input(tr, site, v),
     }
 }
 
@@ -308,6 +313,7 @@ async fn build_detail(
     new_portal: Option<String>,
 ) -> AppResult<Response> {
     let site = cx.site().clone();
+    let tr = cx.tr;
     let prog = program::get(&state.db, &cx.ctx).await?;
     let a = affiliates::with_base(&state.cfg, a);
     let st = a.stats.clone().unwrap_or_default();
@@ -321,55 +327,56 @@ async fn build_detail(
         status: status_str(a.status).into(),
         l1: a
             .l1_value_override
-            .map(|v| rate_text(&site, l1t, v))
+            .map(|v| rate_text(tr, &site, l1t, v))
             .unwrap_or_default(),
         l2: a
             .l2_value_override
-            .map(|v| rate_text(&site, l2t, v))
+            .map(|v| rate_text(tr, &site, l2t, v))
             .unwrap_or_default(),
     });
-    let m = |v: i64| super::fmt_money(&site, v);
+    let m = |v: i64| super::money_tr(tr, &site, v);
     let tiles = vec![
         Tile {
-            label: "Klik".into(),
-            value: fmt_int(st.clicks),
-            hint: format!("{} unik", fmt_int(st.unique_clicks)),
+            label: tr.t("panel.overview.tile.clicks"),
+            value: tr.int(st.clicks),
+            hint: tr.tf1("panel.overview.hint.unique", "n", &tr.int(st.unique_clicks)),
         },
         Tile {
-            label: "Ajakan lapis 1".into(),
-            value: fmt_int(st.referrals_l1),
-            hint: format!("omzet {}", m(st.revenue_l1)),
+            label: tr.t("panel.affiliates.tile.tier1"),
+            value: tr.int(st.referrals_l1),
+            hint: tr.tf1("panel.affiliates.hint.revenue", "amount", &m(st.revenue_l1)),
         },
         Tile {
-            label: "Ajakan lapis 2".into(),
-            value: fmt_int(st.referrals_l2),
+            label: tr.t("panel.affiliates.tile.tier2"),
+            value: tr.int(st.referrals_l2),
             hint: String::new(),
         },
         Tile {
-            label: "Komisi tertahan".into(),
+            label: tr.t("panel.overview.tile.pending"),
             value: m(st.pending),
             hint: String::new(),
         },
         Tile {
-            label: "Komisi siap".into(),
+            label: tr.t("panel.overview.tile.approved"),
             value: m(st.approved),
-            hint: format!("saldo bisa diminta {}", m(st.available)),
+            hint: tr.tf1("panel.affiliates.hint.available", "amount", &m(st.available)),
         },
         Tile {
-            label: "Diminta cair".into(),
+            label: tr.t("panel.affiliates.tile.requested"),
             value: m(st.requested),
             hint: String::new(),
         },
         Tile {
-            label: "Dibayar".into(),
+            label: tr.t("panel.affiliates.tile.paid"),
             value: m(st.paid),
             hint: String::new(),
         },
     ];
-    let (status_label, status_tone) = status_view(a.status);
+    let (status_label, status_tone) = status_view(tr, a.status);
     let page = DetailPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
+        tr,
         a: Detail {
             id: a.id.clone(),
             name: a.name.clone(),
@@ -378,13 +385,13 @@ async fn build_detail(
             email: a.email.clone().unwrap_or_else(|| "-".into()),
             phone: a.phone.clone().unwrap_or_else(|| "-".into()),
             parent: a.parent_name.clone().unwrap_or_else(|| "-".into()),
-            source: source_text(a.source),
-            payout: if a.has_payout_details {
-                "Sudah diisi"
+            source: source_text(tr, a.source),
+            payout: tr.t(if a.has_payout_details {
+                "panel.affiliates.payout_filled"
             } else {
-                "Belum diisi"
-            },
-            joined: show_rfc(&site, &a.created_at),
+                "panel.affiliates.payout_missing"
+            }),
+            joined: show_rfc_tr(tr, &site, &a.created_at),
             status_label,
             status_tone,
         },
@@ -396,29 +403,37 @@ async fn build_detail(
                 level: r.level,
                 amount: m(r.amount_paid),
                 commission: m(r.commission),
-                status_label: labels::referral(&r.status, &r.commission_status).0,
-                status_tone: labels::referral(&r.status, &r.commission_status).1,
-                when: show_rfc(&site, &r.occurred_at),
+                status_label: status::referral(tr, &r.status, &r.commission_status).0,
+                status_tone: status::referral(tr, &r.status, &r.commission_status).1,
+                when: show_rfc_tr(tr, &site, &r.occurred_at),
             })
             .collect(),
         form,
         errors,
         statuses: vec![
-            opt("active", "Aktif"),
-            opt("pending", "Menunggu"),
-            opt("blocked", "Diblokir"),
+            opt("active", &tr.t("panel.status.active")),
+            opt("pending", &tr.t("panel.status.pending")),
+            opt("blocked", &tr.t("panel.status.blocked")),
         ],
-        l1_hint: format!("Kosongin = ikut program ({}).", rate_label(&site, l1t, l1v)),
-        l2_hint: format!("Kosongin = ikut program ({}).", rate_label(&site, l2t, l2v)),
+        l1_hint: tr.tf1(
+            "panel.affiliates.override_hint",
+            "rate",
+            &rate_label(tr, &site, l1t, l1v),
+        ),
+        l2_hint: tr.tf1(
+            "panel.affiliates.override_hint",
+            "rate",
+            &rate_label(tr, &site, l2t, l2v),
+        ),
         new_portal,
     };
     Ok(render(page)?.into_response())
 }
 
-fn rate_label(site: &Site, t: RateType, v: i64) -> String {
+fn rate_label(tr: Tr, site: &Site, t: RateType, v: i64) -> String {
     match t {
-        RateType::Percent => super::pct_label(v),
-        RateType::Fixed => super::fmt_money(site, v),
+        RateType::Percent => super::pct_label(tr, v),
+        RateType::Fixed => super::money_tr(tr, site, v),
     }
 }
 
@@ -430,7 +445,8 @@ pub async fn detail(
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "affiliates", &q).await?;
     let a = affiliates::get(&state.db, &cx.ctx, &id).await?;
-    build_detail(&state, cx, a, None, Errors::default(), None).await
+    let errors = Errors::new(cx.tr);
+    build_detail(&state, cx, a, None, errors, None).await
 }
 
 #[derive(Deserialize, Default)]
@@ -465,9 +481,10 @@ pub async fn update(
         l1: p.l1_value_override.trim().into(),
         l2: p.l2_value_override.trim().into(),
     };
-    let mut errors = Errors::default();
+    let tr = cx.tr;
+    let mut errors = Errors::new(tr);
     if form.name.is_empty() {
-        errors.add("name", "Nama wajib diisi.");
+        errors.add("name", &tr.t("panel.v.name_required_plain"));
     }
     let (l1t, l2t) = prog
         .as_ref()
@@ -483,7 +500,7 @@ pub async fn update(
                 RateType::Fixed => parse_money(&site, raw),
             };
             if v.is_none() {
-                errors.add(field, "Angkanya belum valid.");
+                errors.add(field, &tr.t("panel.err.invalid_value"));
             }
             v.map(Some)
         };
@@ -533,7 +550,8 @@ pub async fn rotate(
     let cx = Cx::open(&state, &user, &slug, "affiliates", &Q::default()).await?;
     let url = affiliates::rotate_portal(&state.db, &state.cfg, &cx.ctx, &id).await?;
     let a = affiliates::get(&state.db, &cx.ctx, &id).await?;
-    let mut res = build_detail(&state, cx, a, None, Errors::default(), Some(url)).await?;
+    let errors = Errors::new(cx.tr);
+    let mut res = build_detail(&state, cx, a, None, errors, Some(url)).await?;
     res.headers_mut().insert(
         axum::http::header::CACHE_CONTROL,
         axum::http::HeaderValue::from_static("no-store"),

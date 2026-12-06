@@ -1,0 +1,51 @@
+<header class="nav">
+  <div class="container-t flex h-16 items-center justify-between gap-3">
+    <a href="{% if m.lang == "en" %}/en{% else %}/{% endif %}" class="flex items-center gap-2.5 font-extrabold text-slate-900 no-underline" aria-label="{% if m.lang == "en" %}Tular, home{% else %}Tular, ke beranda{% endif %}">
+      <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-700 text-white" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M12 7v12"/></svg>
+      </span>
+      <span class="text-lg tracking-tight">Tular</span>
+    </a>
+    <nav class="hidden items-center gap-1 md:flex" aria-label="{% if m.lang == "en" %}Main{% else %}Utama{% endif %}">
+{% if m.lang == "en" %}
+      <a class="nav-link" href="/en#simulator">Try it</a>
+      <a class="nav-link" href="/en#ai">For your AI</a>
+      <a class="nav-link" href="/en#pricing">Pricing</a>
+      <a class="nav-link" href="/en/docs">Docs</a>
+{% else %}
+      <a class="nav-link" href="/#simulator">Coba</a>
+      <a class="nav-link" href="/#ai">Buat AI</a>
+      <a class="nav-link" href="/#harga">Harga</a>
+      <a class="nav-link" href="/docs">Docs</a>
+{% endif %}
+      <a class="nav-link" href="https://github.com/BrianArfi/tular" rel="noopener">GitHub</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <div class="lp-lang" role="group" aria-label="{% if m.lang == "en" %}Language{% else %}Bahasa{% endif %}">
+        <a href="{{ m.path_id }}" hreflang="id" lang="id"{% if m.lang == "id" %} aria-current="true"{% endif %}>ID</a>
+        <a href="{{ m.path_en }}" hreflang="en" lang="en"{% if m.lang == "en" %} aria-current="true"{% endif %}>EN</a>
+      </div>
+      <a class="btn btn-primary btn-sm lp-nav-cta" href="/login">{% if m.lang == "en" %}Start free{% else %}Mulai gratis{% endif %}</a>
+      <button type="button" class="btn btn-ghost btn-sm md:hidden" data-nav-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="{% if m.lang == "en" %}Open menu{% else %}Buka menu{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="nav-menu" class="nav-menu border-t border-slate-200 bg-white md:hidden" data-nav-menu hidden>
+    <nav class="container-t grid gap-1 py-3" aria-label="{% if m.lang == "en" %}Mobile menu{% else %}Menu seluler{% endif %}">
+{% if m.lang == "en" %}
+      <a class="nav-link" href="/en#simulator">Try it</a>
+      <a class="nav-link" href="/en#ai">For your AI</a>
+      <a class="nav-link" href="/en#pricing">Pricing</a>
+      <a class="nav-link" href="/en/docs">Docs</a>
+{% else %}
+      <a class="nav-link" href="/#simulator">Coba</a>
+      <a class="nav-link" href="/#ai">Buat AI</a>
+      <a class="nav-link" href="/#harga">Harga</a>
+      <a class="nav-link" href="/docs">Docs</a>
+{% endif %}
+      <a class="nav-link" href="https://github.com/BrianArfi/tular" rel="noopener">GitHub</a>
+      <a class="btn btn-primary mt-2" href="/login">{% if m.lang == "en" %}Start free{% else %}Mulai gratis{% endif %}</a>
+    </nav>
+  </div>
+</header>

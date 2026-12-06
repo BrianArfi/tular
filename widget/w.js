@@ -10,6 +10,65 @@
   var KEY = script.getAttribute("data-key") || "";
   var ORIGIN = new URL(script.src || location.href, location.href).origin;
   var REF_KEY = "tular_ref";
+  var FORCED_LANG = (script.getAttribute("data-lang") || "").toLowerCase().slice(0, 2);
+
+  /* Built-in texts. The language is the site language from /v1/config (id or en);
+     data-lang on the script tag overrides it. */
+  var STR = {
+    id: {
+      available: "Tersedia", soldOut: "Slot habis", slots: "Sisa {remaining} dari {total}",
+      placeholder: "Punya kode promo?", codeLabel: "Kode promo", apply: "Pakai",
+      needData: "Kotak kode butuh data-sku atau data-subtotal.", total: "Total",
+      tooMany: "Kebanyakan coba. Tunggu sebentar ya.", quoteFail: "Gagal ngitung harga. Coba lagi.",
+      badCode: "Kode gak bisa dipakai.",
+      preparing: "Menyiapkan kartu ajak teman...", copy: "Salin", copied: "Tersalin",
+      friend: "Teman kamu dapat diskon {v}.", commission: "Kamu dapat komisi {v} tiap ada yang beli.",
+      shareFail: "Kartu ajak teman gak bisa dimuat.",
+      reasons: {
+        not_found: "Kode ini gak ketemu.",
+        inactive: "Kode ini sudah gak aktif.",
+        not_started: "Promo ini belum mulai.",
+        expired: "Promo ini sudah berakhir.",
+        slots_full: "Slot promo ini sudah habis.",
+        min_subtotal: "Belanjaan belum cukup buat kode ini.",
+        per_customer_limit: "Kode ini sudah pernah kamu pakai.",
+        max_uses: "Kode ini sudah habis dipakai.",
+        self_referral: "Kode sendiri gak bisa dipakai.",
+        scope_mismatch: "Kode ini gak berlaku buat produk ini.",
+        not_stackable: "Kode ini gak bisa digabung dengan diskon lain.",
+        program_inactive: "Program ajak teman sedang berhenti.",
+      },
+    },
+    en: {
+      available: "Available", soldOut: "Sold out", slots: "{remaining} of {total} left",
+      placeholder: "Have a promo code?", codeLabel: "Promo code", apply: "Apply",
+      needData: "The code box needs data-sku or data-subtotal.", total: "Total",
+      tooMany: "Too many tries. Please wait a moment.", quoteFail: "Could not work out the price. Please try again.",
+      badCode: "This code cannot be used.",
+      preparing: "Getting your share card ready...", copy: "Copy", copied: "Copied",
+      friend: "Your friends get {v} off.", commission: "You earn {v} commission on every purchase.",
+      shareFail: "The share card could not be loaded.",
+      reasons: {
+        not_found: "We could not find this code.",
+        inactive: "This code is no longer active.",
+        not_started: "This promo has not started yet.",
+        expired: "This promo has ended.",
+        slots_full: "This promo has no slots left.",
+        min_subtotal: "Your order is too small for this code.",
+        per_customer_limit: "You have already used this code.",
+        max_uses: "This code has been used up.",
+        self_referral: "You cannot use your own code.",
+        scope_mismatch: "This code does not apply to this product.",
+        not_stackable: "This code cannot be combined with another discount.",
+        program_inactive: "The referral program is paused right now.",
+      },
+    },
+  };
+  function lang() {
+    var l = FORCED_LANG || (config && config.locale) || "id";
+    return STR[l] ? l : "id";
+  }
+  function T() { return STR[lang()]; }
 
   var handlers = {};
   var config = null;
@@ -87,8 +146,10 @@
   /* ---------- helpers ---------- */
   function money(n, currency) {
     var v = Number(n) || 0;
+    var loc = lang() === "en" ? "en-US" : "id-ID";
     if (!currency || currency === "IDR") return "Rp" + v.toLocaleString("id-ID");
-    return currency + " " + v.toLocaleString("id-ID");
+    if (currency === "USD") return "$" + v.toLocaleString(loc);
+    return currency + " " + v.toLocaleString(loc);
   }
   function safeUrl(u) {
     try { var x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch (e) { return ""; }
@@ -173,9 +234,9 @@
       var remaining = s.remaining != null ? s.remaining : s.slots_remaining;
       var total = s.slots_total;
       var text;
-      if (remaining == null) text = "Tersedia";
-      else if (remaining <= 0 && !fmt) text = "Slot habis";
-      else text = (fmt || "Sisa {remaining} dari {total}").replace("{remaining}", remaining).replace("{total}", total != null ? total : "");
+      if (remaining == null) text = T().available;
+      else if (remaining <= 0 && !fmt) text = T().soldOut;
+      else text = (fmt || T().slots).replace("{remaining}", remaining).replace("{total}", total != null ? total : "");
       node.textContent = text;
       node.setAttribute("data-state", remaining != null && remaining <= 0 ? "sold-out" : "open");
     }
@@ -188,20 +249,6 @@
   }
 
   /* ---------- code box ---------- */
-  var REASONS = {
-    not_found: "Kode ini gak ketemu.",
-    inactive: "Kode ini sudah gak aktif.",
-    not_started: "Promo ini belum mulai.",
-    expired: "Promo ini sudah berakhir.",
-    slots_full: "Slot promo ini sudah habis.",
-    min_subtotal: "Belanjaan belum cukup buat kode ini.",
-    per_customer_limit: "Kode ini sudah pernah kamu pakai.",
-    max_uses: "Kode ini sudah habis dipakai.",
-    self_referral: "Kode sendiri gak bisa dipakai.",
-    scope_mismatch: "Kode ini gak berlaku buat produk ini.",
-    not_stackable: "Kode ini gak bisa digabung dengan diskon lain.",
-    program_inactive: "Program ajak teman sedang berhenti.",
-  };
 
   function renderQuote(box, q) {
     var old = box.querySelector(".res");
@@ -215,7 +262,7 @@
       res.appendChild(li);
     });
     var tot = el("div", "li tot");
-    tot.appendChild(el("span", "", "Total"));
+    tot.appendChild(el("span", "", T().total));
     tot.appendChild(el("span", "", q.formatted_total || money(q.total, q.currency)));
     res.appendChild(tot);
     var pw = box.querySelector(".pw");
@@ -227,11 +274,11 @@
     var row = el("div", "row");
     var input = el("input");
     input.type = "text";
-    input.placeholder = node.getAttribute("data-placeholder") || "Punya kode promo?";
-    input.setAttribute("aria-label", "Kode promo");
+    input.placeholder = node.getAttribute("data-placeholder") || T().placeholder;
+    input.setAttribute("aria-label", T().codeLabel);
     input.autocomplete = "off";
     input.spellcheck = false;
-    var btn = el("button", "", "Pakai");
+    var btn = el("button", "", T().apply);
     btn.type = "button";
     row.appendChild(input);
     row.appendChild(btn);
@@ -250,18 +297,18 @@
       var body = { code: code || undefined };
       if (sku) body.items = [{ sku: sku, qty: Number(node.getAttribute("data-qty")) || 1 }];
       else if (subtotal >= 0 && node.hasAttribute("data-subtotal")) body.subtotal = subtotal;
-      else { err.textContent = "Kotak kode butuh data-sku atau data-subtotal."; err.hidden = false; return; }
+      else { err.textContent = T().needData; err.hidden = false; return; }
       btn.disabled = true;
       api("/v1/quote", { method: "POST", body: Object.assign({ ref: getRef() || undefined }, body) }).then(function (r) {
         var q = unwrap(r);
         var rej = (q.rejected || []).filter(function (x) { return !code || String(x.code).toUpperCase() === code.toUpperCase(); })[0];
         appliedCode = !rej && code ? code.toUpperCase() : "";
         renderQuote(box, q);
-        if (rej) { err.textContent = REASONS[rej.reason] || "Kode gak bisa dipakai."; err.hidden = false; }
+        if (rej) { err.textContent = T().reasons[rej.reason] || T().badCode; err.hidden = false; }
         node.dispatchEvent(new CustomEvent("tular:quote", { detail: q, bubbles: true, composed: true }));
         emit("quote", q);
       }).catch(function (e) {
-        err.textContent = e.status === 429 ? "Kebanyakan coba. Tunggu sebentar ya." : "Gagal ngitung harga. Coba lagi.";
+        err.textContent = e.status === 429 ? T().tooMany : T().quoteFail;
         err.hidden = false;
       }).then(function () { btn.disabled = false; });
     }
@@ -275,7 +322,7 @@
   function initShare(node) {
     var token = node.getAttribute("data-token");
     var box = shell(node);
-    box.appendChild(el("div", "meta", "Menyiapkan kartu ajak teman..."));
+    box.appendChild(el("div", "meta", T().preparing));
     api("/v1/share-kit?token=" + encodeURIComponent(token)).then(function (r) {
       var kit = unwrap(r);
       box.textContent = "";
@@ -290,23 +337,23 @@
         a.rel = "noopener";
         acts.appendChild(a);
       });
-      var copy = el("button", "btn2", "Salin");
+      var copy = el("button", "btn2", T().copy);
       copy.type = "button";
       copy.addEventListener("click", function () {
-        var done = function () { copy.textContent = "Tersalin"; setTimeout(function () { copy.textContent = "Salin"; }, 1600); };
+        var done = function () { copy.textContent = T().copied; setTimeout(function () { copy.textContent = T().copy; }, 1600); };
         if (navigator.clipboard) navigator.clipboard.writeText(kit.message).then(done, function () {});
       });
       acts.appendChild(copy);
       box.appendChild(acts);
       var meta = [];
-      if (kit.friend_discount) meta.push("Teman kamu dapat diskon " + kit.friend_discount + ".");
-      if (kit.commission) meta.push("Kamu dapat komisi " + kit.commission + " tiap ada yang beli.");
+      if (kit.friend_discount) meta.push(T().friend.replace("{v}", kit.friend_discount));
+      if (kit.commission) meta.push(T().commission.replace("{v}", kit.commission));
       if (meta.length) box.appendChild(el("div", "meta", meta.join(" ")));
       branding(box, showBranding(kit.branding));
       emit("share", kit);
     }).catch(function () {
       box.textContent = "";
-      box.appendChild(el("div", "err", "Kartu ajak teman gak bisa dimuat."));
+      box.appendChild(el("div", "err", T().shareFail));
     });
   }
 

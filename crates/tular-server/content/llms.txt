@@ -9,6 +9,9 @@ Hosted base URL: https://tular.brianarfi.com . Auth: `Authorization: Bearer <key
 - [Full integration guide for agents](https://tular.brianarfi.com/llms-full.txt): everything below in one file, with API table and MCP tool list
 - [Integration guide (Indonesian)](https://tular.brianarfi.com/docs): step by step for website owners
 - [MCP setup (Indonesian)](https://tular.brianarfi.com/docs/mcp): Claude Code, Cursor, VS Code configs and tool list
+- [Integration guide (English)](https://tular.brianarfi.com/en/docs): step by step for website owners
+- [MCP setup (English)](https://tular.brianarfi.com/en/docs/mcp): Claude Code, Cursor, VS Code configs and tool list
+- [Pricing](https://tular.brianarfi.com/en#pricing): Free, Pro US$5/month, Business US$15/month, self-host free (IDR prices at https://tular.brianarfi.com/#harga)
 - [API reference](https://tular.brianarfi.com/docs/api): interactive reference
 - [OpenAPI spec](https://tular.brianarfi.com/openapi.json): machine-readable
 
@@ -20,4 +23,6 @@ Hosted base URL: https://tular.brianarfi.com . Auth: `Authorization: Bearer <key
 
 - [Privacy](https://tular.brianarfi.com/privacy)
 - [Terms](https://tular.brianarfi.com/terms)
+- [Privacy (English)](https://tular.brianarfi.com/en/privacy)
+- [Terms (English)](https://tular.brianarfi.com/en/terms)
 - [Widget script](https://tular.brianarfi.com/w.js): MIT, vanilla JS, Shadow DOM

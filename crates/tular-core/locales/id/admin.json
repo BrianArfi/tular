@@ -1,0 +1,16 @@
+{
+  "admin.col.account": "Akun",
+  "admin.col.consent": "Consent",
+  "admin.col.last_login": "Login terakhir",
+  "admin.col.orders30": "Order 30 hari",
+  "admin.col.plan": "Paket",
+  "admin.col.signup": "Daftar",
+  "admin.export": "Ekspor leads (CSV)",
+  "admin.is_admin": "admin",
+  "admin.next": "Berikutnya",
+  "admin.plan_for": "Paket {email}",
+  "admin.prev": "Sebelumnya",
+  "admin.set": "Set",
+  "admin.title": "Admin",
+  "admin.total": "{n} akun di halaman {page}."
+}

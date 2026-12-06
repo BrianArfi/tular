@@ -1,0 +1,589 @@
+{% extends "public/layout.html" %}
+{% block title %}Tular: promos and referrals for websites you build with AI{% endblock %}
+{% block ogtitle %}Tular: promos and referrals for websites you build with AI{% endblock %}
+{% block description %}Tular is a promo and referral engine for websites you build with AI. Promo slots that never oversell, stackable codes, 2-level commissions, and everything can be run by your AI. Free to start.{% endblock %}
+{% block scripts %}
+{% if demo_pk != "" %}<script src="/w.js" data-key="{{ demo_pk }}" defer></script>
+{% endif %}<script src="/static/landing.js" defer></script>
+{% endblock %}
+{% block content %}
+<main class="block">
+
+<!-- HERO -->
+<section class="lp-hero">
+  <div class="lp-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="container-t lp-hero-grid">
+    <div class="min-w-0">
+      <p class="eyebrow rise">Promos + referrals, free to start</p>
+      <h1 class="lp-h1 rise rise-2 mt-5">Your landing page took an hour. <em>Don't build the promo and referral side</em> from scratch.</h1>
+      <div class="lp-story rise rise-3">
+        <p>You just finished a landing page with AI. It took an hour. Then you think of a <strong>special price for the first 50 buyers</strong>, a <strong>community promo code</strong>, and <strong>referrals</strong>.</p>
+        <p>You open the AI chat again and see what that means: quotas, codes, commissions and payouts, all from zero. That hour turns into a week.</p>
+        <p><strong>The way out is one sentence: tell your AI, and Tular does the rest.</strong></p>
+      </div>
+      <div class="lp-cta-row rise rise-4">
+        <a class="btn btn-primary btn-lg" href="/login">Start free</a>
+        <a class="btn btn-secondary btn-lg" href="#simulator">Try the math yourself</a>
+      </div>
+      <p class="lp-fine rise rise-4">No credit card. You sign in with an email link, no password.</p>
+      <ul class="lp-chips rise rise-4" aria-label="At a glance">
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Slots never oversell</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Stackable codes</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>2-level referrals</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Run it from your AI</li>
+      </ul>
+    </div>
+
+    <div class="lp-media rise rise-3">
+{% if has_video %}
+      <div class="lp-frame">
+        <div class="lp-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="lp-video-box">
+          <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/static/video/tular-hero-en-poster.webp" aria-label="Short video: Tular working out a promo price, slots and referral commissions">
+            <source src="/static/video/tular-hero-en.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="lp-play" data-video-play hidden>Play video</button>
+        </div>
+      </div>
+{% else %}
+      <div class="lp-ill" aria-label="Example checkout price breakdown">
+        <div class="card p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-slate-500">AI Course for Beginners</p>
+              <p class="text-sm text-slate-400 line-through">Rp499,000</p>
+            </div>
+            <span class="badge badge-amber">7 of 50 left</span>
+          </div>
+          <div class="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100" role="img" aria-label="43 of 50 slots used">
+            <div class="h-full w-[86%] rounded-full bg-amber-tular-500"></div>
+          </div>
+          <ul class="mt-5 grid gap-2.5 text-[0.9375rem]">
+            <li class="flex justify-between gap-3"><span class="text-slate-600">First 50 buyers price</span><span class="font-bold tabular-nums text-slate-900">Rp199,000</span></li>
+            <li class="flex justify-between gap-3"><span class="text-slate-600">Code <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-800">KOMUNITAS10</span> (10%)</span><span class="font-bold tabular-nums text-brand-700">-Rp19,900</span></li>
+            <li class="flex justify-between gap-3"><span class="text-slate-600">From a friend (5%)</span><span class="font-bold tabular-nums text-brand-700">-Rp8,955</span></li>
+            <li class="flex justify-between gap-3 border-t border-slate-200 pt-3 text-lg"><span class="font-bold text-slate-900">Total</span><span class="font-extrabold tabular-nums text-slate-900">Rp170,145</span></li>
+          </ul>
+        </div>
+        <div class="ticket flex items-center justify-between gap-3 px-4 py-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold uppercase tracking-wide text-amber-tular-700">Share card</p>
+            <p class="text-sm text-slate-700">Your code: <span class="font-mono font-bold">BUDI7KQ</span>, your friend gets 5% off</p>
+          </div>
+          <span class="badge badge-green shrink-0">20% commission</span>
+        </div>
+        <p class="text-center text-xs text-slate-500">Example screen with illustrative numbers.</p>
+      </div>
+{% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section class="lp-sec lp-alt" id="problem">
+  <div class="container-t">
+    <p class="lp-kicker">Why it becomes a week</p>
+    <h2 class="lp-h2 section-title">Promos look easy. Until someone actually buys.</h2>
+    <p class="lp-lead">AI is good at building pages. Money, and rules that keep changing, are a different story.</p>
+    <div class="lp-feat">
+      <div class="lp-fcard lp-reveal">
+        <div class="feature-icon feature-icon-amber" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a3 3 0 0 0 0 6v3h18v-3a3 3 0 0 0 0-6V6H3z"/><path d="M13 6v12" stroke-dasharray="2 3"/></svg></div>
+        <h3>Slots that oversell</h3>
+        <p>The promo is for the first 50 buyers. Twenty people open checkout at the same moment, and 63 get the price. You eat the loss, or you apologize to a dozen people.</p>
+      </div>
+      <div class="lp-fcard lp-reveal lp-d1">
+        <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></div>
+        <h3>Codes that collide</h3>
+        <p>An early-bird price, a community code and a friend's code. Can they stack? In what order? Every answer is another few lines of code.</p>
+      </div>
+      <div class="lp-fcard lp-reveal lp-d2">
+        <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5 7 15.5M12 11.5l5 4"/></svg></div>
+        <h3>Commissions in a mess</h3>
+        <p>Who invited whom, whether a commission can be paid out yet, a refund that comes in later. You end up in a spreadsheet at eleven at night.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SIMULATOR -->
+<section class="lp-sec lp-tint" id="simulator">
+  <div class="container-t">
+    <p class="lp-kicker">Try it yourself</p>
+    <h2 class="lp-h2 section-title">Change the numbers and watch Tular do the math.</h2>
+    <p class="lp-lead">This is the same calculation the server uses: early-bird price first, then the code, then the friend discount, in order. Press simulate to watch the slots fill, the referral tree grow and commissions come in.</p>
+
+    <div class="lp-sim" data-sim>
+      <div class="lp-panel">
+        <div class="lp-panel-h"><span>Your promo rules</span><span class="lp-badge-sim">Simulation</span></div>
+        <div class="lp-inputs">
+          <div class="lp-field wide"><label for="sim-price">Normal price (Rp)</label><input id="sim-price" class="input" type="number" inputmode="numeric" min="1000" step="1000" value="499000" data-in="price"></div>
+          <div class="lp-field"><label for="sim-eb">Early-bird price (Rp)</label><input id="sim-eb" class="input" type="number" inputmode="numeric" min="0" step="1000" value="199000" data-in="eb"></div>
+          <div class="lp-field"><label for="sim-slots">Number of slots</label><input id="sim-slots" class="input" type="number" inputmode="numeric" min="1" max="500" value="8" data-in="slots"></div>
+          <div class="lp-field"><label for="sim-code">Community code (%)</label><input id="sim-code" class="input" type="number" inputmode="numeric" min="0" max="100" value="10" data-in="code"></div>
+          <div class="lp-field"><label for="sim-friend">Friend discount (%)</label><input id="sim-friend" class="input" type="number" inputmode="numeric" min="0" max="100" value="5" data-in="friend"></div>
+          <div class="lp-field"><label for="sim-l1">Level 1 commission (%)</label><input id="sim-l1" class="input" type="number" inputmode="numeric" min="0" max="100" value="20" data-in="l1"></div>
+          <div class="lp-field"><label for="sim-l2">Level 2 commission (%)</label><input id="sim-l2" class="input" type="number" inputmode="numeric" min="0" max="100" value="5" data-in="l2"></div>
+        </div>
+        <div class="lp-quote" aria-live="polite">
+          <div class="lp-row"><span>Normal price</span><b data-out="price">Rp499,000</b></div>
+          <div class="lp-row"><span>Early-bird price</span><b class="neg" data-out="early">-Rp300,000</b></div>
+          <div class="lp-row"><span>Community code</span><b class="neg" data-out="code">-Rp19,900</b></div>
+          <div class="lp-row"><span>From a friend</span><b class="neg" data-out="friend">-Rp8,955</b></div>
+          <div class="lp-row total"><span>Buyer pays</span><b data-out="total">Rp170,145</b></div>
+          <div class="lp-row"><span>Level 1 commission</span><b data-out="pl1">Rp34,029</b></div>
+          <div class="lp-row"><span>Level 2 commission</span><b data-out="pl2">Rp8,507</b></div>
+        </div>
+        <p class="lp-sim-note">Example in IDR. The breakdown is for one buyer who arrives through a friend. Tular stores money as whole numbers, so rupiah is used here for both languages.</p>
+      </div>
+
+      <div class="lp-panel">
+        <div class="lp-slot">
+          <div class="lp-slot-top"><span>Early-bird slots</span><span data-out="slotText">8 of 8 left</span></div>
+          <div class="lp-bar" role="img" aria-label="Early-bird slots used so far"><i data-out="slotBar"></i></div>
+        </div>
+        <div class="lp-actions">
+          <button type="button" class="btn btn-primary" data-sim-run>Simulate buyers</button>
+          <button type="button" class="btn btn-secondary" data-sim-reset>Reset</button>
+        </div>
+        <div class="lp-tree-wrap">
+          <p class="lp-tree-hint" data-sim-hint>Click "Simulate buyers" and the referral tree grows here.</p>
+          <svg class="lp-tree" data-sim-tree role="img" aria-label="Referral tree: each new buyer appears as a dot linked to the person who invited them"></svg>
+          <div class="lp-legend"><span>Level 1: the direct inviter</span><span class="l2">Level 2: whoever invited that person</span></div>
+        </div>
+        <ul class="lp-log" data-sim-log aria-live="polite"></ul>
+        <div class="lp-stats">
+          <div class="lp-stat"><span>Revenue</span><b data-out="sRev">Rp0</b></div>
+          <div class="lp-stat"><span>Total discount</span><b data-out="sDisc">Rp0</b></div>
+          <div class="lp-stat green"><span>Level 1 commission</span><b data-out="sL1">Rp0</b></div>
+          <div class="lp-stat amber"><span>Level 2 commission</span><b data-out="sL2">Rp0</b></div>
+        </div>
+        <p class="lp-sim-note">This is a simulation: Andi to Joko are sample names, not real buyers. Once the slots run out, later buyers pay the normal price.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="lp-sec" id="how">
+  <div class="container-t">
+    <p class="lp-kicker">How it works</p>
+    <h2 class="lp-h2 section-title">Four steps from "I want a promo" to "commission paid".</h2>
+    <ol class="lp-flow">
+      <li class="lp-step-card lp-reveal">
+        <h3>Set it up through AI</h3>
+        <p>Tell your AI the promo, the codes and the referral rules. Tular stores all of it.</p>
+      </li>
+      <li class="lp-step-card lp-reveal lp-d1">
+        <h3>Price it at checkout</h3>
+        <p>Your server asks <span class="lp-code">/v1/quote</span>. Tular returns the final price and holds the slot.</p>
+      </li>
+      <li class="lp-step-card lp-reveal lp-d2">
+        <h3>Record it after payment</h3>
+        <p>The payment gateway tells your server, your server tells <span class="lp-code">/v1/conversions</span>. The commission is recorded.</p>
+      </li>
+      <li class="lp-step-card hot lp-reveal lp-d3">
+        <h3>Buyers invite others</h3>
+        <p>The thank-you page shows a share card. New sales through that link go back into step 2.</p>
+      </li>
+    </ol>
+
+    <div class="lp-diagram hidden md:block lp-reveal">
+      <svg viewBox="0 0 960 170" role="img" aria-label="Data flow: buyer and widget, your server, Tular, then the panel, the affiliate portal and your AI through MCP">
+        <rect x="8" y="50" width="170" height="64" rx="14" class="dg-node"/><text x="93" y="79" class="dg-t">Buyer</text><text x="93" y="98" class="dg-s">page + widget</text>
+        <rect x="262" y="50" width="170" height="64" rx="14" class="dg-node"/><text x="347" y="79" class="dg-t">Your server</text><text x="347" y="98" class="dg-s">checkout + webhook</text>
+        <rect x="516" y="38" width="190" height="88" rx="16" class="dg-hot"/><text x="611" y="76" class="dg-t">Tular</text><text x="611" y="96" class="dg-s">slots, prices, commissions</text>
+        <rect x="790" y="8" width="162" height="48" rx="12" class="dg-node"/><text x="871" y="37" class="dg-t">Panel</text>
+        <rect x="790" y="62" width="162" height="48" rx="12" class="dg-node"/><text x="871" y="91" class="dg-t">Affiliate portal</text>
+        <rect x="790" y="116" width="162" height="48" rx="12" class="dg-node"/><text x="871" y="145" class="dg-t">Your AI (MCP)</text>
+        <path d="M178 82h84" class="dg-l lp-dash"/><path d="M432 82h84" class="dg-l lp-dash"/>
+        <path d="M706 70C745 70 750 32 790 32" class="dg-l lp-dash"/><path d="M706 82h84" class="dg-l lp-dash"/><path d="M706 94C745 94 750 140 790 140" class="dg-l lp-dash"/>
+        <text x="220" y="70" class="dg-s">?ref=</text><text x="474" y="70" class="dg-s">/v1/quote</text>
+        <path d="M347 114v22h264v-10" class="dg-l2 lp-dash"/><text x="480" y="154" class="dg-s">/v1/conversions</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="lp-sec lp-alt" id="features">
+  <div class="container-t">
+    <p class="lp-kicker">What is inside</p>
+    <h2 class="lp-h2 section-title">One engine for all your promos and referrals.</h2>
+    <p class="lp-lead">You add it to the site you already have, on any stack. Tular is just a tidy ledger that does the math right.</p>
+    <div class="lp-feat">
+      <div class="lp-fcard lp-reveal">
+        <div class="feature-icon feature-icon-amber" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a3 3 0 0 0 0 6v3h18v-3a3 3 0 0 0 0-6V6H3z"/><path d="M13 6v12" stroke-dasharray="2 3"/></svg></div>
+        <h3>First-N-buyers promos</h3>
+        <p>The server counts slots and holds one while the buyer checks out. Two people cannot grab the last slot, and a slot that is never paid for opens up again.</p>
+      </div>
+      <div class="lp-fcard lp-reveal lp-d1">
+        <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></div>
+        <h3>Stackable promo codes</h3>
+        <p>Tular applies the early-bird price, the community code and the referral discount in order. You decide what can combine, and the result can always be explained.</p>
+      </div>
+      <div class="lp-fcard lp-reveal lp-d2">
+        <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5 7 15.5M12 11.5l5 4"/></svg></div>
+        <h3>2-level referrals</h3>
+        <p>The inviter earns a commission, and whoever invited the inviter earns a small one. Two levels only, and only from real sales. Every buyer gets their own link automatically.</p>
+      </div>
+      <div class="lp-fcard lp-reveal">
+        <div class="feature-icon feature-icon-amber" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg></div>
+        <h3>Reminders after purchase</h3>
+        <p>A few days after buying, the buyer gets an invitation in your own words. The message can be edited and tested before it goes out.</p>
+      </div>
+      <div class="lp-fcard lp-reveal lp-d1">
+        <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg></div>
+        <h3>Affiliate portal + payouts</h3>
+        <p>Each affiliate gets their own page: clicks, sales, commissions and a button to request a payout. You just transfer the money and mark it paid.</p>
+      </div>
+      <div class="lp-fcard lp-reveal lp-d2">
+        <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></div>
+        <h3>Panel + API + MCP</h3>
+        <p>Click around in the panel, call the API from your server, or tell your AI through MCP. All of it runs on the same data.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI REPLAY -->
+<section class="lp-sec lp-dark" id="ai">
+  <div class="container-t">
+    <p class="lp-kicker">Agent-first</p>
+    <h2 class="lp-h2 section-title">Watch an AI do it instead of clicking around.</h2>
+    <p class="lp-lead">This is a real recording from 6 December 2026: Claude Code connects to the Tular MCP server and sets up a promo for the demo shop. One request, seven kinds of tool, and a result you can use right away.</p>
+
+    <div class="lp-ai-grid">
+      <div class="lp-term" data-replay>
+        <div class="lp-term-bar"><i></i><i></i><i></i><span>Claude Code + Tular MCP</span><button type="button" data-replay-btn>Replay</button></div>
+        <div class="lp-steps">
+          <div class="lp-step user">
+            <small>Request (summary, the original text was not saved)</small>
+            Create the site <b>toko-demo</b> if it does not exist, then set up:
+            <ul>
+              <li>the product "AI Course for Beginners", Rp499,000</li>
+              <li>a first-50-buyers promo at Rp199,000, until 31 Dec 2026</li>
+              <li>code KOMUNITAS10, 10% off, stackable</li>
+              <li>referrals at 20% and 5%, 5% off for the friend</li>
+            </ul>
+            Create a public key, price it with that code, then give me the IDs and the result.
+          </div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>list_sites</b> <span>check for the slug toko-demo, not found</span></div></div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>create_site</b> <span>toko-demo</span></div></div>
+          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>upsert_product</b> <span>kelas-ai, Rp499,000</span></div></div>
+          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>update_program</b> <span>commission 20% and 5%, friend 5%</span></div></div>
+          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>First 50 buyers, Rp199,000, 50 slots</span></div></div>
+          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_promo</b> <span>KOMUNITAS10, 10%, stackable</span></div></div>
+          <div class="lp-step lp-tool par"><span class="dot"></span><div><b>create_api_key</b> <span>kind pk, tular_pk_...</span></div></div>
+          <div class="lp-step note">The five calls above ran at the same time.</div>
+          <div class="lp-step lp-tool"><span class="dot"></span><div><b>quote</b> <span>kelas-ai + KOMUNITAS10</span></div></div>
+          <div class="lp-step out">
+            <p><b>New site created</b>, the early-bird promo <code>prm_01m9531g...</code> and the code promo <code>prm_01m9531h...</code> are active, and the public key <code>tular_pk_...</code> was created and shown only once.</p>
+            <table class="lp-mini">
+              <tr><td>Normal price</td><td>Rp499,000</td></tr>
+              <tr><td>Early-bird discount (down to Rp199,000)</td><td>-Rp300,000</td></tr>
+              <tr><td>KOMUNITAS10 (10% of Rp199,000)</td><td>-Rp19,900</td></tr>
+              <tr class="sum"><td>Total to pay</td><td>Rp179,100</td></tr>
+            </table>
+            <p>The 10% code is taken from the price after the early-bird discount, not from Rp499,000. Slots are still 50 of 50, because a quote without reserve does not hold a slot.</p>
+          </div>
+          <div class="lp-step user">
+            <small>Next session, same day (summary)</small>
+            Any payout requests? Mark the ones I transferred, then give me the 30-day stats.
+          </div>
+          <div class="lp-step out">
+            <p>There is one request: <b>Andi Pratama, Rp47,262</b> to DANA. I marked it paid.</p>
+            <ul>
+              <li>Revenue Rp557,200 from 3 orders, total discount Rp939,800</li>
+              <li>Early-bird slots left: 47 of 50</li>
+              <li>Commission ready to pay: Rp37,810 (Budi Santoso)</li>
+            </ul>
+          </div>
+        </div>
+        <p class="lp-seal">Real recording, 6 Dec 2026, demo shop. Key replaced with tular_pk_...</p>
+      </div>
+
+      <div class="lp-ai-side lp-install" data-tabs>
+        <h3 class="text-xl text-white">Connect once, then just talk to it.</h3>
+        <div class="tabs-list" role="tablist" aria-label="Choose your editor">
+          <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="true" aria-controls="panel-cc">Claude Code</button>
+          <button type="button" role="tab" class="tab" id="tab-cursor" data-tab="cursor" aria-selected="false" tabindex="-1" aria-controls="panel-cursor">Cursor</button>
+          <button type="button" role="tab" class="tab" id="tab-vscode" data-tab="vscode" aria-selected="false" tabindex="-1" aria-controls="panel-vscode">VS Code</button>
+        </div>
+        <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc">
+          <p class="mb-3 text-sm text-slate-300">One command in the terminal:</p>
+          <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
+  --header "Authorization: Bearer tular_ak_..."</code></pre><button type="button" class="copy" data-copy-target="snip-cc" aria-label="Copy command">Copy</button></div>
+        </div>
+        <div class="min-w-0" role="tabpanel" id="panel-cursor" data-panel="cursor" aria-labelledby="tab-cursor" hidden>
+          <p class="mb-3 text-sm text-slate-300">Put this in <span class="lp-code">.cursor/mcp.json</span>:</p>
+          <div class="code"><pre id="snip-cursor"><code>{
+  "mcpServers": {
+    "tular": {
+      "url": "https://tular.brianarfi.com/mcp",
+      "headers": { "Authorization": "Bearer tular_ak_..." }
+    }
+  }
+}</code></pre><button type="button" class="copy" data-copy-target="snip-cursor" aria-label="Copy config">Copy</button></div>
+        </div>
+        <div class="min-w-0" role="tabpanel" id="panel-vscode" data-panel="vscode" aria-labelledby="tab-vscode" hidden>
+          <p class="mb-3 text-sm text-slate-300">Put this in <span class="lp-code">.vscode/mcp.json</span>:</p>
+          <div class="code"><pre id="snip-vscode"><code>{
+  "servers": {
+    "tular": {
+      "type": "http",
+      "url": "https://tular.brianarfi.com/mcp",
+      "headers": { "Authorization": "Bearer tular_ak_..." }
+    }
+  }
+}</code></pre><button type="button" class="copy" data-copy-target="snip-vscode" aria-label="Copy config">Copy</button></div>
+        </div>
+        <p class="text-sm text-slate-300">Get your <span class="lp-code">tular_ak_...</span> key in the panel after you sign up. The full guide is in the <a href="/en/docs/mcp">MCP docs</a>, and there is an <a href="/llms.txt">llms.txt</a> for other agents.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if demo_pk != "" %}
+<!-- LIVE STRIP -->
+<section class="lp-sec" id="demo">
+  <div class="container-t">
+    <div class="lp-live lp-reveal" data-live>
+      <span class="lp-pulse">Live from the demo shop</span>
+      <div>
+        <p class="lp-live-slots"><span data-tular-slots="{{ demo_promo }}" data-format="{remaining} of {total} early-bird slots left">Checking slots...</span></p>
+        <div class="lp-bar"><i data-live-bar></i></div>
+        <p class="lp-fine">This number comes from the Tular server through the same widget you would put on your own site.</p>
+      </div>
+      <a class="btn btn-primary" href="/demo">Try buying in the demo shop</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- SCREENSHOTS -->
+<section class="lp-sec lp-alt" id="screens">
+  <div class="container-t">
+    <p class="lp-kicker">The real app</p>
+    <h2 class="lp-h2 section-title">This is the app, not a mockup.</h2>
+    <p class="lp-lead">Screenshots of Tular running, with sample data from the demo shop. The screens are in Indonesian for now.</p>
+    <div class="lp-shots">
+      <figure class="lp-shot lp-reveal">
+        <div class="lp-browser"><div class="lp-browser-bar"><i></i><i></i><i></i><span>tular.brianarfi.com/panel</span></div><img src="/static/img/landing/panel-overview-id.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Tular panel overview: revenue, order count, commissions and promo slots left, with sample data"></div>
+        <figcaption><b>Panel overview</b>Revenue, commissions and slots left on one screen.</figcaption>
+      </figure>
+      <figure class="lp-shot lp-reveal lp-d1">
+        <div class="lp-browser"><div class="lp-browser-bar"><i></i><i></i><i></i><span>tular.brianarfi.com/panel/promos/new</span></div><img src="/static/img/landing/promo-form-id.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Create promo form: early-bird price, number of slots, schedule and stacking rules, with sample data"></div>
+        <figcaption><b>Create a promo</b>Price, slots, schedule, and whether it can stack.</figcaption>
+      </figure>
+      <figure class="lp-shot lp-reveal">
+        <div class="lp-phone-row"><div class="lp-phone"><img src="/static/img/landing/portal-id.webp" width="390" height="844" loading="lazy" decoding="async" alt="Affiliate portal on a phone: clicks, sales, commissions and a payout request button, with sample data"></div></div>
+        <figcaption><b>Affiliate portal</b>Each affiliate sees their own clicks, sales and commissions.</figcaption>
+      </figure>
+      <figure class="lp-shot lp-reveal lp-d1">
+        <div class="lp-phone-row"><div class="lp-phone"><img src="/static/img/landing/thanks-card-id.webp" width="390" height="844" loading="lazy" decoding="async" alt="Demo shop thank-you page with the share card: a ready-to-send message and share buttons"></div></div>
+        <figcaption><b>Share card</b>Shown on the thank-you page, with the message ready to send.</figcaption>
+      </figure>
+    </div>
+    <p class="lp-note">All of these screenshots come from the real app with sample data, not customer data.</p>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section class="lp-sec" id="compare">
+  <div class="container-t">
+    <p class="lp-kicker">Build it yourself or use Tular</p>
+    <h2 class="lp-h2 section-title">What you would have to build without Tular.</h2>
+    <p class="lp-lead">Each line looks small at the start. They only show up once someone really buys.</p>
+    <div class="lp-compare">
+      <div class="lp-col lp-reveal">
+        <h3>Build it yourself</h3>
+        <p class="sub">What you would write, test and maintain</p>
+        <ul class="lp-list">
+          <li><b>A quota that does not oversell</b> when many people check out at once, including releasing slots that never get paid</li>
+          <li><b>Stacking rules:</b> early bird, code, friend discount, the order they apply in, and rounding</li>
+          <li><b>2-level attribution:</b> who invited whom, and rejecting people who invite themselves</li>
+          <li><b>Refunds:</b> reverse the commission, and correct the ones already paid</li>
+          <li><b>A payouts ledger:</b> held, ready to pay, and paid commissions</li>
+          <li><b>Emails:</b> thank-you, reminder, portal link, commission paid</li>
+          <li><b>A panel</b> to see and manage all of it</li>
+          <li><b>An API</b> so your website can call it</li>
+          <li><b>MCP</b> so your AI can manage it without opening the panel</li>
+        </ul>
+      </div>
+      <div class="lp-col us lp-reveal lp-d1">
+        <h3>Use Tular</h3>
+        <p class="sub">What already exists and you just switch on</p>
+        <ul class="lp-list">
+          <li>Slots held on the server while the buyer pays (15 minutes), then released if they do not</li>
+          <li>Ordered calculation, and the result can be explained line by line</li>
+          <li>A 2-level referral tree, and buyers get their own link automatically</li>
+          <li>A refund reverses unpaid commissions and corrects paid ones</li>
+          <li>A payout list you transfer from and mark as paid</li>
+          <li>Email templates you can edit and test first</li>
+          <li>A panel and an affiliate portal, ready to use</li>
+          <li>A REST API with an OpenAPI spec</li>
+          <li>A built-in MCP server for Claude Code, Cursor and VS Code</li>
+        </ul>
+      </div>
+    </div>
+    <p class="lp-note">I left out hour estimates on purpose. The size differs for everyone, but the list is the same.</p>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="lp-sec lp-alt" id="pricing">
+  <div class="container-t">
+    <p class="lp-kicker">Pricing</p>
+    <h2 class="lp-h2 section-title">Clear prices. Start free, move up when it sells.</h2>
+    <p class="lp-lead">Full API and MCP on every plan, including the free one.</p>
+    <div class="lp-price-grid">
+
+      <div class="price-card lp-reveal">
+        <div>
+          <p class="font-bold text-slate-900">Self-host</p>
+          <p class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">$0</p>
+          <p class="text-sm text-slate-500">Run it yourself, forever</p>
+        </div>
+        <ul class="price-list">
+          <li>No limits at all</li>
+          <li>docker run, one command</li>
+          <li>One Rust binary + SQLite</li>
+          <li>Your data stays on your server</li>
+        </ul>
+        <a class="btn btn-secondary mt-auto" href="https://github.com/BrianArfi/tular/blob/main/docs/SELF-HOST.md" rel="noopener">Read the self-host guide</a>
+      </div>
+
+      <div class="price-card lp-reveal lp-d1">
+        <div>
+          <p class="font-bold text-slate-900">Free</p>
+          <p class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">$0</p>
+          <p class="text-sm text-slate-500">Hosted, enough to start</p>
+        </div>
+        <ul class="price-list">
+          <li>1 site</li>
+          <li>5 active promos</li>
+          <li>200 conversions per month</li>
+          <li>100 emails per month through Tular's mail server</li>
+          <li>Full API + MCP</li>
+          <li>Tular branding on</li>
+        </ul>
+        <a class="btn btn-secondary mt-auto" href="/login">Start free</a>
+      </div>
+
+      <div class="price-card price-card-hot lp-reveal lp-d2">
+        <span class="badge badge-green absolute -top-3 left-6">Recommended</span>
+        <div>
+          <p class="font-bold text-slate-900">Pro</p>
+          <p class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">US$5<span class="text-base font-semibold text-slate-500">/month</span></p>
+          <p class="text-sm text-slate-500">For a business that is running</p>
+        </div>
+        <ul class="price-list">
+          <li>3 sites</li>
+          <li>Unlimited promos</li>
+          <li>2,000 conversions per month</li>
+          <li>1,000 emails per month</li>
+          <li>Tular branding can be removed</li>
+          <li>Bulk unique codes</li>
+          <li>CSV export</li>
+        </ul>
+        <a class="btn btn-primary mt-auto" href="{{ pro_href }}" rel="noopener">Upgrade to Pro</a>
+      </div>
+
+      <div class="price-card lp-reveal lp-d3">
+        <div>
+          <p class="font-bold text-slate-900">Business</p>
+          <p class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">US$15<span class="text-base font-semibold text-slate-500">/month</span></p>
+          <p class="text-sm text-slate-500">For larger volume</p>
+        </div>
+        <ul class="price-list">
+          <li>10 sites</li>
+          <li>Unlimited promos</li>
+          <li>20,000 conversions per month</li>
+          <li>5,000 emails per month</li>
+          <li>Everything in Pro</li>
+          <li class="soon">Coming soon: team members</li>
+          <li class="soon">Coming soon: automatic commission payouts</li>
+          <li class="soon">Coming soon: official WhatsApp messages</li>
+          <li class="soon">Coming soon: custom domain for referral links</li>
+        </ul>
+        <a class="btn btn-secondary mt-auto" href="{{ biz_href }}" rel="noopener">Upgrade to Business</a>
+      </div>
+    </div>
+    <div class="lp-price-note">
+      <p><b class="text-slate-900">About emails:</b> only the automatic emails Tular sends for your site to its buyers and affiliates are counted (a thank-you with a share link, the day-3 reminder, the affiliate portal link, commission paid). Login emails are never counted.</p>
+      <p><span class="lp-smtp">Own SMTP: unlimited</span> On any plan you can plug in your own SMTP per site. That site's emails then become unlimited and are not counted (the Free plan keeps the branding footer).</p>
+      <p>Over the monthly conversion limit? Your sales are still recorded and no data is lost. Only emails pause until next month or until you upgrade. Upgrades are handled by email for now, and automatic checkout comes later.</p>
+      <p>Prices in rupiah? <a href="/#harga">See the Indonesian pricing in IDR</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- OPEN SOURCE + SELF HOST -->
+<section class="lp-sec lp-dark" id="open-source">
+  <div class="container-t">
+    <p class="lp-kicker">Open source</p>
+    <h2 class="lp-h2 section-title">Don't want your data with someone else? Run it yourself.</h2>
+    <p class="lp-lead">The Tular server is AGPL-3.0: one Rust binary and one SQLite file. No Redis, no Postgres, no separate queue. The widget and code examples are MIT, so you can use them anywhere.</p>
+    <div class="lp-sh">
+      <div class="min-w-0">
+        <div class="code"><pre id="snip-selfhost"><code>docker run -d --name tular -p 8080:8080 -v tular-data:/data ghcr.io/brianarfi/tular:latest</code></pre><button type="button" class="copy" data-copy-target="snip-selfhost" aria-label="Copy command">Copy</button></div>
+        <p class="mt-3 text-sm text-slate-300">One command, no config file. The secret key is generated on the first start. Login steps and HTTPS setup are in the <a href="https://github.com/BrianArfi/tular/blob/main/docs/SELF-HOST.md" rel="noopener">self-host guide</a>.</p>
+      </div>
+      <div class="min-w-0">
+        <div class="flex flex-wrap gap-2">
+          <span class="badge">AGPL-3.0 server</span>
+          <span class="badge">MIT widget</span>
+          <span class="badge">Rust + SQLite</span>
+          <span class="badge">Docker amd64 + arm64</span>
+        </div>
+        <a class="btn btn-secondary mt-6" href="https://github.com/BrianArfi/tular" rel="noopener">Read the code on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="lp-sec" id="faq">
+  <div class="container-t max-w-3xl">
+    <h2 class="section-title">Common questions</h2>
+    <div class="mt-8 grid gap-3">
+      <details class="faq">
+        <summary>Does Tular hold my money?</summary>
+        <div>No. Tular is a ledger that records who earned which commission. Buyer payments go to you through your own payment gateway, and the site owner transfers commissions to affiliates. Tular never touches the funds.</div>
+      </details>
+      <details class="faq">
+        <summary>Is this MLM?</summary>
+        <div>No. There are at most 2 levels, commissions only come from real sales, and there is no fee to become an affiliate. No package has to be bought to be able to invite people.</div>
+      </details>
+      <details class="faq">
+        <summary>Which payment gateway?</summary>
+        <div>Any. Midtrans, Xendit, Mayar, manual transfer, all work. Tular does not handle payments, you only tell Tular when an order succeeds.</div>
+      </details>
+      <details class="faq">
+        <summary>My site has no backend. What now?</summary>
+        <div>That works. Record orders through the form in the panel, or have your AI record them through MCP. The widget that works out prices and shows the share card runs on a plain static page.</div>
+      </details>
+      <details class="faq">
+        <summary>Are my data and my buyers' data safe?</summary>
+        <div>Tular encrypts affiliate payout details, stores visitor IPs only as hashes, and processes buyer data on your behalf. The full explanation is on the <a href="/en/privacy">privacy page</a>. If you want the data fully in your own hands, self-host.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="pb-16 md:pb-20">
+  <div class="container-t">
+    <div class="lp-final lp-reveal">
+      <h2>The landing page took an hour. The promo takes five minutes.</h2>
+      <p>Sign up, get a key, tell your AI. Tular does the rest.</p>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a class="btn btn-lg bg-white text-brand-900" href="/login">Start free</a>
+        <a class="btn btn-lg border-white/30 text-white" href="/en/docs">Read the integration guide</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+{% endblock %}

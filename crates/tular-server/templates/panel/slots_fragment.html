@@ -1,3 +1,3 @@
 {% import "panel/_f.html" as f %}
-<p class="card-title">Slot</p>
-{% if limited %}<p class="mt-2 text-2xl font-extrabold tabular-nums text-slate-900">Sisa {{ remaining }} <span class="text-base font-semibold text-slate-500">dari {{ total }}</span></p><div class="mt-2">{{ f::meter(w, text, tone) }}</div><p class="mt-2 text-sm text-slate-500">{{ used }} terpakai, {{ held }} ditahan checkout.</p>{% else %}<p class="mt-2 text-slate-600">Tanpa batas slot. {{ used }} kali dipakai.</p>{% endif %}
+<p class="card-title">{{ tr.t("panel.col.slots") }}</p>
+{% if limited %}<p class="mt-2 text-2xl font-extrabold tabular-nums text-slate-900">{{ tr.tf1("panel.slots.left_n", "n", remaining) }} <span class="text-base font-semibold text-slate-500">{{ tr.tf1("panel.slots.of_total", "total", total) }}</span></p><div class="mt-2">{{ f::meter(w, text, tone) }}</div><p class="mt-2 text-sm text-slate-500">{{ tr.tf2("panel.slots.used_held", "used", used, "held", held) }}</p>{% else %}<p class="mt-2 text-slate-600">{{ tr.tf1("panel.slots.unlimited_used", "used", used) }}</p>{% endif %}

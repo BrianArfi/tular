@@ -1,13 +1,13 @@
 {% extends "panel/layout.html" %}
 {% import "panel/_f.html" as f %}
-{% block title %}Situs baru - Tular{% endblock %}
+{% block title %}{{ tr.t("panel.sites.new_title") }} - Tular{% endblock %}
 {% block page %}
-<div class="page-head"><div><h1 class="page-title">Situs baru</h1><p class="page-sub">Satu situs = satu set promo, program referral, dan key sendiri.</p></div></div>
+<div class="page-head"><div><h1 class="page-title">{{ tr.t("panel.sites.new_title") }}</h1><p class="page-sub">{{ tr.t("panel.sites.new_sub") }}</p></div></div>
 <form class="card grid max-w-xl gap-4" method="post" action="/panel/sites/new" novalidate>
   {{ f::csrf(csrf.as_deref().unwrap_or("")) }}
   {% if errors.general() != "" %}<div class="flash flash-error" role="alert">{{ errors.general() }}</div>{% endif %}
-  {{ f::input("Nama situs atau produk", "site_name", "text", "", form.site_name, errors.of("site_name"), "", "Contoh: Kelas Desain Rina") }}
-  {{ f::input("Alamat situs", "site_url", "url", "", form.site_url, errors.of("site_url"), "Tujuan link referral. Harus diawali https://", "https://kelasrina.com") }}
-  <div class="actions"><button class="btn btn-primary" type="submit">Bikin situs</button><a class="btn btn-ghost" href="/panel">Batal</a></div>
+  {{ f::input(tr.t("panel.sites.name"), "site_name", "text", "", form.site_name, errors.of("site_name"), "", tr.t("panel.sites.name_ph")) }}
+  {{ f::input(tr.t("panel.sites.url"), "site_url", "url", "", form.site_url, errors.of("site_url"), tr.t("panel.sites.url_hint"), "https://kelasrina.com") }}
+  <div class="actions"><button class="btn btn-primary" type="submit">{{ tr.t("panel.sites.create") }}</button><a class="btn btn-ghost" href="/panel">{{ tr.t("common.cancel") }}</a></div>
 </form>
 {% endblock %}

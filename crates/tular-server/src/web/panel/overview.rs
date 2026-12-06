@@ -1,5 +1,5 @@
 //! `/panel/s/{slug}`: stat tiles, 30-day chart (server-rendered SVG), funnel, top affiliates, slots.
-use super::{Cx, Nav, Q, compact, fmt_int, pct_label, short_day};
+use super::{Cx, Nav, Q, compact, pct_label, short_day};
 use crate::{
     app::AppState,
     error::AppResult,
@@ -10,7 +10,7 @@ use axum::{
     extract::{Path, Query, State},
     response::{IntoResponse, Response},
 };
-use tular_core::{Site, time};
+use tular_core::{Site, Tr, time};
 use tular_promo::{PromoStatus, promos};
 use tular_referral::{DailyPoint, stats};
 
@@ -50,6 +50,7 @@ pub struct TopRow {
 struct OverviewPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     tiles: Vec<Tile>,
     chart: String,
     chart_range: String,
@@ -73,57 +74,70 @@ pub async fn page(
     let o = stats::overview(&state.db, &cx.ctx, from, now).await?;
     let all_promos = promos::list(&state.db, &cx.ctx, Some(PromoStatus::Active)).await?;
 
+    let tr = cx.tr;
     let site = cx.site();
+    let t = |k: &str| tr.t(&format!("panel.overview.{k}"));
+    let days30 = t("hint.days30");
     let tiles = vec![
         Tile {
-            label: "Omzet".into(),
+            label: t("tile.revenue"),
             value: cx.money(o.revenue),
-            hint: "30 hari".into(),
+            hint: days30.clone(),
         },
         Tile {
-            label: "Order".into(),
-            value: fmt_int(o.orders),
-            hint: "30 hari".into(),
+            label: t("tile.orders"),
+            value: tr.int(o.orders),
+            hint: days30.clone(),
         },
         Tile {
-            label: "Diskon diberikan".into(),
+            label: t("tile.discount"),
             value: cx.money(o.discount_total),
-            hint: "30 hari".into(),
+            hint: days30,
         },
         Tile {
-            label: "Klik".into(),
-            value: fmt_int(o.clicks),
-            hint: format!("{} unik", fmt_int(o.unique_clicks)),
+            label: t("tile.clicks"),
+            value: tr.int(o.clicks),
+            hint: tr.tf1("panel.overview.hint.unique", "n", &tr.int(o.unique_clicks)),
         },
         Tile {
-            label: "Konversi".into(),
-            value: pct_label(o.conversion_rate_bp),
-            hint: "order dari klik unik".into(),
+            label: t("tile.conversion"),
+            value: pct_label(tr, o.conversion_rate_bp),
+            hint: t("hint.conversion"),
         },
         Tile {
-            label: "Komisi tertahan".into(),
+            label: t("tile.pending"),
             value: cx.money(o.commissions_pending),
-            hint: "masih masa tunggu".into(),
+            hint: t("hint.pending"),
         },
         Tile {
-            label: "Komisi siap".into(),
+            label: t("tile.approved"),
             value: cx.money(o.commissions_approved),
             hint: if o.payouts_requested > 0 {
-                format!("{} diminta cair", cx.money(o.payouts_requested))
+                tr.tf1(
+                    "panel.overview.hint.requested",
+                    "amount",
+                    &cx.money(o.payouts_requested),
+                )
             } else {
-                "bisa diminta cair".into()
+                t("hint.can_request")
             },
         },
         Tile {
-            label: "Komisi dibayar".into(),
+            label: t("tile.paid"),
             value: cx.money(o.commissions_paid),
-            hint: "total".into(),
+            hint: t("hint.total"),
         },
     ];
 
-    let chart = chart_svg(site, &o.daily);
+    let chart = chart_svg(tr, site, &o.daily);
     let chart_range = match (o.daily.first(), o.daily.last()) {
-        (Some(a), Some(b)) => format!("{} sampai {}", short_day(&a.day), short_day(&b.day)),
+        (Some(a), Some(b)) => tr.tf2(
+            "panel.overview.chart_range",
+            "a",
+            &short_day(tr, &a.day),
+            "b",
+            &short_day(tr, &b.day),
+        ),
         _ => String::new(),
     };
 
@@ -131,21 +145,25 @@ pub async fn page(
     let w_of = |v: i64| -> i64 { (v * 300 / max_f).clamp(if v > 0 { 4 } else { 0 }, 300) };
     let funnel = vec![
         FunnelStep {
-            label: "Klik link referral".into(),
-            value: fmt_int(o.clicks),
-            aria: format!("{} klik", o.clicks),
+            label: t("funnel.clicks"),
+            value: tr.int(o.clicks),
+            aria: tr.tf1("panel.overview.funnel.clicks_aria", "n", &o.clicks.to_string()),
             w: w_of(o.clicks),
         },
         FunnelStep {
-            label: "Pengunjung unik".into(),
-            value: fmt_int(o.unique_clicks),
-            aria: format!("{} pengunjung unik", o.unique_clicks),
+            label: t("funnel.unique"),
+            value: tr.int(o.unique_clicks),
+            aria: tr.tf1(
+                "panel.overview.funnel.unique_aria",
+                "n",
+                &o.unique_clicks.to_string(),
+            ),
             w: w_of(o.unique_clicks),
         },
         FunnelStep {
-            label: "Order".into(),
-            value: fmt_int(o.orders),
-            aria: format!("{} order", o.orders),
+            label: t("funnel.orders"),
+            value: tr.int(o.orders),
+            aria: tr.tf1("panel.overview.funnel.orders_aria", "n", &o.orders.to_string()),
             w: w_of(o.orders),
         },
     ];
@@ -158,7 +176,13 @@ pub async fn page(
                 SlotBar {
                     id: p.id.clone(),
                     name: p.name.clone(),
-                    text: format!("Sisa {rem} dari {total}"),
+                    text: tr.tf2(
+                        "panel.slots.left",
+                        "rem",
+                        &rem.to_string(),
+                        "total",
+                        &total.to_string(),
+                    ),
                     limited: true,
                     w: taken * 300 / total.max(1),
                     tone: if rem == 0 {
@@ -173,7 +197,7 @@ pub async fn page(
             _ => SlotBar {
                 id: p.id.clone(),
                 name: p.name.clone(),
-                text: "Tanpa batas slot".into(),
+                text: tr.t("panel.slots.unlimited"),
                 limited: false,
                 w: 0,
                 tone: "",
@@ -188,7 +212,7 @@ pub async fn page(
             id: a.id.clone(),
             name: a.name.clone(),
             code: a.code.clone(),
-            orders: fmt_int(a.orders),
+            orders: tr.int(a.orders),
             revenue: cx.money(a.revenue),
             commission: cx.money(a.commission),
         })
@@ -197,6 +221,7 @@ pub async fn page(
     Ok(render(OverviewPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
+        tr,
         tiles,
         chart,
         chart_range,
@@ -227,7 +252,7 @@ fn nice_max(v: i64) -> i64 {
 }
 
 /// Accessible bar chart of revenue per day. No script, colors come from CSS classes.
-pub fn chart_svg(site: &Site, days: &[DailyPoint]) -> String {
+pub fn chart_svg(tr: Tr, site: &Site, days: &[DailyPoint]) -> String {
     use std::fmt::Write;
     const W: f64 = 720.0;
     const H: f64 = 230.0;
@@ -241,11 +266,13 @@ pub fn chart_svg(site: &Site, days: &[DailyPoint]) -> String {
     let max = nice_max(days.iter().map(|d| d.revenue).max().unwrap_or(0));
     let total: i64 = days.iter().map(|d| d.revenue).sum();
     let orders: i64 = days.iter().map(|d| d.orders).sum();
-    let desc = format!(
-        "Diagram batang omzet harian. Total {} dari {} order dalam {} hari.",
-        super::fmt_money(site, total),
-        orders,
-        days.len()
+    let desc = tr.tf(
+        "panel.chart.desc",
+        &[
+            ("total", &super::money_tr(tr, site, total)),
+            ("orders", &orders.to_string()),
+            ("days", &days.len().to_string()),
+        ],
     );
     let mut s = String::new();
     let _ = write!(
@@ -254,12 +281,13 @@ pub fn chart_svg(site: &Site, days: &[DailyPoint]) -> String {
     );
     let _ = write!(
         s,
-        "<title id=\"chart-title\">Omzet per hari, 30 hari terakhir</title><desc id=\"chart-desc\">{desc}</desc>"
+        "<title id=\"chart-title\">{}</title><desc id=\"chart-desc\">{desc}</desc>",
+        tr.t("panel.chart.title")
     );
     for i in 0..=2 {
         let frac = i as f64 / 2.0;
         let y = TOP + plot_h * (1.0 - frac);
-        let label = compact((max as f64 * frac) as i64);
+        let label = compact(tr, (max as f64 * frac) as i64);
         let _ = write!(
             s,
             "<line class=\"chart-grid\" x1=\"{LEFT}\" y1=\"{y:.1}\" x2=\"{:.1}\" y2=\"{y:.1}\"/><text class=\"chart-axis\" x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"end\">{label}</text>",
@@ -279,10 +307,15 @@ pub fn chart_svg(site: &Site, days: &[DailyPoint]) -> String {
         let y = TOP + plot_h - h;
         let _ = write!(
             s,
-            "<rect class=\"chart-bar\" x=\"{x:.1}\" y=\"{y:.1}\" width=\"{bar_w:.1}\" height=\"{h:.1}\" rx=\"2\"><title>{}: {}, {} order</title></rect>",
-            short_day(&d.day),
-            super::fmt_money(site, d.revenue),
-            d.orders
+            "<rect class=\"chart-bar\" x=\"{x:.1}\" y=\"{y:.1}\" width=\"{bar_w:.1}\" height=\"{h:.1}\" rx=\"2\"><title>{}</title></rect>",
+            tr.tf(
+                "panel.chart.bar",
+                &[
+                    ("day", &short_day(tr, &d.day)),
+                    ("amount", &super::money_tr(tr, site, d.revenue)),
+                    ("n", &d.orders.to_string()),
+                ],
+            )
         );
     }
     let ticks = [0usize, days.len() / 2, days.len().saturating_sub(1)];
@@ -303,7 +336,7 @@ pub fn chart_svg(site: &Site, days: &[DailyPoint]) -> String {
                 s,
                 "<text class=\"chart-axis\" x=\"{x:.1}\" y=\"{:.1}\" text-anchor=\"{anchor}\">{}</text>",
                 H - 8.0,
-                short_day(&d.day)
+                short_day(tr, &d.day)
             );
         }
     }

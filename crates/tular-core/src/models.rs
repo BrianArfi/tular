@@ -94,6 +94,8 @@ pub struct Account {
     pub is_admin: bool,
     pub marketing_consent: bool,
     pub onboarded: bool,
+    /// Panel and account email language.
+    pub locale: crate::Locale,
     pub created_at: i64,
     pub last_login_at: Option<i64>,
 }
@@ -111,6 +113,20 @@ pub struct Site {
     #[sqlx(json)]
     pub allowed_origins: Vec<String>,
     pub branding: bool,
+    /// Language of the portal, emails, widget and share message.
+    pub locale: crate::Locale,
+    /// From header for the site's own SMTP (`None` = the SMTP user).
+    pub mail_from: Option<String>,
+    /// Encrypted own-SMTP URL. Never serialized: the API shows `has_smtp` only.
+    #[serde(
+        rename = "has_smtp",
+        serialize_with = "ser_present",
+        deserialize_with = "de_present",
+        default
+    )]
+    #[schemars(with = "bool")]
+    #[schema(value_type = bool)]
+    pub smtp_url_enc: Option<String>,
     pub created_at: i64,
     pub archived_at: Option<i64>,
 }
@@ -154,4 +170,19 @@ pub struct AccountSummary {
     pub last_login_at: Option<i64>,
     pub sites: i64,
     pub conversions_30d: i64,
+}
+
+fn ser_present<S: serde::Serializer>(v: &Option<String>, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_bool(v.is_some())
+}
+
+fn de_present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    Ok(bool::deserialize(d)?.then(String::new))
+}
+
+impl Site {
+    /// Whether the site sends its emails through its own SMTP server.
+    pub fn has_smtp(&self) -> bool {
+        self.smtp_url_enc.is_some()
+    }
 }

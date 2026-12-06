@@ -94,8 +94,6 @@ pub(crate) fn like_escape(s: &str) -> String {
     out
 }
 
-pub(crate) const EMAIL_FOOTER: &str = "\n\n--\nDikirim lewat Tular, mesin promo + referral gratis buat website kamu: https://tular.brianarfi.com";
-
 pub(crate) async fn load_site<'e, E: sqlx::SqliteExecutor<'e>>(
     ex: E,
     site_id: &str,

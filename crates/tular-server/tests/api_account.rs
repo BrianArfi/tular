@@ -17,7 +17,7 @@ async fn me_sites_and_keys() {
     assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
     assert_eq!(r.body["plan"], "pro");
     assert_eq!(r.body["key_kind"], "ak");
-    assert_eq!(r.body["limits"]["sites"], 5);
+    assert_eq!(r.body["limits"]["sites"], 3);
     assert_eq!(r.body["sites"].as_array().unwrap().len(), 1);
     let r = e.get("/v1/me", &e.sk).await;
     assert_eq!(r.status, StatusCode::OK);

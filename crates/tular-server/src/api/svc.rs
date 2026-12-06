@@ -80,6 +80,8 @@ pub struct PublicProgram {
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema, JsonSchema)]
 pub struct ConfigResponse {
     pub site: PublicSiteInfo,
+    /// Site language (`id` or `en`): the widget picks its built-in texts from it.
+    pub locale: tular_core::Locale,
     pub branding: bool,
     /// Days the widget keeps the referral cookie (30 when no program exists).
     pub cookie_days: i64,
@@ -104,6 +106,7 @@ pub async fn config(state: &AppState, ctx: &SiteCtx) -> AppResult<ConfigResponse
         open_signup: p.open_signup,
     });
     Ok(ConfigResponse {
+        locale: ctx.site.locale,
         site: PublicSiteInfo {
             name: ctx.site.name.clone(),
             slug: ctx.site.slug.clone(),
@@ -286,7 +289,7 @@ pub async fn template_reset(
     kind: TemplateKind,
 ) -> AppResult<Template> {
     templates::reset(&state.db, ctx, kind).await?;
-    Ok(templates::defaults(kind))
+    Ok(templates::defaults_for(ctx.site.locale, kind))
 }
 
 // ------------------------------------------------------------------ webhooks

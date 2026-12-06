@@ -1,5 +1,6 @@
 //! `tular_core::Error` to HTTP. API paths (`/v1`, `/mcp`, `/openapi.json`) get the JSON body from
-//! contract section 7; every other path gets a friendly Indonesian HTML page (rendered by the
+//! contract section 7; every other path gets a friendly HTML page in the visitor's language
+//! (cookie or `Accept-Language`, see `web::auth::request_locale`; rendered by the
 //! `html_errors` middleware, so handlers just return `Result<_, AppError>`).
 use askama::Template;
 use axum::{
@@ -10,7 +11,7 @@ use axum::{
     response::{Html, IntoResponse, Response},
 };
 use serde_json::json;
-use tular_core::Error;
+use tular_core::{Error, Tr};
 
 #[derive(Debug, Clone)]
 pub struct AppError {
@@ -141,48 +142,28 @@ fn is_api_path(path: &str) -> bool {
 struct ErrorPage {
     csrf: Option<String>,
     status: u16,
-    title: &'static str,
-    message: &'static str,
+    tr: Tr,
+    title: String,
+    message: String,
     show_login: bool,
 }
 
-fn page_texts(status: StatusCode) -> (&'static str, &'static str) {
-    match status.as_u16() {
-        400 => (
-            "Permintaan tidak valid",
-            "Ada data yang belum pas. Cek lagi lalu coba ulang.",
-        ),
-        401 => (
-            "Kamu perlu masuk dulu",
-            "Link masuk tidak valid, sudah dipakai, atau sudah kedaluwarsa. Minta link baru ya.",
-        ),
-        402 => (
-            "Batas paket tercapai",
-            "Paket kamu sudah di batas ini. Upgrade dulu untuk lanjut.",
-        ),
-        403 => ("Akses ditolak", "Kamu tidak punya izin untuk membuka ini."),
-        404 => (
-            "Halaman tidak ketemu",
-            "Alamat yang kamu buka tidak ada atau sudah dipindah.",
-        ),
-        409 => (
-            "Data bentrok",
-            "Data yang sama sudah ada. Segarkan halaman lalu coba lagi.",
-        ),
-        429 => (
-            "Kebanyakan permintaan",
-            "Pelan-pelan dulu. Coba lagi sebentar lagi.",
-        ),
-        _ => (
-            "Ada yang salah di sisi kami",
-            "Kami sudah mencatat masalahnya. Coba lagi sebentar lagi.",
-        ),
-    }
+/// Title and message for an HTTP status (`error.<status>.title` and `.message` in the catalog).
+fn page_texts(tr: Tr, status: StatusCode) -> (String, String) {
+    let code = match status.as_u16() {
+        c @ (400 | 401 | 402 | 403 | 404 | 409 | 429) => c.to_string(),
+        _ => "500".to_string(),
+    };
+    (
+        tr.t(&format!("error.{code}.title")),
+        tr.t(&format!("error.{code}.message")),
+    )
 }
 
 /// Replaces the JSON error body with an HTML page on non-API paths.
 pub async fn html_errors(req: Request, next: Next) -> Response {
     let api = is_api_path(req.uri().path());
+    let tr = Tr::new(crate::web::auth::request_locale(req.headers()));
     let res = next.run(req).await;
     if api {
         return res;
@@ -190,11 +171,12 @@ pub async fn html_errors(req: Request, next: Next) -> Response {
     let Some(err) = res.extensions().get::<AppError>().cloned() else {
         return res;
     };
-    let (title, message) = page_texts(err.status);
+    let (title, message) = page_texts(tr, err.status);
     let page = ErrorPage {
         csrf: None,
         status: err.status.as_u16(),
-        title,
+        tr,
+        title: title.clone(),
         message,
         show_login: err.status == StatusCode::UNAUTHORIZED,
     };

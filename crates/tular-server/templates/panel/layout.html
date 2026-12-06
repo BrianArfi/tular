@@ -1,49 +1,55 @@
 {% extends "base.html" %}
-{% block title %}Panel - Tular{% endblock %}
+{% block lang %}{{ tr.lang() }}{% endblock %}
+{% block title %}{{ tr.t("panel.title") }} - Tular{% endblock %}
+{% block description %}{{ tr.t("panel.meta.description") }}{% endblock %}
 {% block content %}
-<a class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 btn btn-secondary btn-sm" href="#main">Lompat ke konten</a>
+<a class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 btn btn-secondary btn-sm" href="#main">{{ tr.t("panel.skip") }}</a>
 <div class="panel-shell">
   <aside class="panel-side">
     <div class="flex items-center justify-between gap-3">
-      <a class="panel-brand" href="/panel" aria-label="Tular, ke panel">
+      <a class="panel-brand" href="/panel" aria-label="{{ tr.t("panel.nav.home_aria") }}">
         <span class="grid h-8 w-8 place-items-center rounded-lg bg-brand-700 text-white" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M12 7v12"/></svg></span>
         <span>Tular</span>
       </a>
-      <form method="post" action="/logout" class="lg:hidden"><input type="hidden" name="_csrf" value="{% if let Some(t) = csrf %}{{ t }}{% endif %}"><button type="submit" class="btn btn-ghost btn-sm">Keluar</button></form>
+      <div class="flex items-center gap-2 lg:hidden">
+        <form method="post" action="/panel/lang" class="lang-switch" role="group" aria-label="{{ tr.t("panel.lang.aria") }}"><input type="hidden" name="_csrf" value="{% if let Some(t) = csrf %}{{ t }}{% endif %}"><button type="submit" name="locale" value="id" lang="id" aria-label="{{ tr.t("panel.lang.to_id") }}"{% if !tr.is_en() %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>ID</button><button type="submit" name="locale" value="en" lang="en" aria-label="{{ tr.t("panel.lang.to_en") }}"{% if tr.is_en() %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>EN</button></form>
+        <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{% if let Some(t) = csrf %}{{ t }}{% endif %}"><button type="submit" class="btn btn-ghost btn-sm">{{ tr.t("panel.nav.logout") }}</button></form>
+      </div>
     </div>
     {% if nav.site_slug != "" %}
     <details class="relative">
       <summary class="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-800"><span class="truncate">{{ nav.site_name }}</span><span aria-hidden="true" class="text-slate-400">&#9662;</span></summary>
       <div class="absolute left-0 right-0 z-30 mt-1 grid gap-1 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg">
         {% for s in nav.sites %}<a class="panel-link" href="/panel/s/{{ s.slug }}">{{ s.name }}</a>{% endfor %}
-        <a class="panel-link" href="/panel/sites/new">+ Situs baru</a>
+        <a class="panel-link" href="/panel/sites/new">{{ tr.t("panel.nav.new_site") }}</a>
       </div>
     </details>
-    <nav class="panel-nav" aria-label="Menu panel">
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}"{% if nav.active == "overview" %} aria-current="page"{% endif %}>Ringkasan</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/promos"{% if nav.active == "promos" %} aria-current="page"{% endif %}>Promo</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/codes"{% if nav.active == "codes" %} aria-current="page"{% endif %}>Kode</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/program"{% if nav.active == "program" %} aria-current="page"{% endif %}>Program</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/affiliates"{% if nav.active == "affiliates" %} aria-current="page"{% endif %}>Affiliate</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/conversions"{% if nav.active == "conversions" %} aria-current="page"{% endif %}>Order</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/payouts"{% if nav.active == "payouts" %} aria-current="page"{% endif %}>Payout</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/messages"{% if nav.active == "messages" %} aria-current="page"{% endif %}>Pesan</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/integrasi"{% if nav.active == "integrasi" %} aria-current="page"{% endif %}>Integrasi</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/webhooks"{% if nav.active == "webhooks" %} aria-current="page"{% endif %}>Webhook</a>
-      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/settings"{% if nav.active == "settings" %} aria-current="page"{% endif %}>Pengaturan</a>
-      <a class="panel-link" href="/panel/account"{% if nav.active == "account" %} aria-current="page"{% endif %}>Akun</a>
-      {% if nav.is_admin %}<a class="panel-link" href="/admin">Admin</a>{% endif %}
+    <nav class="panel-nav" aria-label="{{ tr.t("panel.nav.aria") }}">
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}"{% if nav.active == "overview" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.overview") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/promos"{% if nav.active == "promos" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.promos") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/codes"{% if nav.active == "codes" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.codes") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/program"{% if nav.active == "program" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.program") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/affiliates"{% if nav.active == "affiliates" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.affiliates") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/conversions"{% if nav.active == "conversions" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.orders") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/payouts"{% if nav.active == "payouts" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.payouts") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/messages"{% if nav.active == "messages" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.messages") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/integrasi"{% if nav.active == "integrasi" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.integrations") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/webhooks"{% if nav.active == "webhooks" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.webhooks") }}</a>
+      <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/settings"{% if nav.active == "settings" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.settings") }}</a>
+      <a class="panel-link" href="/panel/account"{% if nav.active == "account" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.account") }}</a>
+      {% if nav.is_admin %}<a class="panel-link" href="/admin">{{ tr.t("panel.nav.admin") }}</a>{% endif %}
     </nav>
     {% else %}
-    <nav class="panel-nav" aria-label="Menu panel">
-      <a class="panel-link" href="/panel"{% if nav.active == "sites" %} aria-current="page"{% endif %}>Situs</a>
-      <a class="panel-link" href="/panel/account"{% if nav.active == "account" %} aria-current="page"{% endif %}>Akun</a>
-      {% if nav.is_admin %}<a class="panel-link" href="/admin">Admin</a>{% endif %}
+    <nav class="panel-nav" aria-label="{{ tr.t("panel.nav.aria") }}">
+      <a class="panel-link" href="/panel"{% if nav.active == "sites" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.sites") }}</a>
+      <a class="panel-link" href="/panel/account"{% if nav.active == "account" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.account") }}</a>
+      {% if nav.is_admin %}<a class="panel-link" href="/admin"{% if nav.active == "admin" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.admin") }}</a>{% endif %}
     </nav>
     {% endif %}
     <div class="hidden lg:mt-auto lg:grid lg:gap-2">
       <p class="truncate text-xs text-slate-500">{{ nav.email }}</p>
-      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{% if let Some(t) = csrf %}{{ t }}{% endif %}"><button type="submit" class="btn btn-secondary btn-sm w-full">Keluar</button></form>
+      <form method="post" action="/panel/lang" class="lang-switch" role="group" aria-label="{{ tr.t("panel.lang.aria") }}"><input type="hidden" name="_csrf" value="{% if let Some(t) = csrf %}{{ t }}{% endif %}"><button type="submit" name="locale" value="id" lang="id" aria-label="{{ tr.t("panel.lang.to_id") }}"{% if !tr.is_en() %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>ID</button><button type="submit" name="locale" value="en" lang="en" aria-label="{{ tr.t("panel.lang.to_en") }}"{% if tr.is_en() %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>EN</button></form>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{% if let Some(t) = csrf %}{{ t }}{% endif %}"><button type="submit" class="btn btn-secondary btn-sm w-full">{{ tr.t("panel.nav.logout") }}</button></form>
     </div>
   </aside>
   <main id="main" class="panel-main">

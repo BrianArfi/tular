@@ -1,8 +1,8 @@
 use crate::{
     affiliates, program,
-    templates::{load_template, render_template},
+    templates::{self, load_template, render_template},
     types::*,
-    util::{self, load_account, load_site},
+    util::{load_account, load_site},
     webhooks,
 };
 use std::{sync::Arc, time::Duration};
@@ -11,8 +11,8 @@ use tular_core::{
     Config, Db, Error, Result, Secrets,
     jobs::{self, Job},
     limits::{self, LimitKind},
-    mail::{self, Email, Mailer},
-    time,
+    mail::{self, Email, Mailer, SiteMailers},
+    netguard, sites, time,
 };
 
 const BATCH: i64 = 50;
@@ -21,6 +21,8 @@ const PERIODIC_EVERY_SECS: i64 = 60;
 
 enum Outcome {
     Done,
+    /// Email sent through the site's own SMTP: not counted by the quota or the daily cap.
+    DoneOwnSmtp,
     Skip(String),
 }
 
@@ -73,8 +75,21 @@ pub async fn tick(
     http: &reqwest::Client,
     now: i64,
 ) -> Result<TickReport> {
+    tick_with(db, cfg, secrets, mailer, SiteMailers::global(), http, now).await
+}
+
+/// [`tick`] with an explicit per-site mailer registry (the test seam for own-SMTP sites).
+pub async fn tick_with(
+    db: &Db,
+    cfg: &Config,
+    secrets: &Secrets,
+    mailer: &dyn Mailer,
+    site_mailers: &SiteMailers,
+    http: &reqwest::Client,
+    now: i64,
+) -> Result<TickReport> {
     let p = periodic(db, now).await?;
-    let mut rep = process_jobs(db, cfg, secrets, mailer, http, now).await?;
+    let mut rep = process_jobs_with(db, cfg, secrets, mailer, site_mailers, http, now).await?;
     rep.commissions_approved = p.commissions_approved;
     rep.quotes_released = p.quotes_released;
     rep.jobs_requeued = p.jobs_requeued;
@@ -100,11 +115,28 @@ pub async fn process_jobs(
     http: &reqwest::Client,
     now: i64,
 ) -> Result<TickReport> {
+    process_jobs_with(db, cfg, secrets, mailer, SiteMailers::global(), http, now).await
+}
+
+/// [`process_jobs`] with an explicit per-site mailer registry.
+pub async fn process_jobs_with(
+    db: &Db,
+    cfg: &Config,
+    secrets: &Secrets,
+    mailer: &dyn Mailer,
+    site_mailers: &SiteMailers,
+    http: &reqwest::Client,
+    now: i64,
+) -> Result<TickReport> {
     let mut rep = TickReport::default();
     for job in jobs::claim_due(db, now, BATCH).await? {
-        match handle(db, cfg, secrets, mailer, http, &job, now).await {
+        match handle(db, cfg, secrets, mailer, site_mailers, http, &job, now).await {
             Ok(Outcome::Done) => {
                 jobs::complete(db, job.id).await?;
+                rep.jobs_done += 1;
+            }
+            Ok(Outcome::DoneOwnSmtp) => {
+                jobs::complete_via(db, job.id, true).await?;
                 rep.jobs_done += 1;
             }
             Ok(Outcome::Skip(reason)) => {
@@ -121,17 +153,19 @@ pub async fn process_jobs(
     Ok(rep)
 }
 
+#[allow(clippy::too_many_arguments)] // worker context: db, config, secrets, mailers, job and clock
 async fn handle(
     db: &Db,
     cfg: &Config,
     secrets: &Secrets,
     mailer: &dyn Mailer,
+    site_mailers: &SiteMailers,
     http: &reqwest::Client,
     job: &Job,
     now: i64,
 ) -> Result<Outcome> {
     match job.kind.as_str() {
-        "send_email" => send_email(db, cfg, mailer, job, now).await,
+        "send_email" => send_email(db, cfg, secrets, mailer, site_mailers, job, now).await,
         "reminder" => reminder(db, cfg, job, now).await,
         "deliver_webhook" => deliver_webhook(db, cfg, secrets, http, job, now).await,
         other => Ok(Outcome::Skip(format!("unknown job kind {other}"))),
@@ -156,7 +190,7 @@ async fn daily_cap_reached(db: &Db, cfg: &Config, now: i64) -> Result<bool> {
     };
     let day_start = now - now.rem_euclid(86_400);
     let (sent,): (i64,) = sqlx::query_as(
-        "SELECT COUNT(*) FROM jobs WHERE kind = 'send_email' AND status = 'done' AND finished_at >= ?",
+        "SELECT COUNT(*) FROM jobs WHERE kind = 'send_email' AND status = 'done' AND via_own_smtp = 0 AND finished_at >= ?",
     )
     .bind(day_start)
     .fetch_one(&db.read)
@@ -167,7 +201,9 @@ async fn daily_cap_reached(db: &Db, cfg: &Config, now: i64) -> Result<bool> {
 async fn send_email(
     db: &Db,
     cfg: &Config,
+    secrets: &Secrets,
     mailer: &dyn Mailer,
+    site_mailers: &SiteMailers,
     job: &Job,
     now: i64,
 ) -> Result<Outcome> {
@@ -175,9 +211,6 @@ async fn send_email(
     let to = str_field(p, "to")?;
     if mail::is_undeliverable(to) {
         return Ok(Outcome::Skip("undeliverable_domain".into()));
-    }
-    if daily_cap_reached(db, cfg, now).await? {
-        return Ok(Outcome::Skip("daily_cap".into()));
     }
     let kind: TemplateKind =
         serde_json::from_value(serde_json::Value::String(str_field(p, "kind")?.to_string()))
@@ -193,12 +226,19 @@ async fn send_email(
         return Ok(Outcome::Skip("site not found".into()));
     };
     let account = load_account(&db.read, &site.account_id).await?;
-    match limits::check(db, cfg, &account, LimitKind::EmailsThisMonth).await {
-        Ok(()) => {}
-        Err(Error::LimitExceeded { .. }) => {
-            return Ok(Outcome::Skip("email quota exceeded".into()));
+    // Own SMTP: unlimited, not counted, and not subject to the daily cap.
+    let own = site.has_smtp();
+    if !own {
+        if daily_cap_reached(db, cfg, now).await? {
+            return Ok(Outcome::Skip("daily_cap".into()));
         }
-        Err(e) => return Err(e),
+        match limits::check(db, cfg, &account, LimitKind::EmailsThisMonth).await {
+            Ok(()) => {}
+            Err(Error::LimitExceeded { .. }) => {
+                return Ok(Outcome::Skip("email quota exceeded".into()));
+            }
+            Err(e) => return Err(e),
+        }
     }
     let tpl = load_template(&db.read, &site.id, kind).await?;
     if !tpl.enabled {
@@ -207,28 +247,57 @@ async fn send_email(
     let r = render_template(&tpl, &vars, false);
     let mut text = r.body;
     if limits::branding_on(cfg, &account, &site) {
-        text.push_str(util::EMAIL_FOOTER);
+        text.push_str(templates::email_footer(site.locale));
     }
-    mailer
-        .send(Email {
-            to: to.to_string(),
-            subject: r.subject,
-            text,
-        })
-        .await?;
-    Ok(Outcome::Done)
+    let email = Email {
+        to: to.to_string(),
+        subject: r.subject,
+        text,
+    };
+    if !own {
+        mailer.send(email).await?;
+        return Ok(Outcome::Done);
+    }
+    let Some(url) = sites::smtp_url(secrets, &site)? else {
+        return Err(Error::Internal(anyhow::anyhow!("own smtp url is empty")));
+    };
+    let parsed = mail::parse_smtp_url(&url)?;
+    let from = mail::resolve_from(&parsed, site.mail_from.as_deref())?;
+    if let Err(e) = netguard::check_host(
+        cfg,
+        parsed.host_str().unwrap_or_default(),
+        parsed.port().unwrap_or(0),
+    )
+    .await
+    {
+        return match e {
+            Error::Validation { code, .. } if code == "blocked_destination" => {
+                Ok(Outcome::Skip("smtp host blocked".into()))
+            }
+            other => Err(other),
+        };
+    }
+    let fingerprint = format!("{}|{}", site.smtp_url_enc.as_deref().unwrap_or(""), from);
+    let own_mailer = site_mailers.get(&site.id, &fingerprint, &url, &from)?;
+    own_mailer.send(email).await.map_err(|e| {
+        Error::Internal(anyhow::anyhow!(
+            "{}",
+            mail::redact_smtp(&format!("{e:#}"), &parsed)
+        ))
+    })?;
+    Ok(Outcome::DoneOwnSmtp)
 }
 
 async fn reminder(db: &Db, cfg: &Config, job: &Job, now: i64) -> Result<Outcome> {
-    if daily_cap_reached(db, cfg, now).await? {
-        return Ok(Outcome::Skip("daily_cap".into()));
-    }
     let p = &job.payload;
     let conversion_id = str_field(p, "conversion_id")?;
     let site_id = str_field(p, "site_id")?;
     let Ok(site) = load_site(&db.read, site_id).await else {
         return Ok(Outcome::Skip("site not found".into()));
     };
+    if !site.has_smtp() && daily_cap_reached(db, cfg, now).await? {
+        return Ok(Outcome::Skip("daily_cap".into()));
+    }
     let account = load_account(&db.read, &site.account_id).await?;
     let row: Option<(ConversionStatus, Option<String>, String)> = sqlx::query_as(
         "SELECT status, customer_id, product_name FROM conversions WHERE id = ? AND site_id = ?",

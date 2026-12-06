@@ -4,6 +4,9 @@
 //! With it, the server substitutes the key and promo into the page and `POST /demo/checkout`
 //! records a pretend purchase on the demo site, so the whole loop (slot counter, referral link,
 //! commission, portal) works without any setup by the visitor.
+//!
+//! `/en/demo` and `/en/demo/thank-you` are the same demo with English page copy. The demo
+//! site itself stays Indonesian, so the share card and the portal are Indonesian.
 
 use crate::{
     app::AppState,
@@ -23,6 +26,8 @@ use tular_referral::{ConversionInput, ConversionSource, conversions};
 
 const DEMO_INDEX: &str = include_str!("../../../../examples/demo-shop/index.html");
 const DEMO_THANKS: &str = include_str!("../../../../examples/demo-shop/thank-you.html");
+const DEMO_INDEX_EN: &str = include_str!("../../../../examples/demo-shop/en/index.html");
+const DEMO_THANKS_EN: &str = include_str!("../../../../examples/demo-shop/en/thank-you.html");
 const DEMO_CSS: &str = include_str!("../../../../examples/demo-shop/demo.css");
 const DEMO_JS: &str = include_str!("../../../../examples/demo-shop/demo.js");
 
@@ -39,6 +44,9 @@ pub fn routes() -> Router<AppState> {
         .route("/demo/", get(index))
         .route("/demo/thank-you", get(thanks))
         .route("/demo/checkout", post(checkout))
+        .route("/en/demo", get(index_en))
+        .route("/en/demo/", get(index_en))
+        .route("/en/demo/thank-you", get(thanks_en))
         .route(
             "/demo/demo.css",
             get(|| asset("text/css; charset=utf-8", DEMO_CSS)),
@@ -92,9 +100,17 @@ fn demo_env(st: &AppState) -> (Option<&str>, Option<&str>, bool) {
 }
 
 async fn index(State(st): State<AppState>) -> Response {
-    let (key, promo, live) = demo_env(&st);
+    index_page(&st, DEMO_INDEX)
+}
+
+async fn index_en(State(st): State<AppState>) -> Response {
+    index_page(&st, DEMO_INDEX_EN)
+}
+
+fn index_page(st: &AppState, src: &str) -> Response {
+    let (key, promo, live) = demo_env(st);
     let page = fill(
-        DEMO_INDEX,
+        src,
         &[
             ("DEMO_KEY", key.unwrap_or("")),
             ("DEMO_PROMO", promo.unwrap_or("")),
@@ -114,11 +130,19 @@ struct ThanksQuery {
 }
 
 async fn thanks(State(st): State<AppState>, Query(q): Query<ThanksQuery>) -> Response {
-    let (key, _promo, live) = demo_env(&st);
+    thanks_page(&st, DEMO_THANKS, q)
+}
+
+async fn thanks_en(State(st): State<AppState>, Query(q): Query<ThanksQuery>) -> Response {
+    thanks_page(&st, DEMO_THANKS_EN, q)
+}
+
+fn thanks_page(st: &AppState, src: &str, q: ThanksQuery) -> Response {
+    let (key, _promo, live) = demo_env(st);
     let token = q.t.as_deref().filter(|t| safe_token(t)).unwrap_or("");
     let portal = q.p.as_deref().filter(|p| safe_portal_path(p)).unwrap_or("");
     let page = fill(
-        DEMO_THANKS,
+        src,
         &[
             (
                 "SHARE_ATTR",
@@ -146,6 +170,7 @@ struct CheckoutForm {
     name: String,
     code: Option<String>,
     r#ref: Option<String>,
+    lang: Option<String>,
 }
 
 fn clean(s: Option<String>, max: usize) -> Option<String> {
@@ -162,19 +187,28 @@ async fn checkout(
     let Some(slug) = st.cfg.demo_site.as_deref() else {
         return Err(Error::NotFound.into());
     };
+    let en = form.lang.as_deref() == Some("en");
     let name = form.name.trim().to_string();
     if name.is_empty() {
         return Err(AppError::new(
             StatusCode::BAD_REQUEST,
             "name_required",
-            "Nama wajib diisi.",
+            if en {
+                "Please enter your name."
+            } else {
+                "Nama wajib diisi."
+            },
         ));
     }
     if name.chars().count() > NAME_MAX {
         return Err(AppError::new(
             StatusCode::BAD_REQUEST,
             "name_too_long",
-            "Nama maksimal 60 karakter.",
+            if en {
+                "The name can be 60 characters at most."
+            } else {
+                "Nama maksimal 60 karakter."
+            },
         ));
     }
     let code = clean(form.code, 64);
@@ -254,7 +288,11 @@ async fn checkout(
     )
     .await?;
 
-    let mut to = String::from("/demo/thank-you");
+    let mut to = String::from(if en {
+        "/en/demo/thank-you"
+    } else {
+        "/demo/thank-you"
+    });
     let mut sep = '?';
     if let Some(t) = &result.share_token {
         to.push_str(&format!("{sep}t={}", enc(t)));

@@ -1,12 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Masuk ke Tular{% endblock %}
+{% block lang %}{{ tr.lang() }}{% endblock %}
+{% block title %}{{ tr.t("auth.login.h1") }}{% endblock %}
+{% block description %}{{ tr.t("auth.meta.description") }}{% endblock %}
 {% block content %}
 <main>
-<h1>Masuk ke Tular</h1>
-<p>Satu klik lagi buat masuk. Link ini cuma bisa dipakai sekali.</p>
+<h1>{{ tr.t("auth.login.h1") }}</h1>
+<p>{{ tr.t("auth.verify.text") }}</p>
 <form method="post" action="/auth/verify">
 <input type="hidden" name="t" value="{{ token }}">
-<button type="submit">Masuk ke Tular</button>
+<button type="submit">{{ tr.t("auth.login.h1") }}</button>
 </form>
 </main>
 {% endblock %}

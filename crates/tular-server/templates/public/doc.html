@@ -1,10 +1,16 @@
 {% extends "public/doc_layout.html" %}
 {% block title %}{{ title }} - Tular{% endblock %}
+{% block ogtitle %}{{ title }} - Tular{% endblock %}
 {% block description %}{{ description }}{% endblock %}
 {% block doc %}
 <div class="mb-8 flex flex-wrap gap-2">
+{% if m.lang == "en" %}
+  <a class="btn btn-sm {% if active == "integrasi" %}btn-primary{% else %}btn-secondary{% endif %}" href="/en/docs">Integration</a>
+  <a class="btn btn-sm {% if active == "mcp" %}btn-primary{% else %}btn-secondary{% endif %}" href="/en/docs/mcp">MCP</a>
+{% else %}
   <a class="btn btn-sm {% if active == "integrasi" %}btn-primary{% else %}btn-secondary{% endif %}" href="/docs">Integrasi</a>
   <a class="btn btn-sm {% if active == "mcp" %}btn-primary{% else %}btn-secondary{% endif %}" href="/docs/mcp">MCP</a>
+{% endif %}
   <a class="btn btn-sm btn-secondary" href="/docs/api">API</a>
   <a class="btn btn-sm btn-secondary" href="/llms.txt">llms.txt</a>
 </div>

@@ -1,23 +1,23 @@
 {% extends "panel/layout.html" %}
 {% import "components/ui.html" as ui %}
 {% import "panel/_f.html" as f %}
-{% block title %}Promo - {{ nav.site_name }} - Tular{% endblock %}
+{% block title %}{{ tr.t("panel.nav.promos") }} - {{ nav.site_name }} - Tular{% endblock %}
 {% block page %}
 <div class="page-head">
-  <div><h1 class="page-title">Promo</h1><p class="page-sub">Diskon otomatis atau pakai kode, dengan slot yang gak bisa jebol.</p></div>
-  <a class="btn btn-primary" href="/panel/s/{{ nav.site_slug }}/promos/new">Promo baru</a>
+  <div><h1 class="page-title">{{ tr.t("panel.nav.promos") }}</h1><p class="page-sub">{{ tr.t("panel.promos.sub") }}</p></div>
+  <a class="btn btn-primary" href="/panel/s/{{ nav.site_slug }}/promos/new">{{ tr.t("panel.promos.new") }}</a>
 </div>
 {% if rows.is_empty() %}
-  {{ ui::empty("Belum ada promo", "Bikin early bird dengan slot terbatas, atau kode diskon buat komunitas lo.", "Bikin promo pertama", new_href) }}
+  {{ ui::empty(tr.t("panel.promos.empty_title"), tr.t("panel.promos.empty_text"), tr.t("panel.promos.create_first"), new_href) }}
 {% else %}
 <div class="table-wrap"><table class="table">
-  <thead><tr><th>Nama</th><th>Diskon</th><th>Slot</th><th>Jadwal</th><th>Status</th></tr></thead>
+  <thead><tr><th>{{ tr.t("panel.col.name") }}</th><th>{{ tr.t("panel.col.discount") }}</th><th>{{ tr.t("panel.col.slots") }}</th><th>{{ tr.t("panel.col.schedule") }}</th><th>{{ tr.t("panel.col.status") }}</th></tr></thead>
   <tbody>
   {% for p in rows %}
   <tr>
     <td><a class="link-plain" href="/panel/s/{{ nav.site_slug }}/promos/{{ p.id }}">{{ p.name }}</a><div class="text-xs text-slate-500">{{ p.kind }}{% if p.codes != "" %}: <code>{{ p.codes }}</code>{% endif %}</div></td>
     <td>{{ p.discount }}</td>
-    <td class="min-w-40">{% if p.limited %}<div class="text-sm tabular-nums">{{ p.slot_text }}</div>{{ f::meter(p.w, p.slot_text, p.tone) }}{% else %}<span class="text-slate-500">Tanpa batas</span>{% endif %}</td>
+    <td class="min-w-40">{% if p.limited %}<div class="text-sm tabular-nums">{{ p.slot_text }}</div>{{ f::meter(p.w, p.slot_text, p.tone) }}{% else %}<span class="text-slate-500">{{ tr.t("panel.promos.no_limit") }}</span>{% endif %}</td>
     <td class="text-sm text-slate-600">{{ p.window }}</td>
     <td>{{ ui::badge(p.status_label, p.status_tone) }}</td>
   </tr>

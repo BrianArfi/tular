@@ -1,0 +1,195 @@
+//! Bilingual landing, English docs and legal pages, hreflang, and static Range support.
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, Response, StatusCode, header},
+};
+use std::sync::Arc;
+use tower::ServiceExt;
+use tular_core::{
+    mail::MemoryMailer,
+    testing::{test_config, test_db},
+};
+use tular_server::{AppState, router};
+
+async fn app() -> (Router, tempfile::TempDir) {
+    let (db, dir) = test_db().await;
+    let mut cfg = test_config();
+    cfg.contact = "halo@example.com".into();
+    cfg.upgrade_wa = "628123456789".into();
+    let secrets = Arc::new(cfg.secrets().unwrap());
+    let state = AppState::new(db, Arc::new(cfg), secrets, Arc::new(MemoryMailer::new())).unwrap();
+    (router::build(state), dir)
+}
+
+async fn get_h(app: &Router, uri: &str, range: Option<&str>) -> (Response<Body>, Vec<u8>) {
+    let mut req = Request::builder().uri(uri);
+    if let Some(r) = range {
+        req = req.header(header::RANGE, r);
+    }
+    let res = app
+        .clone()
+        .oneshot(req.body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let (parts, body) = res.into_parts();
+    let bytes = to_bytes(body, usize::MAX).await.unwrap().to_vec();
+    (Response::from_parts(parts, Body::empty()), bytes)
+}
+
+async fn get(app: &Router, uri: &str) -> (Response<Body>, String) {
+    let (res, b) = get_h(app, uri, None).await;
+    (res, String::from_utf8(b).unwrap())
+}
+
+fn no_dashes(html: &str, what: &str) {
+    assert!(
+        !html.contains('\u{2014}') && !html.contains('\u{2013}'),
+        "{what} has an em or en dash"
+    );
+}
+
+#[tokio::test]
+async fn english_pages_render() {
+    let (app, _d) = app().await;
+    for path in [
+        "/en",
+        "/en/",
+        "/en/docs",
+        "/en/docs/mcp",
+        "/en/privacy",
+        "/en/terms",
+    ] {
+        let (res, html) = get(&app, path).await;
+        assert_eq!(res.status(), StatusCode::OK, "{path}");
+        assert!(html.contains("<html lang=\"en\">"), "{path}");
+        assert!(!html.contains("<script>"), "{path} inline script");
+        assert!(!html.contains(" style=\""), "{path} inline style");
+        no_dashes(&html, path);
+    }
+    let (_, html) = get(&app, "/en").await;
+    assert!(html.contains("US$5") && html.contains("US$15"));
+    assert!(html.contains("Own SMTP: unlimited"));
+    assert!(html.contains("docker run -d --name tular"));
+    assert!(html.contains("data-sim"));
+    assert!(html.contains("mailto:") || html.contains("https://wa.me/628123456789"));
+    let (_, docs) = get(&app, "/en/docs").await;
+    assert!(docs.contains("<h1>Tular integration guide</h1>"));
+    let (_, mcp) = get(&app, "/en/docs/mcp").await;
+    assert!(mcp.contains("record_conversion"));
+    let (_, terms) = get(&app, "/en/terms").await;
+    assert!(terms.contains("AGPL-3.0") && terms.contains("2 levels"));
+    let (_, privacy) = get(&app, "/en/privacy").await;
+    assert!(privacy.contains("halo@example.com") && privacy.contains("UU PDP"));
+}
+
+#[tokio::test]
+async fn indonesian_landing_has_new_pricing_and_wa_upgrade() {
+    let (app, _d) = app().await;
+    let (res, html) = get(&app, "/").await;
+    assert_eq!(res.status(), StatusCode::OK);
+    assert!(html.contains("<html lang=\"id\">"));
+    for s in [
+        "Rp19.000",
+        "Rp49.000",
+        "SMTP sendiri: tanpa batas",
+        "data-sim",
+    ] {
+        assert!(html.contains(s), "missing {s}");
+    }
+    assert!(html.contains("https://wa.me/628123456789?text="));
+    assert!(!html.contains("Rp99rb") && !html.contains("Rp299rb"));
+    no_dashes(&html, "/");
+}
+
+#[tokio::test]
+async fn hreflang_and_language_switcher() {
+    let (app, _d) = app().await;
+    for (path, id, en) in [
+        ("/", "/", "/en"),
+        ("/en", "/", "/en"),
+        ("/docs", "/docs", "/en/docs"),
+        ("/en/docs/mcp", "/docs/mcp", "/en/docs/mcp"),
+        ("/privacy", "/privacy", "/en/privacy"),
+        ("/en/terms", "/terms", "/en/terms"),
+    ] {
+        let (_, html) = get(&app, path).await;
+        let base = "http://localhost:8080";
+        assert!(
+            html.contains(&format!("hreflang=\"id\" href=\"{base}{id}\"")),
+            "{path} id"
+        );
+        assert!(
+            html.contains(&format!("hreflang=\"en\" href=\"{base}{en}\"")),
+            "{path} en"
+        );
+        assert!(html.contains("hreflang=\"x-default\""), "{path}");
+        assert!(html.contains("class=\"lp-lang\""), "{path} switcher");
+    }
+}
+
+#[tokio::test]
+async fn no_accept_language_redirect() {
+    let (app, _d) = app().await;
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/")
+                .header(header::ACCEPT_LANGUAGE, "en-US,en;q=0.9")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn static_files_support_range_requests() {
+    let (app, _d) = app().await;
+    let path = "/static/fonts/plus-jakarta-sans-latin-400.woff2";
+    let (full, body) = get_h(&app, path, None).await;
+    assert_eq!(full.status(), StatusCode::OK);
+    assert_eq!(full.headers()[header::ACCEPT_RANGES], "bytes");
+    let len = body.len();
+
+    let (part, bytes) = get_h(&app, path, Some("bytes=0-9")).await;
+    assert_eq!(part.status(), StatusCode::PARTIAL_CONTENT);
+    assert_eq!(bytes, body[..10]);
+    assert_eq!(
+        part.headers()[header::CONTENT_RANGE].to_str().unwrap(),
+        format!("bytes 0-9/{len}")
+    );
+    assert_eq!(part.headers()[header::ACCEPT_RANGES], "bytes");
+
+    let (tail, bytes) = get_h(&app, path, Some("bytes=-5")).await;
+    assert_eq!(tail.status(), StatusCode::PARTIAL_CONTENT);
+    assert_eq!(bytes, body[len - 5..]);
+
+    let (bad, _) = get_h(&app, path, Some(&format!("bytes={len}-"))).await;
+    assert_eq!(bad.status(), StatusCode::RANGE_NOT_SATISFIABLE);
+    assert_eq!(
+        bad.headers()[header::CONTENT_RANGE].to_str().unwrap(),
+        format!("bytes */{len}")
+    );
+}
+
+#[tokio::test]
+async fn hero_video_is_served_as_mp4_with_range_when_present() {
+    let (app, _d) = app().await;
+    for lang in ["id", "en"] {
+        let path = format!("/static/video/tular-hero-{lang}.mp4");
+        let (res, body) = get_h(&app, &path, None).await;
+        if res.status() == StatusCode::NOT_FOUND {
+            continue; // the video builder has not produced this file yet
+        }
+        assert_eq!(res.headers()[header::CONTENT_TYPE], "video/mp4", "{path}");
+        let (part, bytes) = get_h(&app, &path, Some("bytes=0-99")).await;
+        assert_eq!(part.status(), StatusCode::PARTIAL_CONTENT, "{path}");
+        assert_eq!(bytes, body[..100.min(body.len())]);
+        // the landing page only renders the video slot when both files exist
+        let (_, html) = get(&app, if lang == "id" { "/" } else { "/en" }).await;
+        assert!(html.contains("data-hero-video"), "{lang}");
+    }
+}

@@ -1,0 +1,96 @@
+# Tular MCP
+
+Tular has a built-in MCP (Model Context Protocol) server. With it, your AI (Claude Code, Cursor, VS Code and other MCP clients) can create promos, codes and referral programs, record orders and read stats, all through chat.
+
+Server address: `https://tular.brianarfi.com/mcp` (Streamable HTTP, stateless). If you self-host, use `https://your-domain/mcp`.
+
+## Authentication
+
+Send the header `Authorization: Bearer <key>`:
+
+- `tular_ak_...` (account key): can manage every site in your account. Every tool needs the `site` parameter.
+- `tular_sk_...` (site secret key): locked to one site.
+
+Get keys from the panel, **Integration** menu. Treat them like passwords. Never commit them to a repo.
+
+## Install
+
+### Claude Code
+
+```bash
+claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
+  --header "Authorization: Bearer tular_ak_..."
+```
+
+### Cursor
+
+`.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "tular": {
+      "url": "https://tular.brianarfi.com/mcp",
+      "headers": { "Authorization": "Bearer tular_ak_..." }
+    }
+  }
+}
+```
+
+### VS Code
+
+`.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "tular": {
+      "type": "http",
+      "url": "https://tular.brianarfi.com/mcp",
+      "headers": { "Authorization": "Bearer tular_ak_..." }
+    }
+  }
+}
+```
+
+## Units
+
+- Money: whole rupiah as an integer (Rp199,000 = `199000`).
+- Percent: basis points. `1000` = 10%, `10000` = 100%.
+- Time: RFC 3339, for example `2026-12-31T23:59:00+07:00`.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `whoami` | account, plan, limits and usage |
+| `list_sites`, `create_site`, `update_site` | manage sites |
+| `create_api_key` | create a `pk` or `sk` key for one site |
+| `list_products`, `upsert_product` | product catalog (sku, name, price) |
+| `list_promos`, `create_promo`, `update_promo`, `promo_stats` | automatic and code promos, slots, schedule |
+| `create_codes`, `list_codes` | promo codes, including bulk unique codes (Pro plan and up) |
+| `quote` | calculate the final price without holding a slot |
+| `get_program`, `update_program` | referral rules: 2-level commission, buyer discount, hold period |
+| `list_affiliates`, `create_affiliate`, `update_affiliate` | manage affiliates |
+| `record_conversion`, `refund_conversion`, `list_conversions` | record, refund and list orders |
+| `list_payouts`, `mark_payout_paid`, `reject_payout` | commission payouts |
+| `list_templates`, `update_template`, `preview_template` | custom messages (invite, reminder, and so on) |
+| `get_stats` | sales, clicks and commission summary |
+| `list_webhooks`, `create_webhook`, `delete_webhook` | outgoing webhooks to your server |
+
+Resource: `tular://docs/integration` (the integration guide, same content as `/llms-full.txt`).
+Prompt: `launch_promo` (arguments: product, normal_price, early_bird_price, early_bird_slots, community_code, community_discount_percent) produces a step list for launching a promo.
+
+## Example prompts
+
+1. "Create a first-50-buyers promo for the AI Course at Rp499,000, price becomes Rp199,000, plus a stackable code KOMUNITAS10 for 10% off."
+2. "Set up a 2-level referral: 20% commission for the person who invites, 5% for whoever invited that person. Buyers get their own link automatically."
+3. "How many promo slots are left, who is the top affiliate this month, and which commissions can be paid out?"
+
+## Security
+
+- Actions that change data are written to the audit log with the actor `mcp:<key id>`.
+- Payout tools only record a status. Tular does not move money.
+- Revoke a leaked key from the panel. It stops working immediately.
+
+Indonesian version: [/docs/mcp](/docs/mcp).

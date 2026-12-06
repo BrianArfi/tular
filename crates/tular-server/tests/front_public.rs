@@ -39,8 +39,8 @@ async fn landing_has_story_cta_and_pricing() {
     assert_eq!(res.status(), StatusCode::OK);
     assert!(html.contains("Mulai gratis"));
     assert!(html.contains("https://github.com/BrianArfi/tular"));
-    assert!(html.contains("Rp99rb"));
-    assert!(html.contains("Rp299rb"));
+    assert!(html.contains("Rp19.000"));
+    assert!(html.contains("Rp49.000"));
     assert!(html.contains("claude mcp add --transport http tular https://tular.brianarfi.com/mcp"));
     assert!(!html.contains('\u{2014}') && !html.contains('\u{2013}'));
     assert!(!html.contains(" style=\""), "inline styles break the CSP");

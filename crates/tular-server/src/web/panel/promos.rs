@@ -1,9 +1,8 @@
 //! `/panel/s/{slug}/promos`: list, create, edit, live slots fragment.
 use super::{
-    Cx, Errors, Nav, Opt, Q, csrf, done, fmt_int, local_value, money_input, opt, opt_str,
-    parse_local, parse_money, parse_opt_i64, parse_percent, pct_label, percent_input, show_ts,
+    Cx, Errors, Nav, Opt, Q, csrf, done, local_value, money_input, opt, opt_str, parse_local,
+    parse_money, parse_opt_i64, parse_percent, pct_label, percent_input, show_ts, status,
 };
-use crate::web::labels;
 use crate::{
     app::AppState,
     error::AppResult,
@@ -17,7 +16,7 @@ use axum::{
     response::{Html, IntoResponse, Response},
 };
 use serde::Deserialize;
-use tular_core::{Site, products, time};
+use tular_core::{Site, Tr, products, time};
 use tular_promo::{
     DiscountType, NewPromo, Promo, PromoKind, PromoPatch, PromoStatus, Slots, promos,
 };
@@ -25,7 +24,7 @@ use tular_promo::{
 pub struct PromoRowView {
     pub id: String,
     pub name: String,
-    pub kind: &'static str,
+    pub kind: String,
     pub codes: String,
     pub discount: String,
     pub limited: bool,
@@ -33,7 +32,7 @@ pub struct PromoRowView {
     pub w: i64,
     pub tone: &'static str,
     pub window: String,
-    pub status_label: &'static str,
+    pub status_label: String,
     pub status_tone: &'static str,
 }
 
@@ -42,26 +41,32 @@ pub struct PromoRowView {
 struct ListPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     rows: Vec<PromoRowView>,
     new_href: String,
 }
 
-fn discount_label(site: &Site, p: &Promo) -> String {
+fn discount_label(tr: Tr, site: &Site, p: &Promo) -> String {
+    let money = |v: i64| super::money_tr(tr, site, v);
     match p.discount_type {
         DiscountType::Percent => {
-            let base = pct_label(p.value);
+            let base = pct_label(tr, p.value);
             match p.max_discount {
-                Some(m) => format!("{base} (maks {})", super::fmt_money(site, m)),
+                Some(m) => tr.tf2("panel.promos.discount.max", "pct", &base, "amount", &money(m)),
                 None => base,
             }
         }
-        DiscountType::Fixed => format!("Potong {}", super::fmt_money(site, p.value)),
-        DiscountType::FixedPrice => format!("Harga jadi {}", super::fmt_money(site, p.value)),
+        DiscountType::Fixed => tr.tf1("panel.promos.discount.fixed", "amount", &money(p.value)),
+        DiscountType::FixedPrice => tr.tf1(
+            "panel.promos.discount.fixed_price",
+            "amount",
+            &money(p.value),
+        ),
     }
 }
 
-fn status_view(s: PromoStatus) -> (&'static str, &'static str) {
-    labels::promo(s)
+fn status_view(tr: Tr, s: PromoStatus) -> (String, &'static str) {
+    status::promo(tr, s)
 }
 
 fn bar(total: Option<i64>, remaining: Option<i64>) -> (bool, i64, &'static str) {
@@ -81,17 +86,17 @@ fn bar(total: Option<i64>, remaining: Option<i64>) -> (bool, i64, &'static str) 
     }
 }
 
-fn window_text(site: &Site, p: &Promo) -> String {
+fn window_text(tr: Tr, site: &Site, p: &Promo) -> String {
     let f = |s: &Option<String>| {
         s.as_deref()
             .and_then(|s| time::parse_rfc3339(s).ok())
-            .map(|t| show_ts(site, t))
+            .map(|t| show_ts(tr, site, t))
     };
     match (f(&p.starts_at), f(&p.ends_at)) {
-        (Some(a), Some(b)) => format!("{a} sampai {b}"),
-        (Some(a), None) => format!("Mulai {a}"),
-        (None, Some(b)) => format!("Sampai {b}"),
-        (None, None) => "Tanpa batas waktu".into(),
+        (Some(a), Some(b)) => tr.tf2("panel.promos.window.range", "a", &a, "b", &b),
+        (Some(a), None) => tr.tf1("panel.promos.window.from", "a", &a),
+        (None, Some(b)) => tr.tf1("panel.promos.window.until", "b", &b),
+        (None, None) => tr.t("panel.promos.window.none"),
     }
 }
 
@@ -104,28 +109,35 @@ pub async fn list(
     let cx = Cx::open(&state, &user, &slug, "promos", &q).await?;
     let all = promos::list(&state.db, &cx.ctx, None).await?;
     let site = cx.site();
+    let tr = cx.tr;
     let rows = all
         .iter()
         .map(|p| {
             let (limited, w, tone) = bar(p.slots_total, p.slots_remaining);
-            let (status_label, status_tone) = status_view(p.status);
+            let (status_label, status_tone) = status_view(tr, p.status);
             PromoRowView {
                 id: p.id.clone(),
                 name: p.name.clone(),
-                kind: match p.kind {
-                    PromoKind::Auto => "Otomatis",
-                    PromoKind::Code => "Pakai kode",
-                },
+                kind: tr.t(match p.kind {
+                    PromoKind::Auto => "panel.promos.kind.auto",
+                    PromoKind::Code => "panel.promos.kind.code",
+                }),
                 codes: p.codes.join(", "),
-                discount: discount_label(site, p),
+                discount: discount_label(tr, site, p),
                 limited,
                 slot_text: match (p.slots_total, p.slots_remaining) {
-                    (Some(t), Some(r)) => format!("Sisa {r} dari {t}"),
+                    (Some(t), Some(r)) => tr.tf2(
+                        "panel.slots.left",
+                        "rem",
+                        &r.to_string(),
+                        "total",
+                        &t.to_string(),
+                    ),
                     _ => String::new(),
                 },
                 w,
                 tone,
-                window: window_text(site, p),
+                window: window_text(tr, site, p),
                 status_label,
                 status_tone,
             }
@@ -135,6 +147,7 @@ pub async fn list(
     Ok(render(ListPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
+        tr,
         rows,
         new_href,
     })?
@@ -174,10 +187,10 @@ impl PromoForm {
         }
     }
 
-    fn from_promo(site: &Site, p: &Promo) -> Self {
+    fn from_promo(tr: Tr, site: &Site, p: &Promo) -> Self {
         let value = match p.discount_type {
-            DiscountType::Percent => percent_input(p.value),
-            _ => money_input(site, p.value),
+            DiscountType::Percent => percent_input(tr, p.value),
+            _ => money_input(tr, site, p.value),
         };
         let ts = |s: &Option<String>| {
             local_value(site, s.as_deref().and_then(|s| time::parse_rfc3339(s).ok()))
@@ -193,9 +206,9 @@ impl PromoForm {
             value,
             max_discount: p
                 .max_discount
-                .map(|v| money_input(site, v))
+                .map(|v| money_input(tr, site, v))
                 .unwrap_or_default(),
-            min_subtotal: money_input(site, p.min_subtotal),
+            min_subtotal: money_input(tr, site, p.min_subtotal),
             per_customer_limit: p
                 .per_customer_limit
                 .map(|v| v.to_string())
@@ -286,9 +299,9 @@ struct Parsed {
     stackable: bool,
 }
 
-fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed> {
+fn parse_form(tr: Tr, site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed> {
     if f.name.is_empty() {
-        errors.add("name", "Nama promo wajib diisi.");
+        errors.add("name", &tr.t("panel.v.name_required"));
     }
     let kind = match f.kind.as_str() {
         "code" => PromoKind::Code,
@@ -300,13 +313,13 @@ fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed>
         _ => DiscountType::Percent,
     };
     let value = if f.value.is_empty() {
-        errors.add("value", "Nilai diskon wajib diisi.");
+        errors.add("value", &tr.t("panel.v.value_required"));
         0
     } else if discount_type == DiscountType::Percent {
         match parse_percent(&f.value) {
             Some(v) if v > 0 => v,
             _ => {
-                errors.add("value", "Persen harus antara 0,01 dan 100.");
+                errors.add("value", &tr.t("panel.v.percent_range"));
                 0
             }
         }
@@ -314,7 +327,7 @@ fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed>
         match parse_money(site, &f.value) {
             Some(v) => v,
             None => {
-                errors.add("value", "Tulis nominal pakai angka saja, contoh 199000.");
+                errors.add("value", &tr.t("panel.v.amount_example"));
                 0
             }
         }
@@ -326,7 +339,7 @@ fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed>
         match parse_money(site, raw) {
             Some(v) => Some(v),
             None => {
-                errors.add(field, "Tulis nominal pakai angka saja.");
+                errors.add(field, &tr.t("panel.v.amount"));
                 None
             }
         }
@@ -338,7 +351,7 @@ fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed>
             Ok(Some(v)) if v >= min => Some(v),
             Ok(None) => None,
             _ => {
-                errors.add(field, "Isi angka bulat, atau kosongin.");
+                errors.add(field, &tr.t("panel.v.int_or_empty"));
                 None
             }
         }
@@ -349,7 +362,7 @@ fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed>
         Ok(Some(v)) => v,
         Ok(None) => 100,
         Err(()) => {
-            errors.add("priority", "Isi angka bulat.");
+            errors.add("priority", &tr.t("panel.v.int"));
             100
         }
     };
@@ -357,7 +370,7 @@ fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed>
         match parse_local(site, raw) {
             Ok(v) => v,
             Err(()) => {
-                errors.add(field, "Format tanggal belum benar.");
+                errors.add(field, &tr.t("panel.v.date"));
                 None
             }
         }
@@ -367,7 +380,7 @@ fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed>
     if let (Some(a), Some(b)) = (starts_at, ends_at)
         && b <= a
     {
-        errors.add("ends_at", "Waktu selesai harus setelah waktu mulai.");
+        errors.add("ends_at", &tr.t("panel.err.invalid_window"));
     }
     let skus: Vec<String> = f
         .product_skus
@@ -404,6 +417,7 @@ fn parse_form(site: &Site, f: &PromoForm, errors: &mut Errors) -> Option<Parsed>
 struct FormPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     heading: String,
     submit_label: String,
     action: String,
@@ -423,29 +437,35 @@ struct FormPage {
 #[derive(Template)]
 #[template(path = "panel/slots_fragment.html")]
 struct SlotsFragment {
+    tr: Tr,
     limited: bool,
-    remaining: i64,
-    total: i64,
-    used: i64,
-    held: i64,
+    remaining: String,
+    total: String,
+    used: String,
+    held: String,
     w: i64,
     text: String,
     tone: &'static str,
 }
 
-fn slots_fragment(s: &Slots) -> AppResult<String> {
+fn slots_fragment(tr: Tr, s: &Slots) -> AppResult<String> {
     let (limited, w, tone) = bar(s.slots_total, s.remaining);
+    let remaining = s.remaining.unwrap_or(0);
+    let total = s.slots_total.unwrap_or(0);
     Ok(SlotsFragment {
+        tr,
         limited,
-        remaining: s.remaining.unwrap_or(0),
-        total: s.slots_total.unwrap_or(0),
-        used: s.slots_used,
-        held: s.slots_held,
+        remaining: tr.int(remaining),
+        total: tr.int(total),
+        used: tr.int(s.slots_used),
+        held: tr.int(s.slots_held),
         w,
-        text: format!(
-            "Sisa {} dari {}",
-            s.remaining.unwrap_or(0),
-            s.slots_total.unwrap_or(0)
+        text: tr.tf2(
+            "panel.slots.left",
+            "rem",
+            &remaining.to_string(),
+            "total",
+            &total.to_string(),
         ),
         tone,
     }
@@ -460,6 +480,7 @@ async fn form_page(
     errors: Errors,
 ) -> AppResult<Response> {
     let site = cx.site().clone();
+    let tr = cx.tr;
     let skus: Vec<String> = products::list(&state.db, &cx.ctx)
         .await?
         .into_iter()
@@ -467,24 +488,23 @@ async fn form_page(
         .map(|p| p.sku)
         .collect();
     let products_hint = if skus.is_empty() {
-        "Pisahkan dengan koma. Kosongin = semua produk. Daftarin produk di Pengaturan biar harganya dipercaya server.".to_string()
+        tr.t("panel.promos.f.products_hint")
     } else {
-        format!(
-            "Pisahkan dengan koma. Kosongin = semua produk. SKU lo: {}.",
-            skus.join(", ")
-        )
+        tr.tf1("panel.promos.f.products_hint_skus", "skus", &skus.join(", "))
     };
     let (slots_html, uses_text) = match promo {
         Some(p) => {
             let s = promos::slots(&state.db, &cx.ctx, &p.id).await?;
             let st = promos::stats(&state.db, &cx.ctx, &p.id).await?;
             (
-                slots_fragment(&s)?,
-                format!(
-                    "{} kali. Diskon diberikan {}, omzet {}.",
-                    fmt_int(st.uses),
-                    super::fmt_money(&site, st.discount_total),
-                    super::fmt_money(&site, st.revenue)
+                slots_fragment(tr, &s)?,
+                tr.tf(
+                    "panel.promos.uses_text",
+                    &[
+                        ("n", &tr.int(st.uses)),
+                        ("discount", &super::money_tr(tr, &site, st.discount_total)),
+                        ("revenue", &super::money_tr(tr, &site, st.revenue)),
+                    ],
                 ),
             )
         }
@@ -493,18 +513,20 @@ async fn form_page(
     let is_new = promo.is_none();
     let page = FormPage {
         csrf: cx.csrf.clone(),
+        tr,
         heading: if is_new {
-            "Promo baru".into()
+            tr.t("panel.promos.new")
         } else {
-            format!(
-                "Ubah promo: {}",
-                promo.map(|p| p.name.as_str()).unwrap_or("")
+            tr.tf1(
+                "panel.promos.edit_heading",
+                "name",
+                promo.map(|p| p.name.as_str()).unwrap_or(""),
             )
         },
         submit_label: if is_new {
-            "Bikin promo".into()
+            tr.t("panel.promos.submit_new")
         } else {
-            "Simpan perubahan".into()
+            tr.t("panel.promos.submit_edit")
         },
         action: match promo {
             Some(p) => format!("/panel/s/{}/promos/{}", site.slug, p.id),
@@ -514,18 +536,21 @@ async fn form_page(
         promo_id: promo.map(|p| p.id.clone()).unwrap_or_default(),
         nav: cx.nav,
         form,
-        kinds: vec![opt("auto", "Otomatis"), opt("code", "Pakai kode")],
+        kinds: vec![
+            opt("auto", &tr.t("panel.promos.kind.auto")),
+            opt("code", &tr.t("panel.promos.kind.code")),
+        ],
         types: vec![
-            opt("percent", "Persen"),
-            opt("fixed", "Potongan nominal"),
-            opt("fixed_price", "Harga jadi"),
+            opt("percent", &tr.t("panel.promos.f.type_percent")),
+            opt("fixed", &tr.t("panel.promos.f.type_fixed")),
+            opt("fixed_price", &tr.t("panel.promos.f.type_fixed_price")),
         ],
         statuses: vec![
-            opt("active", "Aktif"),
-            opt("paused", "Jeda"),
-            opt("archived", "Arsip"),
+            opt("active", &tr.t("common.status.active")),
+            opt("paused", &tr.t("common.status.paused")),
+            opt("archived", &tr.t("common.status.archived")),
         ],
-        start_hint: format!("Zona waktu {}. Kosongin = langsung.", site.timezone),
+        start_hint: tr.tf1("panel.promos.f.start_hint", "tz", &site.timezone),
         products_hint,
         slots_html,
         uses_text,
@@ -541,7 +566,8 @@ pub async fn new_page(
     Query(q): Query<Q>,
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "promos", &q).await?;
-    form_page(&state, cx, None, PromoForm::blank(), Errors::default()).await
+    let errors = Errors::new(cx.tr);
+    form_page(&state, cx, None, PromoForm::blank(), errors).await
 }
 
 pub async fn create(
@@ -554,8 +580,8 @@ pub async fn create(
     csrf(&user, &headers, &p.csrf)?;
     let cx = Cx::open(&state, &user, &slug, "promos", &Q::default()).await?;
     let form = p.form();
-    let mut errors = Errors::default();
-    if let Some(v) = parse_form(cx.site(), &form, &mut errors) {
+    let mut errors = Errors::new(cx.tr);
+    if let Some(v) = parse_form(cx.tr, cx.site(), &form, &mut errors) {
         let input = NewPromo {
             name: v.name,
             kind: v.kind,
@@ -605,8 +631,9 @@ pub async fn edit_page(
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "promos", &q).await?;
     let promo = promos::get(&state.db, &cx.ctx, &id).await?;
-    let form = PromoForm::from_promo(cx.site(), &promo);
-    form_page(&state, cx, Some(&promo), form, Errors::default()).await
+    let form = PromoForm::from_promo(cx.tr, cx.site(), &promo);
+    let errors = Errors::new(cx.tr);
+    form_page(&state, cx, Some(&promo), form, errors).await
 }
 
 pub async fn update(
@@ -620,8 +647,8 @@ pub async fn update(
     let cx = Cx::open(&state, &user, &slug, "promos", &Q::default()).await?;
     let promo = promos::get(&state.db, &cx.ctx, &id).await?;
     let form = p.form();
-    let mut errors = Errors::default();
-    if let Some(v) = parse_form(cx.site(), &form, &mut errors) {
+    let mut errors = Errors::new(cx.tr);
+    if let Some(v) = parse_form(cx.tr, cx.site(), &form, &mut errors) {
         let status = match form.status.as_str() {
             "paused" => PromoStatus::Paused,
             "archived" => PromoStatus::Archived,
@@ -664,5 +691,5 @@ pub async fn slots(
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "promos", &Q::default()).await?;
     let s = promos::slots(&state.db, &cx.ctx, &id).await?;
-    Ok(Html(slots_fragment(&s)?).into_response())
+    Ok(Html(slots_fragment(cx.tr, &s)?).into_response())
 }

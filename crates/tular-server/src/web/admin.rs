@@ -1,7 +1,7 @@
 //! `/admin`: accounts, plan setter, CSV leads export. Non-admins get a plain 404.
 use super::{
     auth::SessionUser,
-    panel::{Nav, Opt, Q, flash_msg, nav_for, opt},
+    panel::{Nav, Opt, Q, flash_msg_tr, nav_for, opt},
     render,
 };
 use crate::{
@@ -17,7 +17,7 @@ use axum::{
     routing::{get, post},
 };
 use serde::Deserialize;
-use tular_core::{Actor, Error, Plan, accounts, audit, models::AccountSummary, time};
+use tular_core::{Actor, Error, Plan, Tr, accounts, audit, models::AccountSummary, pricing, time};
 
 const PAGE: i64 = 100;
 
@@ -56,6 +56,7 @@ pub struct Row {
 struct AdminPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     rows: Vec<Row>,
     plans: Vec<Opt>,
     page: i64,
@@ -108,22 +109,31 @@ async fn index(
             last_login: a.last_login_at.map(day).unwrap_or_else(|| "-".into()),
         })
         .collect();
+    let tr = Tr::new(user.account.locale);
     let mut nav = nav_for(&state, &user, None, "admin").await?;
-    nav.flash = flash_msg(&Q {
-        ok: q.ok.clone().map(|_| "saved".to_string()),
-        ..Default::default()
-    });
+    nav.flash = flash_msg_tr(
+        tr,
+        &Q {
+            ok: q.ok.clone().map(|_| "saved".to_string()),
+            ..Default::default()
+        },
+    );
     Ok(render(AdminPage {
         csrf: Some(user.csrf.clone()),
         nav,
-        total_text: format!("{} akun di halaman {page}.", rows.len()),
+        tr,
+        total_text: tr.tf2(
+            "admin.total",
+            "n",
+            &rows.len().to_string(),
+            "page",
+            &page.to_string(),
+        ),
         rows,
-        plans: vec![
-            opt("free", "Free"),
-            opt("pro", "Pro"),
-            opt("business", "Business"),
-            opt("selfhost", "Self-host"),
-        ],
+        plans: [Plan::Free, Plan::Pro, Plan::Business, Plan::Selfhost]
+            .into_iter()
+            .map(|p| opt(plan_str(p), pricing::plan_name(tr.locale(), p)))
+            .collect(),
         page,
         more,
     })?

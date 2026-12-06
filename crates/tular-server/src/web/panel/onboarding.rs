@@ -13,7 +13,7 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
 };
 use serde::Deserialize;
-use tular_core::{accounts, sites};
+use tular_core::{Tr, accounts, sites};
 
 #[derive(Default, Clone)]
 pub struct OnboardingForm {
@@ -28,6 +28,7 @@ pub struct OnboardingForm {
 #[template(path = "onboarding/onboarding.html")]
 struct OnboardingPage {
     csrf: Option<String>,
+    tr: Tr,
     form: OnboardingForm,
     errors: Errors,
 }
@@ -57,10 +58,12 @@ pub async fn page(State(state): State<AppState>, user: SessionUser) -> AppResult
         consent: user.account.marketing_consent,
         ..Default::default()
     };
+    let tr = Tr::new(user.account.locale);
     Ok(render(OnboardingPage {
         csrf: Some(user.csrf.clone()),
+        tr,
         form,
-        errors: Errors::default(),
+        errors: Errors::new(tr),
     })?
     .into_response())
 }
@@ -79,17 +82,18 @@ pub async fn submit(
         site_name: p.site_name.trim().to_string(),
         site_url: p.site_url.trim().to_string(),
     };
-    let mut errors = Errors::default();
+    let tr = Tr::new(user.account.locale);
+    let mut errors = Errors::new(tr);
     if form.name.is_empty() {
-        errors.add("name", "Nama wajib diisi.");
+        errors.add("name", &tr.t("panel.v.name_required_plain"));
     }
     let has_site = !sites::list(&state.db, &user.account.id).await?.is_empty();
     if !has_site {
         if form.site_name.is_empty() {
-            errors.add("site_name", "Nama situs wajib diisi.");
+            errors.add("site_name", &tr.t("panel.sites.name_required"));
         }
         if form.site_url.is_empty() {
-            errors.add("site_url", "Alamat situs wajib diisi.");
+            errors.add("site_url", &tr.t("panel.sites.url_required"));
         }
     }
     if !errors.any() {
@@ -127,6 +131,7 @@ pub async fn submit(
     }
     let mut res = render(OnboardingPage {
         csrf: Some(user.csrf.clone()),
+        tr,
         form,
         errors,
     })?
@@ -146,6 +151,7 @@ pub struct SiteForm {
 struct SiteNewPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     form: SiteForm,
     errors: Errors,
 }
@@ -158,11 +164,13 @@ pub async fn new_site_page(
         return Ok(Redirect::to("/onboarding").into_response());
     }
     let nav = nav_for(&state, &user, None, "sites").await?;
+    let tr = Tr::new(user.account.locale);
     Ok(render(SiteNewPage {
         csrf: Some(user.csrf.clone()),
         nav,
+        tr,
         form: SiteForm::default(),
-        errors: Errors::default(),
+        errors: Errors::new(tr),
     })?
     .into_response())
 }
@@ -188,12 +196,13 @@ pub async fn new_site_submit(
         site_name: p.site_name.trim().to_string(),
         site_url: p.site_url.trim().to_string(),
     };
-    let mut errors = Errors::default();
+    let tr = Tr::new(user.account.locale);
+    let mut errors = Errors::new(tr);
     if form.site_name.is_empty() {
-        errors.add("site_name", "Nama situs wajib diisi.");
+        errors.add("site_name", &tr.t("panel.sites.name_required"));
     }
     if opt_str(&form.site_url).is_none() {
-        errors.add("site_url", "Alamat situs wajib diisi.");
+        errors.add("site_url", &tr.t("panel.sites.url_required"));
     }
     if !errors.any() {
         let new = sites::NewSite {
@@ -214,6 +223,7 @@ pub async fn new_site_submit(
     let mut res = render(SiteNewPage {
         csrf: Some(user.csrf.clone()),
         nav,
+        tr,
         form,
         errors,
     })?

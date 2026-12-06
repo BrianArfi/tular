@@ -112,7 +112,9 @@ async fn open_db() -> anyhow::Result<(Config, Db)> {
 }
 
 async fn serve() -> anyhow::Result<()> {
-    let cfg = Config::from_env()?;
+    let mut cfg = Config::from_env()?;
+    // Selfhost without TULAR_SECRET_KEY: load or create <database dir>/secret.key.
+    bootstrap_secret(&mut cfg)?;
     // Fails with a hint to run `tular gen-secret` when TULAR_SECRET_KEY is missing.
     let secrets = Arc::new(cfg.secrets()?);
     let db = Db::open(&cfg.database).await?;
@@ -166,6 +168,65 @@ async fn serve() -> anyhow::Result<()> {
         .is_err()
     {
         tracing::warn!("worker did not stop within 10s");
+    }
+    Ok(())
+}
+
+/// Self-host convenience: when `TULAR_SECRET_KEY` is unset (selfhost mode only), read the key
+/// from `secret.key` next to the database file, creating it (random, mode 0600) on first start.
+/// Logs where the key lives, never the value. Hosted mode is left alone and still requires the env var.
+fn bootstrap_secret(cfg: &mut Config) -> anyhow::Result<()> {
+    use std::io::Write;
+    if cfg.secret_key.is_some() || cfg.mode != tular_core::config::Mode::Selfhost {
+        return Ok(());
+    }
+    let dir = match std::path::Path::new(&cfg.database).parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => std::path::PathBuf::from("."),
+    };
+    let path = dir.join("secret.key");
+    let read = |p: &std::path::Path| -> anyhow::Result<Option<String>> {
+        match std::fs::read_to_string(p) {
+            Ok(s) if !s.trim().is_empty() => Ok(Some(s.trim().to_string())),
+            Ok(_) => bail!(
+                "{} is empty; delete it or set TULAR_SECRET_KEY",
+                p.display()
+            ),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e).with_context(|| format!("cannot read {}", p.display())),
+        }
+    };
+    if let Some(key) = read(&path)? {
+        tracing::info!(
+            "TULAR_SECRET_KEY not set; using the key in {}",
+            path.display()
+        );
+        cfg.secret_key = Some(key);
+        return Ok(());
+    }
+    std::fs::create_dir_all(&dir).with_context(|| format!("cannot create {}", dir.display()))?;
+    let key = tular_core::crypto::random_token(32);
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    match opts.open(&path) {
+        Ok(mut f) => {
+            f.write_all(key.as_bytes())
+                .with_context(|| format!("cannot write {}", path.display()))?;
+            tracing::info!(
+                "TULAR_SECRET_KEY not set; generated a new key in {} (back this file up with the database)",
+                path.display()
+            );
+            cfg.secret_key = Some(key);
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            cfg.secret_key = read(&path)?;
+        }
+        Err(e) => return Err(e).with_context(|| format!("cannot create {}", path.display())),
     }
     Ok(())
 }
@@ -303,4 +364,72 @@ async fn backup(out: &str) -> anyhow::Result<()> {
         .context("VACUUM INTO failed")?;
     println!("backup written to {out}");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cfg(dir: &std::path::Path, mode: &str, key: Option<&str>) -> Config {
+        let db = dir.join("tular.db").display().to_string();
+        Config::from_lookup(|k| match k {
+            "TULAR_DATABASE" => Some(db.clone()),
+            "TULAR_MODE" => Some(mode.to_string()),
+            "TULAR_SECRET_KEY" => key.map(str::to_string),
+            _ => None,
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn creates_then_reuses_key_file() {
+        let d = tempfile::tempdir().unwrap();
+        let mut c = cfg(d.path(), "selfhost", None);
+        bootstrap_secret(&mut c).unwrap();
+        let k1 = c.secret_key.clone().unwrap();
+        assert!(c.secrets().is_ok());
+        let file = d.path().join("secret.key");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), k1);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let m = std::fs::metadata(&file).unwrap().permissions().mode();
+            assert_eq!(m & 0o777, 0o600);
+        }
+        let mut c2 = cfg(d.path(), "selfhost", None);
+        bootstrap_secret(&mut c2).unwrap();
+        assert_eq!(c2.secret_key.unwrap(), k1);
+    }
+
+    #[test]
+    fn env_key_wins_and_writes_nothing() {
+        let d = tempfile::tempdir().unwrap();
+        let mut c = cfg(d.path(), "selfhost", Some("from-env"));
+        bootstrap_secret(&mut c).unwrap();
+        assert_eq!(c.secret_key.as_deref(), Some("from-env"));
+        assert!(!d.path().join("secret.key").exists());
+    }
+
+    #[test]
+    fn hosted_never_bootstraps() {
+        let d = tempfile::tempdir().unwrap();
+        let mut c = cfg(d.path(), "hosted", None);
+        bootstrap_secret(&mut c).unwrap();
+        assert!(c.secret_key.is_none());
+        assert!(c.secrets().is_err());
+        assert!(!d.path().join("secret.key").exists());
+    }
+
+    #[test]
+    fn empty_key_file_is_an_error() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(
+            d.path().join("secret.key"),
+            "  
+",
+        )
+        .unwrap();
+        let mut c = cfg(d.path(), "selfhost", None);
+        assert!(bootstrap_secret(&mut c).is_err());
+    }
 }

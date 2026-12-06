@@ -20,6 +20,8 @@ pub struct Config {
     /// Lowercased.
     pub admin_emails: Vec<String>,
     pub upgrade_wa: String,
+    /// `TULAR_UPGRADE_EMAIL`: mailto target of the upgrade CTA on English pages (falls back to WhatsApp).
+    pub upgrade_email: String,
     pub contact: String,
     pub trust_proxy: bool,
     pub hold_minutes: i64,
@@ -108,6 +110,7 @@ impl Config {
                 })
                 .unwrap_or_default(),
             upgrade_wa: non_empty("TULAR_UPGRADE_WA").unwrap_or_default(),
+            upgrade_email: non_empty("TULAR_UPGRADE_EMAIL").unwrap_or_default(),
             contact: non_empty("TULAR_CONTACT").unwrap_or_default(),
             trust_proxy: non_empty("TULAR_TRUST_PROXY")
                 .map(|v| truthy(&v))
@@ -157,6 +160,7 @@ impl std::fmt::Debug for Config {
             .field("mail_from", &self.mail_from)
             .field("admin_emails", &self.admin_emails)
             .field("upgrade_wa", &self.upgrade_wa)
+            .field("upgrade_email", &self.upgrade_email)
             .field("contact", &self.contact)
             .field("trust_proxy", &self.trust_proxy)
             .field("hold_minutes", &self.hold_minutes)

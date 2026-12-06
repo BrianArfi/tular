@@ -11,7 +11,7 @@ use axum::{
     routing::{get, post},
 };
 use serde::Deserialize;
-use tular_core::{Actor, Error, Site, SiteCtx, money, sites};
+use tular_core::{Actor, Error, Site, SiteCtx, Tr, money, sites};
 
 mod account;
 mod affiliates;
@@ -25,6 +25,7 @@ mod payouts;
 mod program;
 mod promos;
 mod settings;
+pub(crate) mod status;
 mod webhooks;
 
 pub fn routes() -> Router<AppState> {
@@ -38,6 +39,7 @@ pub fn routes() -> Router<AppState> {
             "/panel/sites/new",
             get(onboarding::new_site_page).post(onboarding::new_site_submit),
         )
+        .route("/panel/lang", post(set_lang))
         .route("/panel/account", get(account::page))
         .route("/panel/account/profile", post(account::profile))
         .route("/panel/account/export.json", get(account::export))
@@ -125,6 +127,15 @@ pub fn routes() -> Router<AppState> {
             get(settings::page).post(settings::save),
         )
         .route("/panel/s/{slug}/settings/products", post(settings::product))
+        .route("/panel/s/{slug}/settings/smtp", post(settings::smtp_save))
+        .route(
+            "/panel/s/{slug}/settings/smtp/delete",
+            post(settings::smtp_delete),
+        )
+        .route(
+            "/panel/s/{slug}/settings/smtp/test",
+            post(settings::smtp_test),
+        )
         .route(
             "/panel/s/{slug}/settings/products/{id}/delete",
             post(settings::product_delete),
@@ -144,6 +155,51 @@ async fn home(
         Some(s) => Redirect::to(&format!("/panel/s/{}", s.slug)).into_response(),
         None => Redirect::to("/panel/sites/new").into_response(),
     })
+}
+
+#[derive(Deserialize, Default)]
+struct LangPost {
+    #[serde(rename = "_csrf")]
+    csrf: Option<String>,
+    #[serde(default)]
+    locale: String,
+}
+
+/// Path (no query) of the page the language switch was used on; only panel paths are accepted.
+fn back_path(headers: &HeaderMap) -> String {
+    let path = headers
+        .get(axum::http::header::REFERER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|r| url::Url::parse(r).ok())
+        .map(|u| u.path().to_string())
+        .unwrap_or_default();
+    let ok = ["/panel", "/admin", "/onboarding"]
+        .iter()
+        .any(|p| path == *p || path.starts_with(&format!("{p}/")));
+    if ok { path } else { "/panel".to_string() }
+}
+
+/// `POST /panel/lang`: the ID | EN switch in the sidebar. Saves the account language and
+/// remembers it in a cookie for the pages shown before login.
+async fn set_lang(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    user: SessionUser,
+    headers: HeaderMap,
+    axum::Form(p): axum::Form<LangPost>,
+) -> AppResult<Response> {
+    csrf(&user, &headers, &p.csrf)?;
+    let Some(locale) = tular_core::Locale::parse(&p.locale) else {
+        return Ok(Redirect::to(&back_path(&headers)).into_response());
+    };
+    tular_core::accounts::set_locale(&state.db, &user.account.id, locale).await?;
+    let mut res = Redirect::to(&back_path(&headers)).into_response();
+    if let Ok(v) = axum::http::HeaderValue::from_str(&crate::web::auth::lang_cookie(
+        locale,
+        state.cfg.is_https(),
+    )) {
+        res.headers_mut().append(axum::http::header::SET_COOKIE, v);
+    }
+    Ok(res)
 }
 
 // ---------------------------------------------------------------- shared view bits
@@ -181,50 +237,60 @@ pub struct Q {
     pub promo: Option<String>,
 }
 
-fn ok_text(code: &str) -> Option<&'static str> {
-    Some(match code {
-        "saved" => "Tersimpan.",
-        "created" => "Berhasil dibuat.",
-        "deleted" => "Sudah dihapus.",
-        "refunded" => "Order di-refund. Komisinya ikut dibalik.",
-        "paid" => "Payout ditandai sudah dibayar. Affiliate dapat email.",
-        "rejected" => "Payout ditolak. Saldo balik ke affiliate.",
-        "revoked" => "Key dicabut. Yang pakai key itu langsung gak bisa masuk.",
-        "reset" => "Template balik ke bawaan.",
-        "order" => "Order tercatat.",
-        "order_replay" => "Order ID itu sudah ada, jadi gak dicatat dua kali.",
-        "status" => "Status kode diubah.",
-        "profile" => "Profil tersimpan.",
-        _ => return None,
-    })
+fn ok_text(tr: Tr, code: &str) -> Option<String> {
+    const KNOWN: [&str; 12] = [
+        "saved",
+        "created",
+        "deleted",
+        "refunded",
+        "paid",
+        "rejected",
+        "revoked",
+        "reset",
+        "order",
+        "order_replay",
+        "status",
+        "profile",
+    ];
+    KNOWN
+        .contains(&code)
+        .then(|| tr.t(&format!("panel.ok.{code}")))
 }
 
-fn warning_text(code: &str) -> String {
-    match code {
-        "self_referral" => "Pembeli sama dengan affiliate, jadi komisi gak dihitung.".into(),
-        "promo_slots_full" => "Slot promo sudah habis, diskonnya gak dipakai.".into(),
-        "over_limit" => "Order ini melewati batas paket bulan ini, tapi tetap dicatat.".into(),
-        "code_not_found" => "Kode gak ketemu, jadi gak ada diskon atau komisi.".into(),
-        "ref_not_found" => "Kode referral gak ketemu, jadi gak ada komisi.".into(),
-        "affiliate_blocked" => "Affiliate diblokir, komisi gak dihitung.".into(),
-        "affiliate_pending" => "Affiliate belum disetujui, komisi gak dihitung.".into(),
-        "affiliate_not_found" => "Affiliate gak ketemu.".into(),
-        "order_id_replayed_with_different_payload" => {
-            "Order ID sudah ada dengan isi lain. Yang lama dipertahankan.".into()
-        }
-        other => format!("Catatan: {other}"),
+fn warning_text(tr: Tr, code: &str) -> String {
+    const KNOWN: [&str; 9] = [
+        "self_referral",
+        "promo_slots_full",
+        "over_limit",
+        "code_not_found",
+        "ref_not_found",
+        "affiliate_blocked",
+        "affiliate_pending",
+        "affiliate_not_found",
+        "order_id_replayed_with_different_payload",
+    ];
+    if KNOWN.contains(&code) {
+        tr.t(&format!("panel.warn.{code}"))
+    } else {
+        tr.tf1("panel.warn.other", "code", code)
     }
 }
 
+/// Flash from the query string, in Indonesian. Kept for the portal, which has no panel locale;
+/// panel pages use [`flash_msg_tr`].
 pub fn flash_msg(q: &Q) -> Option<FlashMsg> {
+    flash_msg_tr(Tr::default(), q)
+}
+
+pub fn flash_msg_tr(tr: Tr, q: &Q) -> Option<FlashMsg> {
     if let Some(code) = q.err.as_deref() {
         return Some(FlashMsg {
             kind: "error",
-            text: explain(code, ""),
+            text: explain(tr, code),
         });
     }
     let ok = q.ok.as_deref()?;
-    let mut text = ok_text(ok)?.to_string();
+    let mut text = ok_text(tr, ok)?;
     if let Some(w) = q.w.as_deref() {
         for c in w.split(',').filter(|c| {
             !c.is_empty()
@@ -232,7 +298,7 @@ pub fn flash_msg(q: &Q) -> Option<FlashMsg> {
                 && c.chars().all(|ch| ch.is_ascii_lowercase() || ch == '_')
         }) {
             text.push(' ');
-            text.push_str(&warning_text(c));
+            text.push_str(&warning_text(tr, c));
         }
     }
     Some(FlashMsg { kind: "ok", text })
@@ -243,6 +309,8 @@ pub struct Cx {
     pub ctx: SiteCtx,
     pub nav: Nav,
     pub csrf: Option<String>,
+    /// Panel language: the logged-in account's locale.
+    pub tr: Tr,
 }
 
 impl Cx {
@@ -255,12 +323,14 @@ impl Cx {
         q: &Q,
     ) -> AppResult<Cx> {
         let ctx = site_ctx(state, user, slug).await?;
+        let tr = Tr::new(user.account.locale);
         let mut nav = nav_for(state, user, Some(&ctx.site), active).await?;
-        nav.flash = flash_msg(q);
+        nav.flash = flash_msg_tr(tr, q);
         Ok(Cx {
             ctx,
             nav,
             csrf: Some(user.csrf.clone()),
+            tr,
         })
     }
 
@@ -269,7 +339,7 @@ impl Cx {
     }
 
     pub fn money(&self, v: i64) -> String {
-        fmt_money(self.site(), v)
+        money_tr(self.tr, self.site(), v)
     }
 }
 
@@ -343,9 +413,18 @@ pub fn failed(path: &str, e: Error) -> AppResult<Response> {
 #[derive(Default, Clone, Debug)]
 pub struct Errors {
     items: Vec<(String, String)>,
+    /// Language of the messages added by [`Errors::absorb`]. `Errors::default()` is Indonesian.
+    tr: Tr,
 }
 
 impl Errors {
+    pub fn new(tr: Tr) -> Self {
+        Errors {
+            items: Vec::new(),
+            tr,
+        }
+    }
+
     pub fn add(&mut self, field: &str, msg: &str) {
         if !self.items.iter().any(|(f, _)| f == field) {
             self.items.push((field.to_string(), msg.to_string()));
@@ -388,15 +467,15 @@ impl Errors {
             } => {
                 let f = field.unwrap_or_else(|| default_field.to_string());
                 let f = field_alias(&f);
-                self.add(f, &explain(&code, f));
+                self.add(f, &explain(self.tr, &code));
                 Ok(())
             }
             Error::Conflict(_) => {
-                self.add(default_field, &explain("conflict", default_field));
+                self.add(default_field, &explain(self.tr, "conflict"));
                 Ok(())
             }
             Error::LimitExceeded { what, limit } => {
-                self.add("", &limit_text(&what, limit));
+                self.add("", &limit_text(self.tr, &what, limit));
                 Ok(())
             }
             other => Err(AppError::from(other)),
@@ -414,69 +493,31 @@ fn field_alias(f: &str) -> &str {
     }
 }
 
-fn limit_text(what: &str, limit: i64) -> String {
-    let what = match what {
-        "sites" => "jumlah situs",
-        "active_promos" => "promo aktif",
-        "conversions_per_month" => "order per bulan",
-        "emails_per_month" => "email per bulan",
-        "bulk_codes" => "kode massal",
-        "csv_export" => "ekspor CSV",
-        "remove_branding" => "hapus branding",
-        other => other,
-    };
+fn limit_text(tr: Tr, what: &str, limit: i64) -> String {
+    let key = format!("panel.limit.what.{what}");
+    let name = tr.t(&key);
+    let name = if name == key { what.to_string() } else { name };
     if limit == 0 {
-        format!("Fitur {what} belum ada di paket lo. Upgrade lewat halaman Akun.")
+        tr.tf1("panel.limit.none", "what", &name)
     } else {
-        format!("Batas paket tercapai: {what} maksimal {limit}. Upgrade lewat halaman Akun.")
+        tr.tf2("panel.limit.max", "what", &name, "limit", &limit.to_string())
     }
 }
 
-/// Indonesian text for an engine error code.
-pub fn explain(code: &str, _field: &str) -> String {
-    match code {
-        "invalid_name" => "Nama belum valid. Isi 1 sampai 120 karakter.",
-        "invalid_email" => "Format email belum benar.",
-        "invalid_phone" => "Nomor belum benar. Contoh: 0812xxxxxxx.",
-        "invalid_url" => "URL harus diawali http:// atau https://.",
-        "unresolvable_host" => "Alamat itu gak bisa dijangkau. Cek penulisannya.",
-        "blocked_destination" => "Alamat itu diblokir. Pakai alamat https yang publik.",
-        "invalid_value" => "Angkanya belum valid.",
-        "invalid_window" => "Waktu selesai harus setelah waktu mulai.",
-        "invalid_code" => "Kode 3 sampai 32 karakter: huruf besar, angka, _ atau -.",
-        "code_needs_code_promo" | "promo_not_code_kind" => {
-            "Kode cuma bisa dipasang di promo berjenis kode."
-        }
-        "code_with_count" => "Kode custom gak bisa dipakai bareng jumlah lebih dari 1.",
-        "invalid_count" => "Jumlah harus 1 sampai 1000.",
-        "invalid_amount" | "invalid_price" => "Nominalnya belum valid.",
-        "contact_required" => "Isi email atau nomor WhatsApp pembeli.",
-        "invalid_order_id" => "Order ID wajib diisi dan jangan terlalu panjang.",
-        "unknown_parent" => "Kode parent gak ketemu di situs ini.",
-        "invalid_days" => "Jumlah hari belum valid.",
-        "invalid_timezone" => "Zona waktu belum valid. Contoh: Asia/Jakarta.",
-        "invalid_origin" => "Origin harus berbentuk https://domain.com tanpa path.",
-        "too_many_origins" => "Terlalu banyak origin.",
-        "unknown_event" => "Ada event webhook yang gak dikenal.",
-        "invalid_account" => "Nomor rekening atau e-wallet belum valid.",
-        "below_min_payout" => "Saldo belum sampai minimal payout.",
-        "payout_details_required" => "Isi dulu data pembayaran.",
-        "invalid_method" => "Pilih bank atau e-wallet.",
-        "invalid_provider" => "Isi nama bank atau e-wallet.",
-        "invalid_sku" => "SKU wajib diisi, tanpa spasi.",
-        "empty_body" => "Isi pesan wajib diisi.",
-        "too_long" => "Teksnya kepanjangan.",
-        "invalid_delay" => "Jeda jam belum valid.",
-        "invalid_slug" => "Slug cuma boleh a-z, angka, dan strip.",
-        "invalid_currency" => "Mata uang belum valid.",
-        "site_required" => "Pilih situs dulu.",
-        "affiliate_not_active" => "Affiliate belum aktif.",
-        "conflict" => "Data yang sama sudah ada, misalnya kode, email, atau nomor yang kepakai.",
-        "limit" => "Batas paket tercapai. Upgrade lewat halaman Akun.",
-        "csrf_invalid" => "Sesi form kedaluwarsa. Muat ulang halaman.",
-        _ => "Isian ini belum valid. Cek lagi ya.",
+/// Text for an engine error code, in the panel language.
+pub fn explain(tr: Tr, code: &str) -> String {
+    let code = match code {
+        "promo_not_code_kind" => "code_needs_code_promo",
+        "invalid_price" => "invalid_amount",
+        c => c,
+    };
+    let key = format!("panel.err.{code}");
+    let text = tr.t(&key);
+    if text == key {
+        tr.t("panel.err.default")
+    } else {
+        text
     }
-    .to_string()
 }
 
 // ---------------------------------------------------------------- numbers, money, dates
@@ -493,11 +534,22 @@ pub fn opt(value: &str, label: &str) -> Opt {
     }
 }
 
+/// Money in the site currency, Indonesian style. Kept for the portal; the panel uses [`money_tr`].
 pub fn fmt_money(site: &Site, v: i64) -> String {
     money::fmt(v, &site.currency, site.currency_exponent.max(0) as u32)
 }
 
-/// Thousands with dots: 1234567 -> "1.234.567".
+/// Money in the site currency, formatted for the reader's language.
+pub fn money_tr(tr: Tr, site: &Site, v: i64) -> String {
+    tr.money(v, &site.currency, site.currency_exponent.max(0) as u32)
+}
+
+/// Decimal separator typed in forms: comma in Indonesian, dot in English.
+fn dec_sep(tr: Tr) -> char {
+    if tr.is_en() { '.' } else { ',' }
+}
+
+/// Thousands with dots: 1234567 -> "1.234.567". Kept for the portal; the panel uses `tr.int`.
 pub fn fmt_int(v: i64) -> String {
     let neg = v < 0;
     let digits = v.unsigned_abs().to_string();
@@ -511,21 +563,22 @@ pub fn fmt_int(v: i64) -> String {
     if neg { format!("-{out}") } else { out }
 }
 
-/// Basis points to a short percent: 1250 -> "12,5%".
-pub fn pct_label(bp: i64) -> String {
-    format!("{}%", percent_input(bp))
+/// Basis points to a short percent: 1250 -> "12,5%" (id) or "12.5%" (en).
+pub fn pct_label(tr: Tr, bp: i64) -> String {
+    format!("{}%", percent_input(tr, bp))
 }
 
-/// Basis points to what a person types: 1000 -> "10", 1250 -> "12,5".
-pub fn percent_input(bp: i64) -> String {
+/// Basis points to what a person types: 1000 -> "10", 1250 -> "12,5" (id) or "12.5" (en).
+pub fn percent_input(tr: Tr, bp: i64) -> String {
     let whole = bp / 100;
     let frac = bp % 100;
+    let sep = dec_sep(tr);
     if frac == 0 {
         whole.to_string()
     } else if frac % 10 == 0 {
-        format!("{whole},{}", frac / 10)
+        format!("{whole}{sep}{}", frac / 10)
     } else {
-        format!("{whole},{frac:02}")
+        format!("{whole}{sep}{frac:02}")
     }
 }
 
@@ -595,32 +648,32 @@ pub fn parse_money(site: &Site, raw: &str) -> Option<i64> {
 }
 
 /// Minor units to the plain number typed in a form field.
-pub fn money_input(site: &Site, v: i64) -> String {
+pub fn money_input(tr: Tr, site: &Site, v: i64) -> String {
     let exp = site.currency_exponent.clamp(0, 6) as u32;
     if exp == 0 {
         v.to_string()
     } else {
         let d = 10_i64.pow(exp);
-        format!("{},{:0w$}", v / d, v % d, w = exp as usize)
+        format!("{}{}{:0w$}", v / d, dec_sep(tr), v % d, w = exp as usize)
     }
 }
 
-/// Compact axis label: 1_500_000 -> "1,5jt".
-pub fn compact(v: i64) -> String {
-    let (div, unit) = if v >= 1_000_000_000 {
-        (1_000_000_000.0, "M")
-    } else if v >= 1_000_000 {
-        (1_000_000.0, "jt")
-    } else if v >= 1_000 {
-        (1_000.0, "rb")
-    } else {
-        return v.to_string();
+/// Compact axis label: 1_500_000 -> "1,5jt" (id) or "1.5M" (en).
+pub fn compact(tr: Tr, v: i64) -> String {
+    let (div, unit) = match (v, tr.is_en()) {
+        (v, false) if v >= 1_000_000_000 => (1_000_000_000.0, "M"),
+        (v, false) if v >= 1_000_000 => (1_000_000.0, "jt"),
+        (v, false) if v >= 1_000 => (1_000.0, "rb"),
+        (v, true) if v >= 1_000_000_000 => (1_000_000_000.0, "B"),
+        (v, true) if v >= 1_000_000 => (1_000_000.0, "M"),
+        (v, true) if v >= 1_000 => (1_000.0, "k"),
+        _ => return v.to_string(),
     };
     let x = v as f64 / div;
     let s = if (x - x.round()).abs() < 0.05 {
         format!("{}", x.round() as i64)
     } else {
-        format!("{x:.1}").replace('.', ",")
+        format!("{x:.1}").replace('.', &dec_sep(tr).to_string())
     };
     format!("{s}{unit}")
 }
@@ -660,44 +713,42 @@ pub fn local_value(site: &Site, ts: Option<i64>) -> String {
         .unwrap_or_default()
 }
 
-const MONTHS: [&str; 12] = [
+const MONTHS_ID: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 ];
+const MONTHS_EN: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
 
-/// Short readable date in the site's time zone: "6 Des 2026, 10:00".
-pub fn show_ts(site: &Site, ts: i64) -> String {
-    let z = jiff::Timestamp::from_second(ts)
-        .ok()
-        .and_then(|t| t.in_tz(zone(site)).ok());
-    match z {
-        Some(z) => format!(
-            "{} {} {}, {:02}:{:02}",
-            z.day(),
-            MONTHS[(z.month().clamp(1, 12) - 1) as usize],
-            z.year(),
-            z.hour(),
-            z.minute()
-        ),
-        None => String::new(),
-    }
+fn months(tr: Tr) -> &'static [&'static str; 12] {
+    if tr.is_en() { &MONTHS_EN } else { &MONTHS_ID }
 }
 
-/// RFC 3339 string from the engine to the short readable form.
+/// Short readable date and time in the site's time zone: "6 Des 2026, 10:00" or "6 Dec 2026, 10:00".
+pub fn show_ts(tr: Tr, site: &Site, ts: i64) -> String {
+    tr.datetime(ts, zone(site))
+}
+
+/// RFC 3339 string from the engine to the short readable form, Indonesian. Kept for the portal.
 pub fn show_rfc(site: &Site, s: &str) -> String {
+    show_rfc_tr(Tr::default(), site, s)
+}
+
+pub fn show_rfc_tr(tr: Tr, site: &Site, s: &str) -> String {
     tular_core::time::parse_rfc3339(s)
-        .map(|t| show_ts(site, t))
+        .map(|t| show_ts(tr, site, t))
         .unwrap_or_default()
 }
 
-/// "2026-12-06" to "6 Des".
-pub fn short_day(day: &str) -> String {
+/// "2026-12-06" to "6 Des" or "6 Dec".
+pub fn short_day(tr: Tr, day: &str) -> String {
     let mut it = day.split('-');
     let (_, m, d) = (it.next(), it.next(), it.next());
     match (
         m.and_then(|m| m.parse::<usize>().ok()),
         d.and_then(|d| d.parse::<u32>().ok()),
     ) {
-        (Some(m), Some(d)) if (1..=12).contains(&m) => format!("{d} {}", MONTHS[m - 1]),
+        (Some(m), Some(d)) if (1..=12).contains(&m) => format!("{d} {}", months(tr)[m - 1]),
         _ => day.to_string(),
     }
 }
@@ -747,6 +798,9 @@ mod tests {
             timezone: "Asia/Jakarta".into(),
             allowed_origins: vec![],
             branding: true,
+            locale: tular_core::Locale::Id,
+            mail_from: None,
+            smtp_url_enc: None,
             created_at: 0,
             archived_at: None,
         }
@@ -760,9 +814,11 @@ mod tests {
         assert_eq!(parse_percent("101"), None);
         assert_eq!(parse_percent("abc"), None);
         assert_eq!(parse_percent(""), None);
-        assert_eq!(percent_input(1250), "12,5");
-        assert_eq!(percent_input(1000), "10");
-        assert_eq!(percent_input(1225), "12,25");
+        let (id, en) = (Tr::new(tular_core::Locale::Id), Tr::new(tular_core::Locale::En));
+        assert_eq!(percent_input(id, 1250), "12,5");
+        assert_eq!(percent_input(en, 1250), "12.5");
+        assert_eq!(percent_input(id, 1000), "10");
+        assert_eq!(percent_input(id, 1225), "12,25");
     }
 
     #[test]
@@ -774,7 +830,11 @@ mod tests {
         assert_eq!(parse_money(&s, ""), None);
         let u = site(2);
         assert_eq!(parse_money(&u, "12,5"), Some(1250));
-        assert_eq!(money_input(&u, 1250), "12,50");
+        assert_eq!(money_input(Tr::default(), &u, 1250), "12,50");
+        assert_eq!(
+            money_input(Tr::new(tular_core::Locale::En), &u, 1250),
+            "12.50"
+        );
     }
 
     #[test]
@@ -790,9 +850,12 @@ mod tests {
 
     #[test]
     fn compact_labels() {
-        assert_eq!(compact(1_500_000), "1,5jt");
-        assert_eq!(compact(200_000), "200rb");
-        assert_eq!(compact(999), "999");
+        let (id, en) = (Tr::new(tular_core::Locale::Id), Tr::new(tular_core::Locale::En));
+        assert_eq!(compact(id, 1_500_000), "1,5jt");
+        assert_eq!(compact(en, 1_500_000), "1.5M");
+        assert_eq!(compact(id, 200_000), "200rb");
+        assert_eq!(compact(en, 200_000), "200k");
+        assert_eq!(compact(id, 999), "999");
         assert_eq!(fmt_int(1_234_567), "1.234.567");
         assert_eq!(url_enc("a b&c"), "a%20b%26c");
     }

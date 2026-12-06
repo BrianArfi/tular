@@ -3,6 +3,8 @@
 (function () {
   "use strict";
 
+  var EN = document.documentElement.lang === "en";
+
   function flashLabel(el, text, attr) {
     if (!el.dataset.label) el.dataset.label = el.textContent;
     el.textContent = text;
@@ -46,8 +48,8 @@
       text = target ? target.innerText.replace(/\s+$/, "") : "";
     }
     copyText(text).then(
-      function () { flashLabel(btn, "Tersalin", "data-done"); },
-      function () { flashLabel(btn, "Gagal, salin manual"); }
+      function () { flashLabel(btn, EN ? "Copied" : "Tersalin", "data-done"); },
+      function () { flashLabel(btn, EN ? "Failed, copy by hand" : "Gagal, salin manual"); }
     );
   }
 
@@ -83,7 +85,7 @@
     if (!menu) return;
     var open = btn.getAttribute("aria-expanded") !== "true";
     btn.setAttribute("aria-expanded", open ? "true" : "false");
-    btn.setAttribute("aria-label", open ? "Tutup menu" : "Buka menu");
+    btn.setAttribute("aria-label", EN ? (open ? "Close menu" : "Open menu") : (open ? "Tutup menu" : "Buka menu"));
     menu.hidden = !open;
     if (open) menu.setAttribute("data-open", "true");
     else menu.removeAttribute("data-open");

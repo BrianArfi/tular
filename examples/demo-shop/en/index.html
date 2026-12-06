@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Class for Beginners (Tular demo shop)</title>
+<link rel="stylesheet" href="/demo/demo.css">
+<script src="/demo/demo.js" defer></script>
+</head>
+<body data-demo-key="%%DEMO_KEY%%" data-demo-promo="%%DEMO_PROMO%%" data-demo-checkout="%%DEMO_CHECKOUT%%">
+<div class="wrap">
+  <header class="top"><span class="logo">Sample Shop</span><span class="demo-tag">Tular demo, not a real shop</span></header>
+
+  <div class="grid">
+    <section>
+      <h1>AI Class for Beginners</h1>
+      <p class="lead">Learn to use AI for your daily work in 4 sessions. No coding needed.</p>
+      <ul class="points">
+        <li>4 live sessions plus recordings</li>
+        <li>Ready-to-use prompt templates</li>
+        <li>30 days of Q&amp;A in the group</li>
+      </ul>
+      <p class="note">This page only shows how to install the Tular widget. The code lives in the <code>examples/demo-shop</code> folder and is MIT licensed. The demo shop itself runs in Indonesian, so the share card and the portal you reach after buying are in Indonesian too.</p>
+    </section>
+
+    <aside class="card" aria-label="Purchase">
+      <div class="price"><strong>Rp499.000</strong> <span id="price-note" class="note"></span></div>
+      <span class="slots">Promo for the first 50 people: <span id="slots" data-format="{remaining} of {total} left">...</span></span>
+
+      <form id="checkout" method="post" action="/demo/checkout">
+        <input type="hidden" name="lang" value="en">
+        <div data-mode="live" hidden>
+          <label for="name">Your name</label>
+          <input class="in" id="name" name="name" type="text" required maxlength="60" autocomplete="given-name" placeholder="First name or nickname">
+        </div>
+        <div data-mode="static">
+          <label for="email">Your email</label>
+          <input class="in" id="email" type="email" autocomplete="email" placeholder="you@example.com">
+        </div>
+
+        <label>Promo code (optional)</label>
+        <div id="codebox" data-tular-code-box data-subtotal="499000" data-sku="kelas-ai"></div>
+        <input type="hidden" name="code" id="code-field" value="">
+        <input type="hidden" name="ref" id="ref-field" value="">
+
+        <button class="btn" id="buy-live" type="submit" data-mode="live" hidden>Buy now (simulation)</button>
+        <a class="btn" id="buy" data-mode="static" href="/en/demo/thank-you">Buy now (simulation)</a>
+        <p class="note" data-mode="live" hidden>This is a simulation: no money moves. The demo server records one sample purchase, then sends you to the share card.</p>
+        <p class="note" data-mode="static">This button only goes to the thank-you page. In a real shop, your server calls <code>/v1/quote</code> before payment and <code>/v1/conversions</code> after it.</p>
+      </form>
+    </aside>
+  </div>
+
+  <section class="card setup" id="setup" hidden>
+    <h2>Connect your own Tular account</h2>
+    <p>Paste the public key (<code>tular_pk_...</code>) and the promo ID (<code>prm_...</code>) from the panel. They are stored in this browser only.</p>
+    <label for="key">Public key</label>
+    <input class="in" id="key" autocomplete="off" placeholder="tular_pk_...">
+    <label for="promo">Promo ID (optional, for the slot counter)</label>
+    <input class="in" id="promo" autocomplete="off" placeholder="prm_...">
+    <button class="btn sec" id="save" type="button">Save and reload</button>
+  </section>
+
+  <footer>Tular widget demo, MIT. <a href="/en">Tular</a> &middot; <a href="/demo" hreflang="id" lang="id">Bahasa Indonesia</a></footer>
+</div>
+</body>
+</html>

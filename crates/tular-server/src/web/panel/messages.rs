@@ -13,13 +13,13 @@ use axum::{
     response::{Html, IntoResponse, Response},
 };
 use serde::Deserialize;
-use tular_core::Error;
+use tular_core::{Error, Locale, Tr};
 use tular_referral::{TemplateInput, TemplateKind, templates};
 
 pub struct Item {
     pub kind: &'static str,
-    pub title: &'static str,
-    pub help: &'static str,
+    pub title: String,
+    pub help: String,
     pub has_subject: bool,
     pub has_delay: bool,
     pub subject: String,
@@ -35,6 +35,10 @@ pub struct Item {
 struct MessagesPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
+    site_lang: String,
+    var_example: String,
+    vars: Vec<String>,
     items: Vec<Item>,
 }
 
@@ -45,29 +49,53 @@ struct Preview {
     body: String,
 }
 
-fn meta(kind: TemplateKind) -> (&'static str, &'static str) {
-    match kind {
-        TemplateKind::Share => (
-            "Pesan ajak",
-            "Teks siap kirim di tombol WhatsApp, Telegram, dan X di portal affiliate.",
-        ),
-        TemplateKind::ThankYouEmail => (
-            "Email terima kasih",
-            "Dikirim ke pembeli setelah order, berisi link ajak teman mereka.",
-        ),
-        TemplateKind::ReminderEmail => (
-            "Email pengingat",
-            "Dorongan halus buat pembeli supaya bagikan link mereka.",
-        ),
-        TemplateKind::PayoutPaidEmail => (
-            "Email komisi dibayar",
-            "Dikirim ke affiliate saat lo tandai payout sudah dibayar.",
-        ),
-        TemplateKind::PortalLinkEmail => (
-            "Email link portal",
-            "Dikirim saat affiliate minta link portal baru.",
-        ),
-    }
+fn meta(tr: Tr, kind: TemplateKind) -> (String, String) {
+    let k = match kind {
+        TemplateKind::Share => "share",
+        TemplateKind::ThankYouEmail => "thank_you",
+        TemplateKind::ReminderEmail => "reminder",
+        TemplateKind::PayoutPaidEmail => "payout_paid",
+        TemplateKind::PortalLinkEmail => "portal_link",
+    };
+    (
+        tr.t(&format!("panel.messages.{k}.title")),
+        tr.t(&format!("panel.messages.{k}.help")),
+    )
+}
+
+/// Template variables as written in the site language: Indonesian names for an `id` site,
+/// English names for an `en` site (the engine accepts both everywhere).
+fn variables(site_locale: Locale) -> Vec<String> {
+    let names: [&str; 11] = if site_locale == Locale::En {
+        [
+            "name",
+            "product",
+            "site",
+            "link",
+            "code",
+            "friend_discount",
+            "commission",
+            "portal",
+            "slots_left",
+            "amount",
+            "referred_count",
+        ]
+    } else {
+        [
+            "nama",
+            "produk",
+            "situs",
+            "link",
+            "kode",
+            "diskon_teman",
+            "komisi",
+            "portal",
+            "sisa_slot",
+            "jumlah",
+            "jumlah_ajak",
+        ]
+    };
+    names.iter().map(|n| format!("{{{n}}}")).collect()
 }
 
 fn kind_of(s: &str) -> AppResult<TemplateKind> {
@@ -88,11 +116,12 @@ pub async fn page(
     Query(q): Query<Q>,
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "messages", &q).await?;
+    let tr = cx.tr;
     let list = templates::list(&state.db, &cx.ctx).await?;
     let mut items = Vec::new();
     for t in list {
         let pv = templates::preview(&state.db, &state.cfg, &cx.ctx, t.kind, None).await?;
-        let (title, help) = meta(t.kind);
+        let (title, help) = meta(tr, t.kind);
         items.push(Item {
             kind: t.kind.as_str(),
             title,
@@ -107,9 +136,15 @@ pub async fn page(
             preview_html: render_preview(pv.subject, pv.body)?,
         });
     }
+    let site_locale = cx.site().locale;
+    let vars = variables(site_locale);
     Ok(render(MessagesPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
+        tr,
+        site_lang: site_locale.label().to_string(),
+        var_example: vars.first().cloned().unwrap_or_default(),
+        vars,
         items,
     })?
     .into_response())
@@ -170,9 +205,10 @@ pub async fn preview(
     let kind = kind_of(&kind)?;
     match templates::preview(&state.db, &state.cfg, &cx.ctx, kind, Some(p.input())).await {
         Ok(r) => Ok(Html(render_preview(r.subject, r.body)?).into_response()),
-        Err(Error::Validation { .. }) => Ok(Html(
-            "<p class=\"field-error\" role=\"alert\">Pesan belum valid: isi tidak boleh kosong dan jangan kepanjangan.</p>".to_string(),
-        )
+        Err(Error::Validation { .. }) => Ok(Html(format!(
+            "<p class=\"field-error\" role=\"alert\">{}</p>",
+            cx.tr.t("panel.messages.invalid")
+        ))
         .into_response()),
         Err(e) => Err(e.into()),
     }

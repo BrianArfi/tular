@@ -14,7 +14,7 @@ use tular_core::{
     ids::new_id,
     invalid,
     mail::{Email, Mailer},
-    money, phone, time,
+    phone, time,
 };
 
 // portal_url = {base_url}/a/{raw_portal_token}; link = {base_url}/r/{site_slug}/{code}
@@ -293,7 +293,8 @@ pub(crate) fn affiliate_vars(
     let code = a.code.clone().unwrap_or_default();
     let discount = p
         .map(|p| {
-            money::fmt_rate(
+            templates::rate_text(
+                site.locale,
                 util::rate_str(p.buyer_discount_type),
                 p.buyer_discount_value,
                 &site.currency,
@@ -302,7 +303,9 @@ pub(crate) fn affiliate_vars(
         })
         .unwrap_or_else(|| "0%".to_string());
     let komisi = eff_l1(a, p)
-        .map(|(t, v)| money::fmt_rate(util::rate_str(t), v, &site.currency, exp))
+        .map(|(t, v)| {
+            templates::rate_text(site.locale, util::rate_str(t), v, &site.currency, exp)
+        })
         .unwrap_or_else(|| "0%".to_string());
     let mut v = Vars::new();
     v.insert("nama".into(), a.name.clone());
@@ -835,7 +838,7 @@ async fn request_portal_link_inner(
     .await?;
     let mut text = r.body;
     if tular_core::limits::branding_on(cfg, &account, &site) {
-        text.push_str(util::EMAIL_FOOTER);
+        text.push_str(templates::email_footer(site.locale));
     }
     mailer
         .send(Email {

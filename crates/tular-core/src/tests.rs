@@ -349,16 +349,16 @@ async fn free_plan_allows_one_site_only() {
         .await
         .unwrap();
 
-    // pro allows 5
+    // pro allows 3
     let acc = accounts::set_plan(&db, &acc.id, Plan::Pro).await.unwrap();
-    for i in 0..3 {
+    for i in 0..1 {
         sites::create(&db, &cfg, &acc, new_site(&format!("Extra {i}")))
             .await
             .unwrap();
     }
     assert!(matches!(
         sites::create(&db, &cfg, &acc, new_site("Over")).await,
-        Err(Error::LimitExceeded { limit: 5, .. })
+        Err(Error::LimitExceeded { limit: 3, .. })
     ));
 }
 
@@ -371,15 +371,17 @@ async fn limits_by_plan() {
     assert_eq!(free.sites, Some(1));
     assert_eq!(free.active_promos, Some(5));
     assert_eq!(free.conversions_per_month, Some(200));
-    assert_eq!(free.emails_per_month, Some(300));
+    assert_eq!(free.emails_per_month, Some(100));
     assert!(!free.bulk_codes && !free.csv_export && !free.remove_branding);
     let pro = limits::for_plan(Plan::Pro);
     assert_eq!(
         (pro.sites, pro.active_promos, pro.conversions_per_month),
-        (Some(5), None, Some(5000))
+        (Some(3), None, Some(2000))
     );
+    assert_eq!(pro.emails_per_month, Some(1000));
     let biz = limits::for_plan(Plan::Business);
-    assert_eq!((biz.sites, biz.emails_per_month), (None, Some(30_000)));
+    assert_eq!((biz.sites, biz.emails_per_month), (Some(10), Some(5000)));
+    assert_eq!(biz.conversions_per_month, Some(20_000));
     let sh = limits::for_plan(Plan::Selfhost);
     assert!(sh.sites.is_none() && sh.conversions_per_month.is_none() && sh.bulk_codes);
 

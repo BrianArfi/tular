@@ -14,6 +14,7 @@ use axum::{
 };
 use serde::Deserialize;
 use std::collections::HashMap;
+use tular_core::Tr;
 use tular_referral::{webhooks, webhooks::KNOWN_EVENTS};
 
 pub struct Row {
@@ -34,6 +35,7 @@ pub struct EventOpt {
 struct WebhooksPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     rows: Vec<Row>,
     events: Vec<EventOpt>,
     form_url: String,
@@ -45,17 +47,13 @@ fn event_key(e: &str) -> String {
     e.replace('.', "_")
 }
 
-fn event_label(e: &str) -> String {
-    match e {
-        "conversion.created" => "Order masuk (conversion.created)",
-        "conversion.refunded" => "Order di-refund (conversion.refunded)",
-        "affiliate.created" => "Affiliate baru (affiliate.created)",
-        "commission.approved" => "Komisi siap cair (commission.approved)",
-        "payout.paid" => "Payout dibayar (payout.paid)",
-        "reminder.due" => "Pengingat jatuh tempo (reminder.due)",
-        other => other,
+fn event_label(tr: Tr, e: &str) -> String {
+    let key = format!("panel.webhooks.ev.{}", event_key(e));
+    let label = tr.t(&key);
+    if label == key {
+        return e.to_string();
     }
-    .to_string()
+    tr.tf2("panel.webhooks.event_label", "label", &label, "event", e)
 }
 
 async fn build(
@@ -68,13 +66,14 @@ async fn build(
 ) -> AppResult<Response> {
     let list = webhooks::list(&state.db, &cx.ctx).await?;
     let slug = cx.site().slug.clone();
+    let tr = cx.tr;
     let rows = list
         .iter()
         .map(|w| Row {
             id: w.id.clone(),
             url: w.url.clone(),
             events: if w.events.iter().any(|e| e == "*") {
-                "Semua event".into()
+                tr.t("panel.webhooks.all_events")
             } else {
                 w.events.join(", ")
             },
@@ -85,7 +84,7 @@ async fn build(
         .iter()
         .map(|e| EventOpt {
             key: event_key(e),
-            label: event_label(e),
+            label: event_label(tr, e),
             on: checked
                 .as_ref()
                 .map(|c| c.iter().any(|x| x == e))
@@ -95,6 +94,7 @@ async fn build(
     let mut res = render(WebhooksPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
+        tr,
         rows,
         events,
         form_url,
@@ -114,7 +114,8 @@ pub async fn page(
     Query(q): Query<Q>,
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "webhooks", &q).await?;
-    build(&state, cx, String::new(), None, Errors::default(), None).await
+    let errors = Errors::new(cx.tr);
+    build(&state, cx, String::new(), None, errors, None).await
 }
 
 pub async fn create(
@@ -135,12 +136,13 @@ pub async fn create(
         .filter(|e| p.contains_key(&format!("event_{}", event_key(e))))
         .map(|e| e.to_string())
         .collect();
-    let mut errors = Errors::default();
+    let tr = cx.tr;
+    let mut errors = Errors::new(tr);
     if url.is_empty() {
-        errors.add("url", "Alamat wajib diisi.");
+        errors.add("url", &tr.t("panel.webhooks.url_required"));
     }
     if chosen.is_empty() {
-        errors.add("events", "Pilih minimal satu event.");
+        errors.add("events", &tr.t("panel.webhooks.events_required"));
     }
     if !errors.any() {
         match webhooks::create(
@@ -159,7 +161,7 @@ pub async fn create(
                     cx,
                     String::new(),
                     None,
-                    Errors::default(),
+                    Errors::new(tr),
                     Some(created.secret),
                 )
                 .await;
@@ -204,5 +206,6 @@ pub async fn secret(
     csrf(&user, &headers, &p.csrf)?;
     let cx = Cx::open(&state, &user, &slug, "webhooks", &Q::default()).await?;
     let s = webhooks::secret(&state.db, &state.secrets, &cx.ctx, &id).await?;
-    build(&state, cx, String::new(), None, Errors::default(), Some(s)).await
+    let errors = Errors::new(cx.tr);
+    build(&state, cx, String::new(), None, errors, Some(s)).await
 }

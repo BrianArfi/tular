@@ -220,3 +220,5 @@ Lalu catat satu order percobaan (nomor order `TEST-1`), cek muncul di panel, dan
 | Widget gak muncul | cek konsol browser; `data-key` kosong, atau asal situs belum masuk daftar origin yang diizinkan di Pengaturan |
 
 Referensi lengkap endpoint: [/docs/api](/docs/api). Buat agen AI: [/llms-full.txt](/llms-full.txt).
+
+English version: [/en/docs](/en/docs).

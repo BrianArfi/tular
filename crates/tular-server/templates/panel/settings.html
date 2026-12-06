@@ -1,43 +1,65 @@
 {% extends "panel/layout.html" %}
 {% import "components/ui.html" as ui %}
 {% import "panel/_f.html" as f %}
-{% block title %}Pengaturan - {{ nav.site_name }} - Tular{% endblock %}
+{% block title %}{{ tr.t("settings.page_title") }} - {{ nav.site_name }} - Tular{% endblock %}
 {% block page %}
-<div class="page-head"><div><h1 class="page-title">Pengaturan</h1><p class="page-sub">Situs, origin yang boleh pakai widget, dan daftar produk.</p></div></div>
+<div class="page-head"><div><h1 class="page-title">{{ tr.t("settings.page_title") }}</h1><p class="page-sub">{{ tr.t("settings.subtitle") }}</p></div></div>
 <div class="grid gap-5 lg:grid-cols-2">
 <form class="card grid content-start gap-4" method="post" action="/panel/s/{{ nav.site_slug }}/settings" novalidate>
-  <h2 class="card-title">Situs</h2>
+  <h2 class="card-title">{{ tr.t("settings.site.heading") }}</h2>
   {{ f::csrf(csrf.as_deref().unwrap_or("")) }}
   {% if errors.general() != "" %}<div class="flash flash-error" role="alert">{{ errors.general() }}</div>{% endif %}
-  {{ f::input("Nama situs", "name", "text", "", form.name, errors.of("name"), "", "") }}
-  {{ f::input("Alamat situs", "url", "url", "", form.url, errors.of("url"), "Tujuan link referral kalau program gak punya halaman khusus.", "https://") }}
-  {{ f::input("Zona waktu", "timezone", "text", "", form.timezone, errors.of("timezone"), "Dipakai buat jadwal promo. Contoh: Asia/Jakarta.", "Asia/Jakarta") }}
-  {{ f::textarea("Origin yang boleh pakai widget", "allowed_origins", form.allowed_origins, errors.of("allowed_origins"), "Satu per baris, contoh https://kelasrina.com. Kosong = semua origin boleh.", "3") }}
+  {{ f::input(tr.t("settings.site.name"), "name", "text", "", form.name, errors.of("name"), "", "") }}
+  {{ f::input(tr.t("settings.site.url"), "url", "url", "", form.url, errors.of("url"), tr.t("settings.site.url_hint"), "https://") }}
+  {{ f::select(tr.t("settings.lang.label"), "locale", form.locale, errors.of("locale"), tr.t("settings.lang.hint"), lang_options) }}
+  {{ f::input(tr.t("settings.site.timezone"), "timezone", "text", "", form.timezone, errors.of("timezone"), tr.t("settings.site.timezone_hint"), "Asia/Jakarta") }}
+  {{ f::textarea(tr.t("settings.site.origins"), "allowed_origins", form.allowed_origins, errors.of("allowed_origins"), tr.t("settings.site.origins_hint"), "3") }}
   {% if can_unbrand %}
-    {{ f::check("Tampilkan branding Tular", "branding", form.branding, "Badge kecil di portal affiliate dan widget.") }}
+    {{ f::check(tr.t("settings.site.branding"), "branding", form.branding, tr.t("settings.site.branding_hint")) }}
   {% else %}
-    <p class="text-sm text-slate-600">Badge Tular di portal dan widget selalu tampil di paket Free. Upgrade lewat halaman <a class="font-bold" href="/panel/account">Akun</a> buat mematikannya.</p>
+    <p class="text-sm text-slate-600">{{ tr.t("settings.site.branding_locked") }} <a class="font-bold" href="/panel/account">{{ tr.t("settings.site.open_account") }}</a></p>
   {% endif %}
-  <div class="actions"><button class="btn btn-primary" type="submit">Simpan</button></div>
-  <dl class="kv border-t border-slate-100 pt-3"><dt>Slug</dt><dd><code>{{ nav.site_slug }}</code></dd><dt>Mata uang</dt><dd>{{ currency }}</dd></dl>
+  <div class="actions"><button class="btn btn-primary" type="submit">{{ tr.t("common.save") }}</button></div>
+  <dl class="kv border-t border-slate-100 pt-3"><dt>{{ tr.t("settings.site.slug") }}</dt><dd><code>{{ nav.site_slug }}</code></dd><dt>{{ tr.t("settings.site.currency") }}</dt><dd>{{ currency }}</dd></dl>
 </form>
 
 <section class="card grid content-start gap-4" aria-labelledby="prod-h">
-  <div><h2 id="prod-h" class="card-title">Produk</h2><p class="page-sub">Harga produk yang didaftarin dipercaya server. Jadi pembeli gak bisa ngakalin harga lewat checkout.</p></div>
-  {% if products.is_empty() %}<p class="text-slate-600">Belum ada produk.</p>{% else %}
-  <div class="table-wrap"><table class="table"><thead><tr><th>SKU</th><th>Nama</th><th class="num">Harga</th><th></th></tr></thead>
-  <tbody>{% for p in products %}<tr><td><code>{{ p.sku }}</code></td><td>{{ p.name }}{% if !p.active %} <span class="badge">Nonaktif</span>{% endif %}</td><td class="num">{{ p.price }}</td><td class="text-right">{{ ui::confirm_button("Hapus", "Yakin?", p.delete_action, csrf.as_deref().unwrap_or("")) }}</td></tr>{% endfor %}</tbody></table></div>
+  <div><h2 id="prod-h" class="card-title">{{ tr.t("settings.products.heading") }}</h2><p class="page-sub">{{ tr.t("settings.products.hint") }}</p></div>
+  {% if products.is_empty() %}<p class="text-slate-600">{{ tr.t("settings.products.empty") }}</p>{% else %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>SKU</th><th>{{ tr.t("settings.products.col_name") }}</th><th class="num">{{ tr.t("settings.products.col_price") }}</th><th></th></tr></thead>
+  <tbody>{% for p in products %}<tr><td><code>{{ p.sku }}</code></td><td>{{ p.name }}{% if !p.active %} <span class="badge">{{ tr.t("settings.products.inactive") }}</span>{% endif %}</td><td class="num">{{ p.price }}</td><td class="text-right">{{ ui::confirm_button(tr.t("common.delete"), tr.t("common.confirm"), p.delete_action, csrf.as_deref().unwrap_or("")) }}</td></tr>{% endfor %}</tbody></table></div>
   {% endif %}
   <form class="grid gap-3 border-t border-slate-100 pt-4" method="post" action="/panel/s/{{ nav.site_slug }}/settings/products" novalidate>
     {{ f::csrf(csrf.as_deref().unwrap_or("")) }}
-    <h3 class="form-section">Tambah atau ubah produk</h3>
+    <h3 class="form-section">{{ tr.t("settings.products.add_heading") }}</h3>
     {% if product_errors.general() != "" %}<div class="flash flash-error" role="alert">{{ product_errors.general() }}</div>{% endif %}
-    {{ f::input("SKU", "sku", "text", "", pform.sku, product_errors.of("sku"), "Kode unik produk. SKU yang sama menimpa produk lama.", "KELAS-01") }}
-    {{ f::input("Nama", "product_name", "text", "", pform.name, product_errors.of("product_name"), "", "") }}
-    {{ f::input("Harga", "price", "text", "numeric", pform.price, product_errors.of("price"), "", "499000") }}
-    {{ f::check("Aktif dijual", "active", pform.active, "") }}
-    <div class="actions"><button class="btn btn-secondary" type="submit">Simpan produk</button></div>
+    {{ f::input("SKU", "sku", "text", "", pform.sku, product_errors.of("sku"), tr.t("settings.products.sku_hint"), "KELAS-01") }}
+    {{ f::input(tr.t("settings.products.col_name"), "product_name", "text", "", pform.name, product_errors.of("product_name"), "", "") }}
+    {{ f::input(tr.t("settings.products.col_price"), "price", "text", "numeric", pform.price, product_errors.of("price"), "", "499000") }}
+    {{ f::check(tr.t("settings.products.active_label"), "active", pform.active, "") }}
+    <div class="actions"><button class="btn btn-secondary" type="submit">{{ tr.t("settings.products.save") }}</button></div>
   </form>
 </section>
 </div>
+
+<section class="card mt-5 grid content-start gap-4" aria-labelledby="smtp-h">
+  <div><h2 id="smtp-h" class="card-title">{{ tr.t("settings.smtp.heading") }}</h2><p class="page-sub">{{ tr.t("settings.smtp.intro") }}</p></div>
+  {% if let Some(n) = smtp.notice %}<div class="flash flash-{{ n.0 }}" role="status">{{ n.1 }}</div>{% endif %}
+  <p class="text-sm font-semibold text-slate-700">{% if smtp.has_smtp %}{{ tr.t("settings.smtp.status_own") }}{% else %}{{ tr.t("settings.smtp.status_tular") }}{% endif %}</p>
+  <form class="grid max-w-xl gap-3" method="post" action="/panel/s/{{ nav.site_slug }}/settings/smtp" autocomplete="off" novalidate>
+    {{ f::csrf(csrf.as_deref().unwrap_or("")) }}
+    {{ f::input(tr.t("settings.smtp.url"), "smtp_url", "text", "", smtp.url, smtp.errors.of("smtp_url"), tr.t("settings.smtp.url_hint"), "smtps://user:password@smtp.example.com:465") }}
+    {{ f::input(tr.t("settings.smtp.from"), "mail_from", "text", "email", smtp.from, smtp.errors.of("mail_from"), tr.t("settings.smtp.from_hint"), "") }}
+    <div class="actions"><button class="btn btn-primary" type="submit">{{ tr.t("settings.smtp.save") }}</button></div>
+  </form>
+  {% if smtp.has_smtp %}
+  <div class="grid gap-2 border-t border-slate-100 pt-4">
+    <div class="actions">
+      <form class="inline" method="post" action="/panel/s/{{ nav.site_slug }}/settings/smtp/test">{{ f::csrf(csrf.as_deref().unwrap_or("")) }}<button class="btn btn-secondary btn-sm" type="submit">{{ tr.t("settings.smtp.test") }}</button></form>
+      {{ ui::confirm_button(tr.t("settings.smtp.remove"), tr.t("common.confirm"), smtp_delete_action, csrf.as_deref().unwrap_or("")) }}
+    </div>
+    <p class="field-hint">{{ tr.tf1("settings.smtp.test_hint", "email", account_email) }}</p>
+  </div>
+  {% endif %}
+</section>
 {% endblock %}

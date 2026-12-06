@@ -55,7 +55,7 @@ pub async fn create_site(
 
 #[utoipa::path(
     patch, path = "/v1/sites/{id}", tag = "account",
-    summary = "Update a site (name, url, allowed origins, branding, timezone)",
+    summary = "Update a site (name, url, allowed origins, branding, timezone, locale)",
     params(IdPath),
     request_body = SitePatch,
     responses((status = 200, body = Site), Errors),

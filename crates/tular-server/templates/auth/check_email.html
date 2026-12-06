@@ -1,9 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Cek email kamu - Tular{% endblock %}
+{% block lang %}{{ tr.lang() }}{% endblock %}
+{% block title %}{{ tr.t("auth.check.title") }} - Tular{% endblock %}
+{% block description %}{{ tr.t("auth.meta.description") }}{% endblock %}
 {% block content %}
 <main>
-<h1>Cek email kamu</h1>
-<p>Kalau alamat itu benar, link masuk sudah dikirim dan berlaku 15 menit. Cek folder spam kalau belum nongol.</p>
-<p><a href="/login">Salah alamat? Coba lagi</a></p>
+<h1>{{ tr.t("auth.check.title") }}</h1>
+<p>{{ tr.t("auth.check.text") }}</p>
+<p><a href="/login">{{ tr.t("auth.check.retry") }}</a></p>
 </main>
 {% endblock %}

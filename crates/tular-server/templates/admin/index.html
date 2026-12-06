@@ -1,22 +1,22 @@
 {% extends "panel/layout.html" %}
 {% import "components/ui.html" as ui %}
 {% import "panel/_f.html" as f %}
-{% block title %}Admin - Tular{% endblock %}
+{% block title %}{{ tr.t("admin.title") }} - Tular{% endblock %}
 {% block page %}
-<div class="page-head"><div><h1 class="page-title">Admin</h1><p class="page-sub">{{ total_text }}</p></div><a class="btn btn-secondary" href="/admin/leads.csv" download>Ekspor leads (CSV)</a></div>
+<div class="page-head"><div><h1 class="page-title">{{ tr.t("admin.title") }}</h1><p class="page-sub">{{ total_text }}</p></div><a class="btn btn-secondary" href="/admin/leads.csv" download>{{ tr.t("admin.export") }}</a></div>
 <div class="table-wrap"><table class="table">
-  <thead><tr><th>Akun</th><th>Paket</th><th class="num">Situs</th><th class="num">Order 30 hari</th><th>Consent</th><th>Daftar</th><th>Login terakhir</th></tr></thead>
+  <thead><tr><th>{{ tr.t("admin.col.account") }}</th><th>{{ tr.t("admin.col.plan") }}</th><th class="num">{{ tr.t("panel.nav.sites") }}</th><th class="num">{{ tr.t("admin.col.orders30") }}</th><th>{{ tr.t("admin.col.consent") }}</th><th>{{ tr.t("admin.col.signup") }}</th><th>{{ tr.t("admin.col.last_login") }}</th></tr></thead>
   <tbody>
   {% for a in rows %}
   <tr>
-    <td><span class="font-bold">{{ a.email }}</span><div class="text-xs text-slate-500">{{ a.name }}{% if a.wa != "" %} &middot; {{ a.wa }}{% endif %}{% if a.is_admin %} &middot; admin{% endif %}</div></td>
-    <td><form method="post" action="/admin/plan" class="flex items-center gap-2">{{ f::csrf(csrf.as_deref().unwrap_or("")) }}<input type="hidden" name="account" value="{{ a.id }}"><label class="sr-only" for="plan-{{ a.id }}">Paket {{ a.email }}</label><select class="input" id="plan-{{ a.id }}" name="plan">{% for o in plans %}<option value="{{ o.value }}"{% if o.value == a.plan %} selected{% endif %}>{{ o.label }}</option>{% endfor %}</select><button class="btn btn-secondary btn-sm" type="submit">Set</button></form></td>
+    <td><span class="font-bold">{{ a.email }}</span><div class="text-xs text-slate-500">{{ a.name }}{% if a.wa != "" %} &middot; {{ a.wa }}{% endif %}{% if a.is_admin %} &middot; {{ tr.t("admin.is_admin") }}{% endif %}</div></td>
+    <td><form method="post" action="/admin/plan" class="flex items-center gap-2">{{ f::csrf(csrf.as_deref().unwrap_or("")) }}<input type="hidden" name="account" value="{{ a.id }}"><label class="sr-only" for="plan-{{ a.id }}">{{ tr.tf1("admin.plan_for", "email", a.email) }}</label><select class="input" id="plan-{{ a.id }}" name="plan">{% for o in plans %}<option value="{{ o.value }}"{% if o.value == a.plan %} selected{% endif %}>{{ o.label }}</option>{% endfor %}</select><button class="btn btn-secondary btn-sm" type="submit">{{ tr.t("admin.set") }}</button></form></td>
     <td class="num">{{ a.sites }}</td><td class="num">{{ a.conversions }}</td>
-    <td>{% if a.consent %}{{ ui::badge("Ya", "green") }}{% else %}{{ ui::badge("Tidak", "slate") }}{% endif %}</td>
+    <td>{% if a.consent %}{{ ui::badge(tr.t("common.yes"), "green") }}{% else %}{{ ui::badge(tr.t("common.no"), "slate") }}{% endif %}</td>
     <td class="text-sm text-slate-600">{{ a.created }}</td><td class="text-sm text-slate-600">{{ a.last_login }}</td>
   </tr>
   {% endfor %}
   </tbody>
 </table></div>
-<div class="actions mt-4">{% if page > 1 %}<a class="btn btn-secondary btn-sm" href="/admin?page={{ page - 1 }}">Sebelumnya</a>{% endif %}{% if more %}<a class="btn btn-secondary btn-sm" href="/admin?page={{ page + 1 }}">Berikutnya</a>{% endif %}</div>
+<div class="actions mt-4">{% if page > 1 %}<a class="btn btn-secondary btn-sm" href="/admin?page={{ page - 1 }}">{{ tr.t("admin.prev") }}</a>{% endif %}{% if more %}<a class="btn btn-secondary btn-sm" href="/admin?page={{ page + 1 }}">{{ tr.t("admin.next") }}</a>{% endif %}</div>
 {% endblock %}

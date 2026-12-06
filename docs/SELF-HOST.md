@@ -4,51 +4,80 @@ Tular itu satu binary Rust dan satu file SQLite. Gak butuh Postgres, Redis, atau
 
 ## Syarat
 
-- Docker dan Docker Compose, atau toolchain Rust stable kalau mau build sendiri.
+- Docker (dan Docker Compose kalau mau pakai compose), atau toolchain Rust stable kalau mau build sendiri.
 - Satu proses server per file database. Jangan jalankan dua instance di satu file SQLite.
 - Domain dengan HTTPS di depan (Caddy atau Nginx) kalau dipakai publik.
 
-## Cara cepat: Docker Compose
+## Satu perintah (Docker)
+
+```bash
+docker run -d --name tular -p 8080:8080 -v tular-data:/data ghcr.io/brianarfi/tular:latest
+```
+
+Selesai. Gak perlu file konfigurasi dan gak perlu bikin kunci: di mode `selfhost`, kalau `TULAR_SECRET_KEY` kosong, server bikin kunci acak sendiri saat start pertama dan menyimpannya di `/data/secret.key` (izin 0600, satu folder dengan database). Start berikutnya kunci itu dipakai lagi. Log cuma menyebut lokasi file, gak pernah isinya.
+
+Image ini multi-arch (amd64 dan arm64), jadi jalan juga di Raspberry Pi 4/5 dan di host Apple Silicon. Docker memilih arsitektur yang pas otomatis.
+
+Login pertama: tanpa SMTP, link login dicetak di log. Buka `http://localhost:8080/login`, isi email lo, lalu:
+
+```bash
+docker logs tular
+```
+
+Cari baris email berisi link `/auth/verify?t=...` dan buka link itu. Cara lain, tanpa lewat form:
+
+```bash
+docker exec tular tular admin create-account --email lo@mail.com --name Lo --plan selfhost
+docker exec tular tular admin login-link --email lo@mail.com
+```
+
+Perintah `docker run` di atas membuka port 8080 ke semua interface. Buat akses publik, pakai compose di bawah (hanya loopback) dan taruh Caddy di depan.
+
+Cek: `curl http://localhost:8080/healthz` harus membalas `{"ok":true,...}`. Docker juga menjalankan `tular healthcheck` otomatis.
+
+## Docker Compose
 
 ```bash
 git clone https://github.com/BrianArfi/tular
 cd tular
-cp .env.example .env                         # file konfigurasi, diisi di langkah berikutnya
-docker compose run --rm tular gen-secret     # cetak kunci master baru (build image pertama makan beberapa menit)
-# buka file .env: tempel hasilnya ke TULAR_SECRET_KEY, lalu sesuaikan TULAR_BASE_URL
-docker compose up -d --build
+docker compose up -d
+docker logs tular
 ```
 
-Isi file `.env` dibaca `docker compose` lewat `env_file`. Semua variabel ada di `.env.example` lengkap dengan penjelasan. `TULAR_BIND` dan `TULAR_DATABASE` sudah diatur oleh image (`0.0.0.0:8080` dan `/data/tular.db`), jangan diubah di Docker.
-
-Port 8080 hanya dibuka ke `127.0.0.1`. Buat akses publik, taruh Caddy atau Nginx di depan (lihat bawah). Data (SQLite) ada di volume Docker `tular-data` yang di-mount ke `/data`. Image jalan sebagai user non-root (uid 65532) dan volume sudah punya pemilik yang benar, jadi gak perlu `chown`.
-
-Cek: `curl http://localhost:8080/healthz` harus membalas `{"ok":true,...}`. Docker juga menjalankan `tular healthcheck` otomatis.
-
-Buat akun pertama dan link login:
+`docker-compose.yml` memakai image `ghcr.io/brianarfi/tular:latest`, volume bernama `tular-data` di `/data`, dan port `127.0.0.1:8080:8080`. File env itu opsional: kalau ada, dibaca lewat `env_file`. Buat ngatur `TULAR_BASE_URL`, SMTP, dan lainnya, salin dulu contohnya:
 
 ```bash
-docker compose exec tular tular admin create-account --email lo@mail.com --name Lo --plan selfhost
-docker compose exec tular tular admin login-link --email lo@mail.com
+cp .env.example .env     # lalu edit; semua variabel dijelaskan di dalamnya
+docker compose up -d
 ```
+
+Mau build dari sumber alih-alih tarik image? Di `docker-compose.yml`, aktifkan baris `build: .` dan `image: tular:local` (hapus tanda komentarnya, dan matikan baris `image: ghcr.io/...`), lalu `docker compose up -d --build`.
+
+`TULAR_BIND` dan `TULAR_DATABASE` sudah diatur oleh image (`0.0.0.0:8080` dan `/data/tular.db`), jangan diubah di Docker. Image jalan sebagai user non-root (uid 65532) dan volume sudah punya pemilik yang benar, jadi gak perlu `chown`.
+
+### Kalau paket GHCR masih private
+
+Repo ini publik, jadi paket biasanya ikut publik lewat label `org.opencontainers.image.source`. Kalau `docker pull` minta login (`denied`), buka https://github.com/users/BrianArfi/packages/container/tular/settings, turun ke bagian "Danger Zone", pilih "Change visibility", lalu jadikan Public. Cukup sekali. Cara lain: `docker login ghcr.io` dengan token yang punya scope `read:packages`.
 
 ## Build dari sumber
 
 ```bash
 cargo build --release -p tular-server
-TULAR_SECRET_KEY="$(./target/release/tular gen-secret)" ./target/release/tular serve
+./target/release/tular serve
 ```
 
-Simpan `TULAR_SECRET_KEY` di tempat aman. **Kalau hilang, data terenkripsi (rekening affiliate, secret webhook) gak bisa dibuka lagi.**
+Di mode `selfhost` kunci dibuat otomatis di `secret.key` di folder database (default `./data/`). Mau kunci sendiri: `TULAR_SECRET_KEY="$(./target/release/tular gen-secret)" ./target/release/tular serve`.
+
+Simpan kuncinya di tempat aman. **Kalau hilang, data terenkripsi (rekening affiliate, secret webhook) gak bisa dibuka lagi.**
 
 ## Konfigurasi (environment)
 
 | Variabel | Default | Arti |
 |---|---|---|
-| `TULAR_BIND` | `127.0.0.1:8080` | alamat dengar |
+| `TULAR_BIND` | `127.0.0.1:8080` (Docker: `0.0.0.0:8080`) | alamat dengar |
 | `TULAR_BASE_URL` | `http://localhost:8080` | URL publik, dipakai di link dan email |
-| `TULAR_DATABASE` | `./data/tular.db` | lokasi file SQLite |
-| `TULAR_SECRET_KEY` | wajib | kunci master, base64 32 byte (`tular gen-secret`) |
+| `TULAR_DATABASE` | `./data/tular.db` (Docker: `/data/tular.db`) | lokasi file SQLite |
+| `TULAR_SECRET_KEY` | selfhost: dibuat otomatis di `secret.key` di folder database. hosted: wajib | kunci master, base64 32 byte (`tular gen-secret`) |
 | `TULAR_MODE` | `selfhost` | `selfhost` (tanpa batas) atau `hosted` (batas per paket) |
 | `TULAR_BRANDING` | `true` | tampilkan "Powered by Tular"; matikan dengan `false` |
 | `TULAR_SMTP_URL` | kosong | mis. `smtps://user:pass@host:465`; kosong = email hanya dicetak di log |
@@ -64,7 +93,7 @@ Simpan `TULAR_SECRET_KEY` di tempat aman. **Kalau hilang, data terenkripsi (reke
 | `TULAR_DEMO_PROMO` | kosong | ID promo (`prm_...`) buat penghitung slot di `/demo` |
 | `RUST_LOG` | `info` | level log |
 
-Tanpa `TULAR_SMTP_URL`, link login dan email muncul di log server. Cukup buat tes lokal. Buat produksi, isi SMTP.
+Tanpa `TULAR_SMTP_URL`, link login dan email muncul di log server (`docker logs tular`). Cukup buat login pertama dan tes lokal. Buat produksi, isi SMTP.
 
 Soal email: satu alamat maksimal 3 email login per 15 menit (sisanya tidak dikirim, tampilannya tetap "cek email"). Alamat dengan domain `.invalid`, `.test`, `.example`, `.localhost`, `example.com`, `example.org`, dan `example.net` gak pernah dikirimi email terima kasih atau pengingat.
 
@@ -74,11 +103,13 @@ Tanpa konfigurasi, `/demo` adalah halaman statis tempat pengunjung menempel publ
 
 1. Buat situs demo (nama `demo` jadi slug `demo`), tambah produk dengan SKU `kelas-ai` harga 499000 (opsional), aktifkan program referral, dan bikin satu promo "X orang pertama".
 2. Ambil public key situs itu (halaman Integrasi atau `tular admin create-key --kind pk --site demo`) dan ID promonya.
-3. Isi `TULAR_DEMO_SITE`, `TULAR_DEMO_PK`, `TULAR_DEMO_PROMO` di file `.env`, lalu `docker compose up -d`.
+3. Isi `TULAR_DEMO_SITE`, `TULAR_DEMO_PK`, `TULAR_DEMO_PROMO` di file env, lalu `docker compose up -d`.
 
 Sekarang `/demo` sudah terisi, dan form belinya memanggil `POST /demo/checkout`: server mencatat satu pembelian contoh (email `buyer-xxxx@demo.invalid`, gak ada email yang dikirim), memakai slot promo, lalu mengarahkan ke kartu ajak teman. Pembeli berikutnya yang datang lewat link ajak pembeli sebelumnya menghasilkan komisi lapis 1 buat si pengajak, jadi seluruh alurnya bisa dicoba tanpa setup tambahan.
 
-## Di belakang Caddy
+## Di belakang Caddy (HTTPS)
+
+Pakai compose di atas (port hanya di loopback). Contoh `Caddyfile`; sertifikat HTTPS diurus Caddy otomatis:
 
 ```
 tular.contoh.com {
@@ -86,19 +117,27 @@ tular.contoh.com {
 }
 ```
 
-Lalu set `TULAR_BASE_URL=https://tular.contoh.com` dan `TULAR_TRUST_PROXY=true`.
+Lalu set `TULAR_BASE_URL=https://tular.contoh.com` dan `TULAR_TRUST_PROXY=true` di file env, dan `docker compose up -d` lagi. Caddy meneruskan header `Host` apa adanya, dan itu yang dibutuhkan MCP.
 
 ## Backup
 
 ```bash
-tular backup --out /backup/tular-$(date +%F).db
+docker exec tular tular backup --out /data/backup.db
+docker cp tular:/data/backup.db ./tular-$(date +%F).db
+docker cp tular:/data/secret.key ./tular-secret.key
 ```
 
-Perintah ini memakai `VACUUM INTO`, aman dijalankan saat server hidup. Backup juga `TULAR_SECRET_KEY`-nya.
+`backup` memakai `VACUUM INTO`, aman dijalankan saat server hidup, dan menolak menimpa file yang sudah ada (pakai nama baru tiap kali, mis. `/data/backup-2026-12-07.db`). Simpan juga `secret.key` (atau `TULAR_SECRET_KEY` kalau lo set lewat env): tanpa kunci itu data terenkripsi gak bisa dibuka.
 
 ## Update
 
-Tarik versi baru, build ulang atau `docker compose pull && docker compose up -d`. Migrasi database jalan otomatis saat `serve` mulai.
+```bash
+docker pull ghcr.io/brianarfi/tular:latest
+docker rm -f tular
+docker run -d --name tular -p 8080:8080 -v tular-data:/data ghcr.io/brianarfi/tular:latest
+```
+
+Dengan compose: `docker compose pull && docker compose up -d`. Data ada di volume, jadi aman. Migrasi database jalan otomatis saat `serve` mulai. Bikin backup dulu sebelum update besar. Image juga punya tag `sha-<commit>` dan tag versi (mis. `1.2.3`) buat rilis, kalau lo mau mengunci versi.
 
 ## Lisensi
 

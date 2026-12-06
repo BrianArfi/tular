@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thank you! (Tular demo shop)</title>
+<link rel="stylesheet" href="/demo/demo.css">
+<script src="/demo/demo.js" defer></script>
+</head>
+<body data-demo-key="%%DEMO_KEY%%" data-demo-checkout="%%DEMO_CHECKOUT%%">
+<div class="wrap" data-page="thanks" data-token="%%SHARE_TOKEN%%" data-portal="%%PORTAL_PATH%%">
+  <header class="top"><span class="logo">Sample Shop</span><span class="demo-tag">Tular demo, not a real shop</span></header>
+
+  <section class="card">
+    <span class="ok-badge">Payment successful (simulation)</span>
+    <h1>Thanks for buying AI Class for Beginners</h1>
+    <p class="lead">Share it with your friends. They get a discount, and you earn commission every time someone buys through your link.</p>
+    <div id="share" %%SHARE_ATTR%% data-token="%%SHARE_TOKEN%%"></div>
+    <div id="no-token" hidden>
+      <p class="note">The share card needs the <code>share_token</code> from the <code>POST /v1/conversions</code> response. Paste it here to try it:</p>
+      <label for="token">Share token</label>
+      <input class="in" id="token" autocomplete="off" placeholder="token from the /v1/conversions response">
+      <button class="btn sec" id="load-token" type="button">Show the card</button>
+    </div>
+    <p id="portal-box" hidden><a class="btn" id="portal-link" href="/en/demo">Open your affiliate portal</a></p>
+    <p class="note">The demo shop runs in Indonesian, so the message on the card and the portal are in Indonesian. A site set to English gets both in English.</p>
+    <a class="btn sec" href="/en/demo">Back to the product page</a>
+  </section>
+
+  <footer>Tular widget demo, MIT. <a href="/en">Tular</a> &middot; <a href="/demo" hreflang="id" lang="id">Bahasa Indonesia</a></footer>
+</div>
+</body>
+</html>

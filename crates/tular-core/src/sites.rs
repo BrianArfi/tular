@@ -1,5 +1,5 @@
 use crate::{
-    Account, Config, Db, Site, SiteCtx,
+    Account, Config, Db, Locale, Secrets, Site, SiteCtx,
     error::{Error, Result, invalid},
     ids::new_id,
     limits::{self, LimitKind},
@@ -16,6 +16,8 @@ pub struct NewSite {
     pub slug: Option<String>,
     pub currency: Option<String>,
     pub timezone: Option<String>,
+    /// Defaults to the account language.
+    pub locale: Option<Locale>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema, JsonSchema)]
@@ -25,6 +27,7 @@ pub struct SitePatch {
     pub allowed_origins: Option<Vec<String>>,
     pub branding: Option<bool>,
     pub timezone: Option<String>,
+    pub locale: Option<Locale>,
 }
 
 const MAX_SLUG: usize = 32;
@@ -160,8 +163,8 @@ pub async fn create(db: &Db, cfg: &Config, account: &Account, input: NewSite) ->
         }
     };
     let site = sqlx::query_as::<_, Site>(
-        "INSERT INTO sites (id, account_id, slug, name, url, currency, currency_exponent, timezone, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
+        "INSERT INTO sites (id, account_id, slug, name, url, currency, currency_exponent, timezone, created_at, locale)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
     )
     .bind(new_id("site"))
     .bind(&account.id)
@@ -172,6 +175,7 @@ pub async fn create(db: &Db, cfg: &Config, account: &Account, input: NewSite) ->
     .bind(exponent_for(&currency))
     .bind(&tz)
     .bind(time::now())
+    .bind(input.locale.unwrap_or(account.locale))
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -255,7 +259,8 @@ pub async fn update(db: &Db, cfg: &Config, ctx: &SiteCtx, patch: SitePatch) -> R
            url = COALESCE(?, url),
            timezone = COALESCE(?, timezone),
            allowed_origins = COALESCE(?, allowed_origins),
-           branding = COALESCE(?, branding)
+           branding = COALESCE(?, branding),
+           locale = COALESCE(?, locale)
          WHERE id = ? AND account_id = ? RETURNING *",
     )
     .bind(name)
@@ -263,6 +268,97 @@ pub async fn update(db: &Db, cfg: &Config, ctx: &SiteCtx, patch: SitePatch) -> R
     .bind(tz)
     .bind(origins)
     .bind(patch.branding)
+    .bind(patch.locale)
+    .bind(&ctx.site.id)
+    .bind(&ctx.account.id)
+    .fetch_one(&db.write)
+    .await?)
+}
+
+/// Masked stand-in for the SMTP password when a stored URL is shown again.
+pub const SMTP_MASK: &str = "********";
+
+/// What the settings page may show about a site's own SMTP: never the password.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SmtpView {
+    /// `smtps://user:********@host:465`
+    pub masked_url: String,
+    pub from: Option<String>,
+}
+
+fn mask_url(u: &url::Url) -> String {
+    let mut m = u.clone();
+    if m.password().is_some() {
+        let _ = m.set_password(Some(SMTP_MASK));
+    }
+    m.to_string()
+}
+
+/// The decrypted own-SMTP URL of the site (worker and test-mail use only).
+pub fn smtp_url(secrets: &Secrets, site: &Site) -> Result<Option<String>> {
+    match site.smtp_url_enc.as_deref() {
+        Some(enc) if !enc.is_empty() => Ok(Some(secrets.decrypt(enc)?)),
+        _ => Ok(None),
+    }
+}
+
+/// Masked view of the stored SMTP settings, or `None` when the site uses Tular's mail server.
+pub fn smtp_view(secrets: &Secrets, site: &Site) -> Option<SmtpView> {
+    let raw = smtp_url(secrets, site).ok().flatten()?;
+    let u = url::Url::parse(&raw).ok()?;
+    Some(SmtpView {
+        masked_url: mask_url(&u),
+        from: site.mail_from.clone(),
+    })
+}
+
+/// Store the site's own SMTP. `url` is `smtp(s)://user:pass@host:port`. If `url` carries the
+/// mask password ([`SMTP_MASK`], as shown by [`smtp_view`]) the stored password is kept.
+/// Hosted mode rejects hosts that are not public addresses.
+pub async fn set_smtp(
+    db: &Db,
+    cfg: &Config,
+    secrets: &Secrets,
+    ctx: &SiteCtx,
+    url: &str,
+    from: Option<&str>,
+) -> Result<Site> {
+    let mut parsed = crate::mail::parse_smtp_url(url)?;
+    if parsed.password() == Some(SMTP_MASK) {
+        let old = smtp_url(secrets, &ctx.site)?
+            .and_then(|s| url::Url::parse(&s).ok())
+            .ok_or_else(|| {
+                invalid(
+                    "smtp_url",
+                    "invalid_smtp_url",
+                    "type the SMTP password, there is no stored one",
+                )
+            })?;
+        let _ = parsed.set_password(old.password());
+    }
+    // An explicit From is stored as typed; an implicit one (the SMTP user) is validated but not stored.
+    let from = from.map(str::trim).filter(|s| !s.is_empty());
+    crate::mail::resolve_from(&parsed, from)?;
+    let host = parsed.host_str().unwrap_or_default().to_string();
+    let port = parsed.port().unwrap_or(0);
+    crate::netguard::check_host(cfg, &host, port).await?;
+    let enc = secrets.encrypt(parsed.as_str());
+    Ok(sqlx::query_as::<_, Site>(
+        "UPDATE sites SET smtp_url_enc = ?, mail_from = ? WHERE id = ? AND account_id = ? RETURNING *",
+    )
+    .bind(enc)
+    .bind(from)
+    .bind(&ctx.site.id)
+    .bind(&ctx.account.id)
+    .fetch_one(&db.write)
+    .await?)
+}
+
+/// Back to Tular's mail server.
+pub async fn clear_smtp(db: &Db, ctx: &SiteCtx) -> Result<Site> {
+    Ok(sqlx::query_as::<_, Site>(
+        "UPDATE sites SET smtp_url_enc = NULL, mail_from = NULL WHERE id = ? AND account_id = ? RETURNING *",
+    )
     .bind(&ctx.site.id)
     .bind(&ctx.account.id)
     .fetch_one(&db.write)

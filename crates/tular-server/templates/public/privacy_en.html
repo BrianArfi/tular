@@ -1,0 +1,73 @@
+{% extends "public/doc_layout.html" %}
+{% block title %}Privacy - Tular{% endblock %}
+{% block ogtitle %}Privacy - Tular{% endblock %}
+{% block description %}What data Tular collects, what it is used for, and your rights over it.{% endblock %}
+{% block doc %}
+<article class="prose-t">
+<h1>Privacy policy</h1>
+<p>Last updated: 6 December 2026.</p>
+<p>This page explains what data Tular collects, what for, and what rights you have. We try to write it plainly, without confusing legal language.</p>
+
+<h2>1. Two kinds of data</h2>
+<p>There are two groups of data, and they are treated differently.</p>
+<ul>
+<li><strong>Your account data</strong>: you as the site owner who uses Tular.</li>
+<li><strong>Buyer and affiliate data</strong> from your site. This is other people's data that you put into Tular.</li>
+</ul>
+
+<h2>2. Account data (you as a user)</h2>
+<p>We collect your name, email address, WhatsApp number, the data of the sites you register (name, address, settings), and usage data (number of promos, conversions, emails sent, last login).</p>
+<p>We use it to:</p>
+<ul>
+<li>run the service, including login by email link and counting plan limits;</li>
+<li>give support, for example answering questions or helping when something breaks;</li>
+<li>send product and marketing messages, <strong>only if you ticked the consent box</strong> during onboarding. If you did not, we only send the emails the service needs to work (login links, important notices).</li>
+</ul>
+
+<h2>3. Buyer and affiliate data (we act as processor)</h2>
+<p>When your site sends an order or an affiliate signs up, Tular stores their name, email, phone number and transaction history. For this data, <strong>you are the data controller and Tular is the processor</strong>: we process it on your behalf and on your instructions.</p>
+<ul>
+<li>We <strong>do not use buyer data to sell our own products</strong> without that buyer's own permission.</li>
+<li>We may use <strong>aggregate statistics</strong> that identify no one, for example the total number of conversions across the service.</li>
+<li>You are responsible for having a lawful basis to put buyer data into Tular, including telling them. We suggest you mention Tular in your own site's privacy policy.</li>
+<li>Deletion requests from buyers can be handled by you through the panel or the API (buyer data is anonymized).</li>
+</ul>
+
+<h2>4. Data we handle with extra care</h2>
+<ul>
+<li><strong>Affiliate payout details</strong> (bank or e-wallet, number, account holder) are encrypted in the database and shown only to the owner of the related site when paying out.</li>
+<li>Visitor <strong>IP addresses</strong> are not stored raw. We only keep a daily hash, used to count unique clicks and prevent double clicks.</li>
+<li>API keys and login tokens are stored as hashes, not as plain text.</li>
+<li>The Tular widget stores the referral code in the browser's local storage and one first-party cookie (<code>tular_ref</code>) for the attribution window set by the site owner.</li>
+</ul>
+
+<h2>5. Legal basis</h2>
+<p>We process personal data in line with Indonesian Law No. 27 of 2022 on Personal Data Protection (UU PDP). The bases are: performing the service agreement with you, legitimate interests in security and abuse prevention, legal obligations, and your consent for marketing messages.</p>
+
+<h2>6. Your rights</h2>
+<p>You have the right to:</p>
+<ul>
+<li><strong>access</strong> the data we hold about you;</li>
+<li><strong>export</strong> your account data as JSON (the button is on the account page);</li>
+<li><strong>delete</strong> your account and all data in it (the button is on the account page, with a confirmation);</li>
+<li><strong>withdraw</strong> marketing consent at any time, without giving a reason, by contacting us or changing it in settings.</li>
+</ul>
+<p>If you are a buyer or affiliate on someone else's site, contact that site's owner first. If you cannot find a way forward, contact us below and we will help pass it on.</p>
+
+<h2>7. Storage, location and security</h2>
+<ul>
+<li>The hosted service runs on servers located in Indonesia.</li>
+<li>We keep data while the account is active. After an account is deleted, its data is removed from the main database. Backups rotate regularly and are cleared within a reasonable time.</li>
+<li>Connections use HTTPS. Access to the servers is restricted, and each site owner can only see their own site's data.</li>
+<li>No system is 100% safe. If a data breach affects you, we will tell you as the UU PDP requires.</li>
+</ul>
+
+<h2>8. Self-hosting</h2>
+<p>If you run Tular on your own server, the data lives on your server and we have no access to it. This policy only covers the hosted service at <code>tular.brianarfi.com</code>.</p>
+
+<h2>9. Changes and contact</h2>
+<p>If this policy changes, we update the date above, and for important changes we tell you by email.</p>
+<p>Questions, data requests or withdrawing consent: {% if contact != "" %}<strong>{{ contact }}</strong>{% else %}contact the owner of this instance at the address shown on its site{% endif %}.</p>
+<p>This is a translation of the <a href="/privacy">Indonesian version</a>. If the two differ, the Indonesian version applies.</p>
+</article>
+{% endblock %}

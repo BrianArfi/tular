@@ -62,10 +62,17 @@ pub async fn claim_due(db: &Db, now: i64, limit: i64) -> Result<Vec<Job>> {
 }
 
 pub async fn complete(db: &Db, id: i64) -> Result<()> {
+    complete_via(db, id, false).await
+}
+
+/// Like [`complete`]; `own_smtp` marks an email sent through the site's own SMTP, which the
+/// monthly quota and the daily cap do not count.
+pub async fn complete_via(db: &Db, id: i64, own_smtp: bool) -> Result<()> {
     sqlx::query(
-        "UPDATE jobs SET status = 'done', locked_until = NULL, finished_at = ? WHERE id = ?",
+        "UPDATE jobs SET status = 'done', locked_until = NULL, finished_at = ?, via_own_smtp = ? WHERE id = ?",
     )
     .bind(time::now())
+    .bind(own_smtp)
     .bind(id)
     .execute(&db.write)
     .await?;

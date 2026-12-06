@@ -19,31 +19,33 @@ pub struct Limits {
     pub remove_branding: bool,
 }
 
+/// Limits per plan (Brian, 6 Dec 2026). Emails count only mail sent through Tular's own mail
+/// server; a site with its own SMTP is unlimited and not counted (see `jobs::complete_via`).
 pub fn for_plan(plan: Plan) -> Limits {
     match plan {
         Plan::Free => Limits {
             sites: Some(1),
             active_promos: Some(5),
             conversions_per_month: Some(200),
-            emails_per_month: Some(300),
+            emails_per_month: Some(100),
             bulk_codes: false,
             csv_export: false,
             remove_branding: false,
         },
         Plan::Pro => Limits {
-            sites: Some(5),
+            sites: Some(3),
             active_promos: None,
-            conversions_per_month: Some(5000),
-            emails_per_month: Some(5000),
+            conversions_per_month: Some(2000),
+            emails_per_month: Some(1000),
             bulk_codes: true,
             csv_export: true,
             remove_branding: true,
         },
         Plan::Business => Limits {
-            sites: None,
+            sites: Some(10),
             active_promos: None,
-            conversions_per_month: Some(50_000),
-            emails_per_month: Some(30_000),
+            conversions_per_month: Some(20_000),
+            emails_per_month: Some(5000),
             bulk_codes: true,
             csv_export: true,
             remove_branding: true,
@@ -148,7 +150,7 @@ pub async fn usage(db: &Db, account: &Account) -> Result<Usage> {
     .await?;
     let emails_this_month: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM jobs j JOIN sites s ON s.id = j.site_id
-         WHERE s.account_id = ? AND j.kind = 'send_email' AND j.status = 'done' AND j.finished_at >= ?",
+         WHERE s.account_id = ? AND j.kind = 'send_email' AND j.status = 'done' AND j.via_own_smtp = 0 AND j.finished_at >= ?",
     )
     .bind(&account.id)
     .bind(month)

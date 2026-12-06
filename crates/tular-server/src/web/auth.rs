@@ -13,9 +13,11 @@ use axum::{
     routing::{get, post},
 };
 use serde::Deserialize;
-use tular_core::{Account, Error, auth, crypto::constant_time_eq, mail::Email};
+use tular_core::{Account, Error, Locale, Tr, auth, crypto::constant_time_eq, mail::Email};
 
 pub const COOKIE: &str = "tular_s";
+/// Remembers the language picked on the login page or the panel switch (`id` or `en`).
+pub const LANG_COOKIE: &str = "tular_lang";
 const SESSION_MAX_AGE: u64 = 30 * 86_400;
 
 pub fn routes() -> Router<AppState> {
@@ -44,6 +46,29 @@ fn session_cookie(raw: &str, secure: bool) -> String {
         "{COOKIE}={raw}; Path=/; Max-Age={SESSION_MAX_AGE}; HttpOnly; SameSite=Lax{}",
         if secure { "; Secure" } else { "" }
     )
+}
+
+/// `Set-Cookie` value for the language cookie (one year, not HttpOnly-sensitive: it holds no secret).
+pub fn lang_cookie(locale: Locale, secure: bool) -> String {
+    format!(
+        "{LANG_COOKIE}={}; Path=/; Max-Age=31536000; SameSite=Lax{}",
+        locale.as_str(),
+        if secure { "; Secure" } else { "" }
+    )
+}
+
+/// Language for a page shown without a session: the cookie if set, else `Accept-Language`
+/// (English unless Indonesian or Malay ranks first).
+pub fn request_locale(headers: &HeaderMap) -> Locale {
+    cookie_value(headers, LANG_COOKIE)
+        .and_then(Locale::parse)
+        .unwrap_or_else(|| {
+            Locale::negotiate(
+                headers
+                    .get(header::ACCEPT_LANGUAGE)
+                    .and_then(|v| v.to_str().ok()),
+            )
+        })
 }
 
 fn clear_cookie(secure: bool) -> String {
@@ -150,21 +175,46 @@ impl FromRequestParts<AppState> for MaybeSession {
 #[template(path = "auth/login.html")]
 struct LoginPage {
     csrf: Option<String>,
+    tr: Tr,
 }
 
 #[derive(Template)]
 #[template(path = "auth/check_email.html")]
 struct CheckEmailPage {
     csrf: Option<String>,
+    tr: Tr,
 }
 
 // ---------- handlers ----------
 
-async fn login_page(MaybeSession(user): MaybeSession) -> AppResult<Response> {
+#[derive(Deserialize, Default)]
+struct LangQuery {
+    lang: Option<String>,
+}
+
+async fn login_page(
+    State(state): State<AppState>,
+    MaybeSession(user): MaybeSession,
+    headers: HeaderMap,
+    Query(q): Query<LangQuery>,
+) -> AppResult<Response> {
     if user.is_some() {
         return Ok(Redirect::to("/panel").into_response());
     }
-    Ok(render(LoginPage { csrf: None })?.into_response())
+    // `?lang=id|en` is the switch on this page: it also sticks in a cookie.
+    let picked = q.lang.as_deref().and_then(Locale::parse);
+    let locale = picked.unwrap_or_else(|| request_locale(&headers));
+    let mut res = render(LoginPage {
+        csrf: None,
+        tr: Tr::new(locale),
+    })?
+    .into_response();
+    if let Some(l) = picked
+        && let Ok(v) = HeaderValue::from_str(&lang_cookie(l, state.cfg.is_https()))
+    {
+        res.headers_mut().append(header::SET_COOKIE, v);
+    }
+    with_no_store(res)
 }
 
 #[derive(Deserialize)]
@@ -174,24 +224,28 @@ struct LoginForm {
 
 /// Mail a magic link, unless the address already got [`auth::LOGIN_THROTTLE_MAX`] links in the
 /// last 15 minutes (then nothing is sent). Callers show the same answer either way.
+/// The mail is in the language of the existing account with that address, else Indonesian.
 pub async fn send_login_mail(state: &AppState, email: &str) {
+    send_login_mail_in(state, email, Locale::Id).await;
+}
+
+/// Like [`send_login_mail`]; `fallback` is used when no account has this address yet.
+pub async fn send_login_mail_in(state: &AppState, email: &str, fallback: Locale) {
+    let locale = sqlx::query_scalar::<_, Locale>("SELECT locale FROM accounts WHERE email = ?")
+        .bind(email.trim().to_ascii_lowercase())
+        .fetch_optional(&state.db.read)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(fallback);
+    let tr = Tr::new(locale);
     match auth::create_login_token_throttled(&state.db, email).await {
         Ok(Some(raw)) => {
             let link = format!("{}/auth/verify?t={raw}", state.cfg.base_url);
             let mail = Email {
                 to: email.trim().to_string(),
-                subject: "Link masuk Tular kamu".to_string(),
-                text: format!(
-                    "Halo,
-
-Klik link ini buat masuk ke Tular:
-{link}
-
-Link berlaku 15 menit dan cuma bisa dipakai sekali. Kalau bukan kamu yang minta, abaikan saja email ini.
-
-Tim Tular
-"
-                ),
+                subject: tr.t("auth.mail.subject"),
+                text: tr.tf1("auth.mail.body", "link", &link),
             };
             if let Err(e) = state.mailer.send(mail).await {
                 tracing::error!("login mail failed: {e}");
@@ -204,13 +258,19 @@ Tim Tular
     }
 }
 
-/// Always answers "cek email" so the form cannot be used to probe which emails exist.
+/// Always answers "check your email" so the form cannot be used to probe which emails exist.
 async fn login_submit(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Form(form): Form<LoginForm>,
 ) -> AppResult<Response> {
-    send_login_mail(&state, &form.email).await;
-    let res = render(CheckEmailPage { csrf: None })?.into_response();
+    let locale = request_locale(&headers);
+    send_login_mail_in(&state, &form.email, locale).await;
+    let res = render(CheckEmailPage {
+        csrf: None,
+        tr: Tr::new(locale),
+    })?
+    .into_response();
     with_no_store(res)
 }
 
@@ -234,6 +294,7 @@ struct VerifyForm {
 #[template(path = "auth/verify.html")]
 struct VerifyPage {
     csrf: Option<String>,
+    tr: Tr,
     token: String,
 }
 
@@ -241,10 +302,15 @@ struct VerifyPage {
 #[template(path = "auth/verify_expired.html")]
 struct VerifyExpiredPage {
     csrf: Option<String>,
+    tr: Tr,
 }
 
-fn expired_page() -> AppResult<Response> {
-    let mut res = render(VerifyExpiredPage { csrf: None })?.into_response();
+fn expired_page(locale: Locale) -> AppResult<Response> {
+    let mut res = render(VerifyExpiredPage {
+        csrf: None,
+        tr: Tr::new(locale),
+    })?
+    .into_response();
     *res.status_mut() = StatusCode::BAD_REQUEST;
     with_no_store(res)
 }
@@ -253,15 +319,18 @@ fn expired_page() -> AppResult<Response> {
 /// prefetch links cannot burn it. The button POSTs the token to the same path.
 async fn verify_page(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(q): Query<VerifyQuery>,
 ) -> AppResult<Response> {
+    let locale = request_locale(&headers);
     let token = q.t.unwrap_or_default();
     let token = token.trim();
     if token.is_empty() || !auth::peek_login_token(&state.db, token).await? {
-        return expired_page();
+        return expired_page(locale);
     }
     let res = render(VerifyPage {
         csrf: None,
+        tr: Tr::new(locale),
         token: token.to_string(),
     })?
     .into_response();
@@ -270,16 +339,26 @@ async fn verify_page(
 
 async fn verify_submit(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Form(form): Form<VerifyForm>,
 ) -> AppResult<Response> {
+    // A first login creates the account in the language picked on the login page, else the
+    // one the browser asks for.
+    let locale = request_locale(&headers);
     let token = form.t.unwrap_or_default();
     if token.trim().is_empty() {
-        return expired_page();
+        return expired_page(locale);
     }
-    let account = match auth::consume_login_token(&state.db, &token, &state.cfg.admin_emails).await
+    let account = match auth::consume_login_token_with_locale(
+        &state.db,
+        &token,
+        &state.cfg.admin_emails,
+        locale,
+    )
+    .await
     {
         Ok(a) => a,
-        Err(Error::Unauthorized) => return expired_page(),
+        Err(Error::Unauthorized) => return expired_page(locale),
         Err(e) => return Err(e.into()),
     };
     let (raw, _csrf) = auth::create_session(&state.db, &account.id).await?;

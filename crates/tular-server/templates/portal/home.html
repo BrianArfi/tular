@@ -1,79 +1,80 @@
 {% extends "base.html" %}
 {% import "components/ui.html" as ui %}
 {% import "panel/_f.html" as f %}
-{% block title %}Portal affiliate {{ site_name }}{% endblock %}
+{% block lang %}{{ tr.lang() }}{% endblock %}
+{% block title %}{{ tr.tf1("portal.home.title", "site", site_name) }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
 <main class="portal-wrap">
   <header class="mb-5">
-    <p class="eyebrow">Portal affiliate</p>
-    <h1 class="mt-3 text-3xl">Halo, {{ name }}</h1>
+    <p class="eyebrow">{{ tr.t("portal.home.eyebrow") }}</p>
+    <h1 class="mt-3 text-3xl">{{ tr.tf1("portal.home.hello", "name", name) }}</h1>
     <p class="page-sub mt-1">{{ site_name }} &middot; {{ ui::badge(status_label, status_tone) }}</p>
   </header>
   {% if let Some(m) = flash %}<div class="flash flash-{{ m.kind }} mb-4" role="status">{{ m.text }}</div>{% endif %}
   {% if !active %}<div class="flash flash-info mb-4" role="status">{{ inactive_note }}</div>{% endif %}
 
-  <section aria-label="Angka lo"><div class="stat-grid">{% for t in tiles %}{{ ui::stat(t.label, t.value, t.hint) }}{% endfor %}</div></section>
+  <section aria-label="{{ tr.t("portal.home.aria_stats") }}"><div class="stat-grid">{% for t in tiles %}{{ ui::stat(t.label, t.value, t.hint) }}{% endfor %}</div></section>
 
   <section class="card mt-5" aria-labelledby="share-h">
-    <h2 id="share-h" class="card-title">Bagikan link lo</h2>
+    <h2 id="share-h" class="card-title">{{ tr.t("portal.share.title") }}</h2>
     <p class="page-sub">{{ kit.friend_line }}</p>
     <div class="mt-3">{{ ui::code("share-link", kit.link) }}</div>
-    <p class="field-label mt-4">Pesan siap kirim</p>
+    <p class="field-label mt-4">{{ tr.t("portal.share.message_label") }}</p>
     <div class="preview-box mt-1" id="share-msg">{{ kit.message }}</div>
     <div class="actions mt-3">
       <a class="btn btn-primary btn-sm" href="{{ kit.wa_url }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       <a class="btn btn-secondary btn-sm" href="{{ kit.telegram_url }}" target="_blank" rel="noopener noreferrer">Telegram</a>
       <a class="btn btn-secondary btn-sm" href="{{ kit.x_url }}" target="_blank" rel="noopener noreferrer">X</a>
-      <button type="button" class="btn btn-secondary btn-sm" data-copy="{{ kit.link }}">Salin link</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-copy-target="share-msg">Salin pesan</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-copy="{{ kit.link }}">{{ tr.t("portal.share.copy_link") }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-copy-target="share-msg">{{ tr.t("portal.share.copy_message") }}</button>
     </div>
-    <p class="field-hint mt-3">Kode lo: <code>{{ kit.code }}</code>. Pembeli bisa juga ngetik kode ini di checkout.</p>
+    <p class="field-hint mt-3">{{ tr.t("portal.share.code_label") }} <code>{{ kit.code }}</code>. {{ tr.t("portal.share.code_hint") }}</p>
   </section>
 
   <section class="card mt-5" aria-labelledby="ref-h">
-    <h2 id="ref-h" class="card-title">Orang yang lo ajak</h2>
-    {% if referrals.is_empty() %}<p class="mt-2 text-slate-600">Belum ada. Bagikan link lo, begitu ada yang beli, muncul di sini.</p>{% else %}
-    <div class="table-wrap mt-3"><table class="table table-stack"><thead><tr><th>Pembeli</th><th>Lapis</th><th class="num">Komisi</th><th>Status</th><th>Tanggal</th></tr></thead>
-    <tbody>{% for r in referrals %}<tr><td data-label="Pembeli">{{ r.name }}</td><td data-label="Lapis">{{ r.level }}</td><td class="num" data-label="Komisi">{{ r.commission }}</td><td data-label="Status">{{ ui::badge(r.status_label, r.status_tone) }}</td><td class="text-sm text-slate-600" data-label="Tanggal">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
+    <h2 id="ref-h" class="card-title">{{ tr.t("portal.refs.title") }}</h2>
+    {% if referrals.is_empty() %}<p class="mt-2 text-slate-600">{{ tr.t("portal.refs.empty") }}</p>{% else %}
+    <div class="table-wrap mt-3"><table class="table table-stack"><thead><tr><th>{{ tr.t("portal.refs.buyer") }}</th><th>{{ tr.t("portal.refs.level") }}</th><th class="num">{{ tr.t("portal.refs.commission") }}</th><th>{{ tr.t("portal.refs.status") }}</th><th>{{ tr.t("portal.refs.date") }}</th></tr></thead>
+    <tbody>{% for r in referrals %}<tr><td data-label="{{ tr.t("portal.refs.buyer") }}">{{ r.name }}</td><td data-label="{{ tr.t("portal.refs.level") }}">{{ r.level }}</td><td class="num" data-label="{{ tr.t("portal.refs.commission") }}">{{ r.commission }}</td><td data-label="{{ tr.t("portal.refs.status") }}">{{ ui::badge(r.status_label, r.status_tone) }}</td><td class="text-sm text-slate-600" data-label="{{ tr.t("portal.refs.date") }}">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
     {% endif %}
   </section>
 
   <section class="card mt-5" aria-labelledby="com-h">
-    <h2 id="com-h" class="card-title">Komisi</h2>
-    {% if commissions.is_empty() %}<p class="mt-2 text-slate-600">Belum ada komisi.</p>{% else %}
-    <div class="table-wrap mt-3"><table class="table table-stack"><thead><tr><th>Jenis</th><th class="num">Jumlah</th><th>Status</th><th>Siap cair</th></tr></thead>
-    <tbody>{% for c in commissions %}<tr><td data-label="Jenis">{{ c.kind }}</td><td class="num" data-label="Jumlah">{{ c.amount }}</td><td data-label="Status">{{ ui::badge(c.status_label, c.status_tone) }}</td><td class="text-sm text-slate-600" data-label="Siap cair">{{ c.approve }}</td></tr>{% endfor %}</tbody></table></div>
-    <p class="field-hint mt-2">Komisi baru bisa dicairkan setelah masa tunggu selesai.</p>
+    <h2 id="com-h" class="card-title">{{ tr.t("portal.com.title") }}</h2>
+    {% if commissions.is_empty() %}<p class="mt-2 text-slate-600">{{ tr.t("portal.com.empty") }}</p>{% else %}
+    <div class="table-wrap mt-3"><table class="table table-stack"><thead><tr><th>{{ tr.t("portal.com.kind") }}</th><th class="num">{{ tr.t("portal.com.amount") }}</th><th>{{ tr.t("portal.com.status") }}</th><th>{{ tr.t("portal.com.ready") }}</th></tr></thead>
+    <tbody>{% for c in commissions %}<tr><td data-label="{{ tr.t("portal.com.kind") }}">{{ c.kind }}</td><td class="num" data-label="{{ tr.t("portal.com.amount") }}">{{ c.amount }}</td><td data-label="{{ tr.t("portal.com.status") }}">{{ ui::badge(c.status_label, c.status_tone) }}</td><td class="text-sm text-slate-600" data-label="{{ tr.t("portal.com.ready") }}">{{ c.approve }}</td></tr>{% endfor %}</tbody></table></div>
+    <p class="field-hint mt-2">{{ tr.t("portal.com.hint") }}</p>
     {% endif %}
   </section>
 
   <section class="card mt-5" aria-labelledby="pay-h">
-    <h2 id="pay-h" class="card-title">Pencairan</h2>
-    <p class="page-sub">Saldo yang bisa diminta: <b class="text-slate-900">{{ available }}</b>. {{ min_text }}</p>
+    <h2 id="pay-h" class="card-title">{{ tr.t("portal.pay.title") }}</h2>
+    <p class="page-sub">{{ tr.t("portal.pay.balance") }}: <b class="text-slate-900">{{ available }}</b>. {{ min_text }}</p>
     <form class="mt-3" method="post" action="/a/{{ token }}">
       {{ f::csrf(csrf_token) }}<input type="hidden" name="do" value="payout">
-      <button class="btn btn-primary" type="submit"{% if !can_request %} disabled aria-disabled="true" aria-describedby="why-no"{% endif %}>Minta cairkan {{ available }}</button>
+      <button class="btn btn-primary" type="submit"{% if !can_request %} disabled aria-disabled="true" aria-describedby="why-no"{% endif %}>{{ tr.tf1("portal.pay.request", "amount", available) }}</button>
       {% if !can_request %}<p id="why-no" class="field-hint mt-2">{{ why_no }}</p>{% endif %}
     </form>
     {% if !payouts.is_empty() %}
-    <div class="table-wrap mt-4"><table class="table table-stack"><thead><tr><th>Diajukan</th><th class="num">Jumlah</th><th>Status</th><th>Catatan</th></tr></thead>
-    <tbody>{% for p in payouts %}<tr><td class="text-sm text-slate-600" data-label="Diajukan">{{ p.when }}</td><td class="num" data-label="Jumlah">{{ p.amount }}</td><td data-label="Status">{{ ui::badge(p.status_label, p.status_tone) }}</td><td class="text-sm" data-label="Catatan">{{ p.note }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="table-wrap mt-4"><table class="table table-stack"><thead><tr><th>{{ tr.t("portal.pay.requested") }}</th><th class="num">{{ tr.t("portal.pay.amount") }}</th><th>{{ tr.t("portal.pay.status") }}</th><th>{{ tr.t("portal.pay.note") }}</th></tr></thead>
+    <tbody>{% for p in payouts %}<tr><td class="text-sm text-slate-600" data-label="{{ tr.t("portal.pay.requested") }}">{{ p.when }}</td><td class="num" data-label="{{ tr.t("portal.pay.amount") }}">{{ p.amount }}</td><td data-label="{{ tr.t("portal.pay.status") }}">{{ ui::badge(p.status_label, p.status_tone) }}</td><td class="text-sm" data-label="{{ tr.t("portal.pay.note") }}">{{ p.note }}</td></tr>{% endfor %}</tbody></table></div>
     {% endif %}
   </section>
 
   <form class="card mt-5 grid gap-4" method="post" action="/a/{{ token }}" novalidate>
-    <h2 class="card-title">Data pembayaran</h2>
+    <h2 class="card-title">{{ tr.t("portal.details.title") }}</h2>
     <p class="page-sub">{{ details_note }}</p>
     {{ f::csrf(csrf_token) }}<input type="hidden" name="do" value="details">
     {% if errors.general() != "" %}<div class="flash flash-error" role="alert">{{ errors.general() }}</div>{% endif %}
-    {{ f::select("Jenis", "method", form.method, errors.of("method"), "", methods) }}
-    {{ f::input("Nama bank atau e-wallet", "provider", "text", "", form.provider, errors.of("provider"), "", "BCA, Mandiri, DANA, GoPay") }}
-    {{ f::input("Nomor rekening atau HP e-wallet", "account_number", "text", "numeric", form.account_number, errors.of("account_number"), "", "") }}
-    {{ f::input("Nama pemilik", "account_name", "text", "", form.account_name, errors.of("account_name"), "Sesuai nama di rekening.", "") }}
-    <div class="actions"><button class="btn btn-secondary" type="submit">Simpan data pembayaran</button></div>
+    {{ f::select(tr.t("portal.details.method"), "method", form.method, errors.of("method"), "", methods) }}
+    {{ f::input(tr.t("portal.details.provider"), "provider", "text", "", form.provider, errors.of("provider"), "", tr.t("portal.details.provider_ph")) }}
+    {{ f::input(tr.t("portal.details.account_number"), "account_number", "text", "numeric", form.account_number, errors.of("account_number"), "", "") }}
+    {{ f::input(tr.t("portal.details.account_name"), "account_name", "text", "", form.account_name, errors.of("account_name"), tr.t("portal.details.account_name_hint"), "") }}
+    <div class="actions"><button class="btn btn-secondary" type="submit">{{ tr.t("portal.details.save") }}</button></div>
   </form>
 
-  {% if branding %}<p class="mt-8 text-center text-sm text-slate-500">Ditenagai <a href="{{ base_url }}" rel="noopener">Tular</a>, mesin promo dan referral gratis.</p>{% endif %}
+  {% if branding %}<p class="mt-8 text-center text-sm text-slate-500">{{ tr.t("portal.powered_pre") }} <a href="{{ base_url }}" rel="noopener">Tular</a>{{ tr.t("portal.powered_post") }}</p>{% endif %}
 </main>
 {% endblock %}

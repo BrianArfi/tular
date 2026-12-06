@@ -1,6 +1,5 @@
 //! `/panel/s/{slug}/payouts`: requests from affiliates, mark paid or reject.
-use super::{Cx, Nav, Q, csrf, done, failed, show_rfc};
-use crate::web::labels;
+use super::{Cx, Nav, Q, csrf, done, failed, show_rfc_tr, status};
 use crate::{
     app::AppState,
     error::AppResult,
@@ -14,11 +13,12 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
+use tular_core::Tr;
 use tular_referral::{PayoutStatus, payouts};
 
 pub struct Tab {
     pub value: &'static str,
-    pub label: &'static str,
+    pub label: String,
     pub on: bool,
 }
 
@@ -27,7 +27,7 @@ pub struct Row {
     pub name: String,
     pub when: String,
     pub amount: String,
-    pub status_label: &'static str,
+    pub status_label: String,
     pub status_tone: &'static str,
     pub destination: String,
     pub note: String,
@@ -39,11 +39,12 @@ pub struct Row {
 struct PayoutsPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     tabs: Vec<Tab>,
     rows: Vec<Row>,
     next: Option<String>,
     status: String,
-    empty_title: &'static str,
+    empty_title: String,
 }
 
 pub async fn list(
@@ -75,58 +76,60 @@ pub async fn list(
     )
     .await?;
     let site = cx.site().clone();
+    let tr = cx.tr;
     let rows = page
         .data
         .iter()
         .map(|p| {
-            let (status_label, status_tone) = labels::payout(p.status);
+            let (status_label, status_tone) = status::payout(tr, p.status);
             Row {
                 id: p.id.clone(),
                 name: p.affiliate_name.clone(),
-                when: show_rfc(&site, &p.requested_at),
-                amount: super::fmt_money(&site, p.amount),
+                when: show_rfc_tr(tr, &site, &p.requested_at),
+                amount: super::money_tr(tr, &site, p.amount),
                 status_label,
                 status_tone,
                 destination: match &p.destination {
-                    Some(d) => format!(
-                        "{} {} {}, a.n. {}",
-                        if d.method == "bank" {
-                            "Bank"
-                        } else {
-                            "E-wallet"
-                        },
-                        d.provider,
-                        d.account_number,
-                        d.account_name
+                    Some(d) => tr.tf(
+                        "panel.payouts.dest",
+                        &[
+                            (
+                                "method",
+                                &tr.t(if d.method == "bank" {
+                                    "panel.payouts.method_bank"
+                                } else {
+                                    "panel.payouts.method_wallet"
+                                }),
+                            ),
+                            ("provider", &d.provider),
+                            ("number", &d.account_number),
+                            ("name", &d.account_name),
+                        ],
                     ),
-                    None => "Data pembayaran gak bisa dibuka".into(),
+                    None => tr.t("panel.payouts.dest_unreadable"),
                 },
                 note: p.note.clone(),
                 open: p.status == PayoutStatus::Requested,
             }
         })
         .collect();
-    let tab = |value: &'static str, label: &'static str| Tab {
+    let tab = |value: &'static str| Tab {
         value,
-        label,
+        label: tr.t(&format!("panel.payouts.tab.{value}")),
         on: value == status,
     };
     Ok(render(PayoutsPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
-        tabs: vec![
-            tab("requested", "Diajukan"),
-            tab("paid", "Dibayar"),
-            tab("rejected", "Ditolak"),
-            tab("all", "Semua"),
-        ],
+        tr,
+        tabs: vec![tab("requested"), tab("paid"), tab("rejected"), tab("all")],
         rows,
         next: page.next_cursor,
         status: status.to_string(),
-        empty_title: match status {
-            "requested" => "Belum ada permintaan cair",
-            _ => "Gak ada data di filter ini",
-        },
+        empty_title: tr.t(match status {
+            "requested" => "panel.payouts.empty_requested",
+            _ => "panel.payouts.empty_filter",
+        }),
     })?
     .into_response())
 }

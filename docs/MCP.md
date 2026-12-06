@@ -92,3 +92,5 @@ Prompt: `launch_promo` (argumen: product, normal_price, early_bird_price, early_
 - Aksi yang mengubah data tercatat di log audit dengan pelaku `mcp:<id key>`.
 - Tool pencairan hanya mencatat status. Tular gak memindahkan uang.
 - Cabut key yang bocor dari panel. Key langsung berhenti berlaku.
+
+English version: [/en/docs/mcp](/en/docs/mcp).

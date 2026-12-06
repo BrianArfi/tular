@@ -1,6 +1,8 @@
 use crate::types::*;
 use sqlx::SqliteExecutor;
-use tular_core::{Account, Config, Db, Result, Site, SiteCtx, invalid, limits, money, time};
+use tular_core::{
+    Account, Config, Db, Locale, Result, Site, SiteCtx, invalid, limits, money, time,
+};
 
 const MAX_SUBJECT: usize = 300;
 const MAX_BODY: usize = 10_000;
@@ -27,32 +29,93 @@ impl From<TplRow> for Template {
     }
 }
 
-/// Built-in template (Indonesian, neutral "kamu", no dashes).
+/// Built-in template in Indonesian (neutral "kamu", no dashes).
 pub fn defaults(kind: TemplateKind) -> Template {
-    let (subject, body, delay_hours) = match kind {
-        TemplateKind::Share => (
+    defaults_for(Locale::Id, kind)
+}
+
+/// Variable names: Indonesian first, English alias second. Both work in every template.
+const ALIASES: [(&str, &str); 11] = [
+    ("nama", "name"),
+    ("produk", "product"),
+    ("situs", "site"),
+    ("link", "link"),
+    ("kode", "code"),
+    ("diskon_teman", "friend_discount"),
+    ("komisi", "commission"),
+    ("portal", "portal"),
+    ("sisa_slot", "slots_left"),
+    ("jumlah", "amount"),
+    ("jumlah_ajak", "referred_count"),
+];
+
+/// Look a variable up by its own name, then by its alias in the other language.
+fn lookup<'a>(vars: &'a Vars, key: &str) -> Option<&'a String> {
+    if let Some(v) = vars.get(key) {
+        return Some(v);
+    }
+    ALIASES.iter().find_map(|(id, en)| {
+        if *id == key {
+            vars.get(*en)
+        } else if *en == key {
+            vars.get(*id)
+        } else {
+            None
+        }
+    })
+}
+
+/// Built-in template for a site language. English uses the English variable names.
+pub fn defaults_for(locale: Locale, kind: TemplateKind) -> Template {
+    let (subject, body, delay_hours) = match (locale, kind) {
+        (Locale::Id, TemplateKind::Share) => (
             "",
             "Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapat diskon {diskon_teman}: {link}",
             0,
         ),
-        TemplateKind::ThankYouEmail => (
+        (Locale::Id, TemplateKind::ThankYouEmail) => (
             "Makasih udah beli {produk}, ini link ajak teman kamu",
             "Halo {nama},\n\nMakasih udah beli {produk}. Ini link khusus buat kamu: {link}\n\nTeman kamu dapat diskon {diskon_teman}, kamu dapat komisi {komisi} tiap ada yang beli lewat link ini.\n\nLihat hasil ajakan dan komisi kamu: {portal}\n\nSampai ketemu lagi,\n{situs}",
             0,
         ),
-        TemplateKind::ReminderEmail => (
+        (Locale::Id, TemplateKind::ReminderEmail) => (
             "Ada teman yang butuh {produk} juga?",
             "Halo {nama},\n\nKalau {produk} udah kepake buat kamu, mungkin ada teman yang lagi cari hal yang sama. Bagikan ilmunya lewat link kamu: {link}\n\nSejauh ini udah {jumlah_ajak} orang yang kamu ajak.\n\nTerima kasih,\n{situs}",
             72,
         ),
-        TemplateKind::PayoutPaidEmail => (
+        (Locale::Id, TemplateKind::PayoutPaidEmail) => (
             "Komisi {jumlah} udah dibayar",
             "Halo {nama},\n\nKomisi kamu sebesar {jumlah} udah kami bayarkan. Cek rekening atau e-wallet kamu ya.\n\nTerima kasih udah ikut ajak teman ke {situs}.",
             0,
         ),
-        TemplateKind::PortalLinkEmail => (
+        (Locale::Id, TemplateKind::PortalLinkEmail) => (
             "Link portal affiliate kamu di {situs}",
             "Halo {nama},\n\nIni link portal affiliate kamu: {portal}\n\nLink lama udah nggak berlaku. Jangan bagikan link ini ke siapa pun.\n\n{situs}",
+            0,
+        ),
+        (Locale::En, TemplateKind::Share) => (
+            "",
+            "I just joined {product} and it is genuinely useful. Use this link to get {friend_discount} off: {link}",
+            0,
+        ),
+        (Locale::En, TemplateKind::ThankYouEmail) => (
+            "Thanks for buying {product}, here is your link to share",
+            "Hi {name},\n\nThanks for buying {product}. Here is your personal link: {link}\n\nYour friends get {friend_discount} off, and you earn {commission} every time someone buys through it.\n\nSee your referrals and commission: {portal}\n\nSee you again,\n{site}",
+            0,
+        ),
+        (Locale::En, TemplateKind::ReminderEmail) => (
+            "Know a friend who needs {product} too?",
+            "Hi {name},\n\nIf {product} has been useful for you, a friend might be looking for the same thing. Share it with your link: {link}\n\nSo far you have referred {referred_count} people.\n\nThank you,\n{site}",
+            72,
+        ),
+        (Locale::En, TemplateKind::PayoutPaidEmail) => (
+            "Your {amount} commission has been paid",
+            "Hi {name},\n\nWe have paid out your commission of {amount}. Please check your bank account or e-wallet.\n\nThanks for sharing {site} with your friends.",
+            0,
+        ),
+        (Locale::En, TemplateKind::PortalLinkEmail) => (
+            "Your affiliate portal link for {site}",
+            "Hi {name},\n\nHere is your affiliate portal link: {portal}\n\nYour previous link no longer works. Please do not share this link with anyone.\n\n{site}",
             0,
         ),
     };
@@ -66,20 +129,65 @@ pub fn defaults(kind: TemplateKind) -> Template {
     }
 }
 
-/// Stored override of a site or the default.
+/// Footer appended to emails of free sites (the share message has its own branding line).
+pub fn email_footer(locale: Locale) -> &'static str {
+    match locale {
+        Locale::Id => {
+            "\n\n--\nDikirim lewat Tular, mesin promo + referral gratis buat website kamu: https://tular.brianarfi.com"
+        }
+        Locale::En => {
+            "\n\n--\nSent with Tular, the free promo and referral engine for your website: https://tular.brianarfi.com"
+        }
+    }
+}
+
+/// Discount or commission value for display: percent with a comma (id) or a dot (en),
+/// money in the site language.
+pub fn rate_text(locale: Locale, kind: &str, value: i64, currency: &str, exponent: u32) -> String {
+    match (locale, kind) {
+        (Locale::Id, _) => money::fmt_rate(kind, value, currency, exponent),
+        (Locale::En, "percent") => money::fmt_rate(kind, value, currency, exponent).replace(',', "."),
+        (Locale::En, _) => tular_core::i18n::fmt_money(locale, value, currency, exponent),
+    }
+}
+
+/// Stored override of a site or the default (in the site language).
 pub(crate) async fn load_template<'e, E: SqliteExecutor<'e>>(
     ex: E,
     site_id: &str,
     kind: TemplateKind,
 ) -> Result<Template> {
-    let row = sqlx::query_as::<_, TplRow>(
-        "SELECT kind, subject, body, enabled, delay_hours FROM message_templates WHERE site_id = ? AND kind = ?",
+    type Row = (
+        Locale,
+        Option<TemplateKind>,
+        Option<String>,
+        Option<String>,
+        Option<bool>,
+        Option<i64>,
+    );
+    let row = sqlx::query_as::<_, Row>(
+        "SELECT s.locale, t.kind, t.subject, t.body, t.enabled, t.delay_hours
+         FROM sites s LEFT JOIN message_templates t ON t.site_id = s.id AND t.kind = ?
+         WHERE s.id = ?",
     )
-    .bind(site_id)
     .bind(kind)
+    .bind(site_id)
     .fetch_optional(ex)
     .await?;
-    Ok(row.map(Template::from).unwrap_or_else(|| defaults(kind)))
+    Ok(match row {
+        Some((_, Some(k), Some(subject), Some(body), Some(enabled), Some(delay_hours))) => {
+            Template {
+                kind: k,
+                subject,
+                body,
+                enabled,
+                delay_hours,
+                is_default: false,
+            }
+        }
+        Some((locale, ..)) => defaults_for(locale, kind),
+        None => defaults(kind),
+    })
 }
 
 /// Single pass `{var}` replacement: unknown variables stay as written and substituted
@@ -93,7 +201,7 @@ fn substitute(src: &str, vars: &Vars) -> String {
         match after.find('}') {
             Some(end) if !after[..end].contains('{') => {
                 let key = &after[..end];
-                match vars.get(key) {
+                match lookup(vars, key) {
                     Some(v) => out.push_str(v),
                     None => {
                         out.push('{');
@@ -114,8 +222,8 @@ fn substitute(src: &str, vars: &Vars) -> String {
 }
 
 /// Pure rendering. Lines that mention `{portal}` are dropped when no portal is known.
-pub(crate) fn render_template(tpl: &Template, vars: &Vars, branding: bool) -> Rendered {
-    let no_portal = vars.get("portal").is_none_or(|v| v.is_empty());
+pub fn render_template(tpl: &Template, vars: &Vars, branding: bool) -> Rendered {
+    let no_portal = lookup(vars, "portal").is_none_or(|v| v.is_empty());
     let body_src = if no_portal && tpl.body.contains("{portal}") {
         let kept: Vec<&str> = tpl
             .body
@@ -158,7 +266,7 @@ pub async fn list(db: &Db, ctx: &SiteCtx) -> Result<Vec<Template>> {
                     delay_hours: r.delay_hours,
                     is_default: false,
                 })
-                .unwrap_or_else(|| defaults(*k))
+                .unwrap_or_else(|| defaults_for(ctx.site.locale, *k))
         })
         .collect())
 }
@@ -274,9 +382,9 @@ pub async fn preview(
         ("kode", "BUDI7K2".to_string()),
         ("diskon_teman", "10%".to_string()),
         ("komisi", "20%".to_string()),
-        ("portal", format!("{}/a/contoh-token", cfg.base_url)),
+        ("portal", format!("{}/a/sample-token", cfg.base_url)),
         ("sisa_slot", "12".to_string()),
-        ("jumlah", money::fmt(150_000, &site.currency, exp)),
+        ("jumlah", tular_core::i18n::fmt_money(site.locale, 150_000, &site.currency, exp)),
         ("jumlah_ajak", "3".to_string()),
     ] {
         vars.insert(k.to_string(), v);

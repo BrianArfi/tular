@@ -317,7 +317,7 @@ tools! {
     }
 
     "update_site", false,
-    "Update a site (account key only): name, url, allowed_origins (list of https://host origins that may call browser endpoints, empty means any), branding (false needs a paid plan), timezone.",
+    "Update a site (account key only): name, url, allowed_origins (list of https://host origins that may call browser endpoints, empty means any), branding (false needs a paid plan), timezone, locale (id or en, the language of the portal, emails, widget and share message). Responses show has_smtp (bool) only.",
     UpdateSiteArgs, |cx, a| {
         let actx = account_ctx(cx)?;
         let sctx = svc::site_for_account(&cx.state, &actx, &a.site).await?;

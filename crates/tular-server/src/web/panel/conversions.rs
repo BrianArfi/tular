@@ -1,8 +1,8 @@
 //! `/panel/s/{slug}/conversions`: list, manual entry, refund.
 use super::{
-    Cx, Errors, Nav, Q, csrf, done_warn, failed, opt_str, parse_local, parse_money, show_rfc,
+    Cx, Errors, Nav, Q, csrf, done_warn, failed, opt_str, parse_local, parse_money, show_rfc_tr,
+    status,
 };
-use crate::web::labels;
 use crate::{
     app::AppState,
     error::AppResult,
@@ -16,7 +16,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use tular_core::{crypto, time};
+use tular_core::{Tr, crypto, time};
 use tular_promo::CustomerInput;
 use tular_referral::{ConversionInput, ConversionSource, ConversionStatus, conversions};
 
@@ -29,7 +29,7 @@ pub struct Row {
     pub discount: String,
     pub affiliate: String,
     pub code: String,
-    pub status_label: &'static str,
+    pub status_label: String,
     pub status_tone: &'static str,
     pub over_limit: bool,
     pub refundable: bool,
@@ -55,6 +55,7 @@ pub struct OrderForm {
 struct ListPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     rows: Vec<Row>,
     next: Option<String>,
     form: OrderForm,
@@ -70,6 +71,7 @@ async fn build(
 ) -> AppResult<Response> {
     let page = conversions::list(&state.db, &cx.ctx, None, None, 50, q.cursor.as_deref()).await?;
     let site = cx.site().clone();
+    let tr = cx.tr;
     let rows = page
         .data
         .iter()
@@ -78,7 +80,7 @@ async fn build(
             Row {
                 order_id: c.order_id.clone(),
                 product: c.product_name.clone(),
-                when: show_rfc(&site, &c.occurred_at),
+                when: show_rfc_tr(tr, &site, &c.occurred_at),
                 buyer: c
                     .customer
                     .as_ref()
@@ -94,16 +96,16 @@ async fn build(
                         .to_string()
                     })
                     .unwrap_or_else(|| "-".into()),
-                paid: super::fmt_money(&site, c.amount_paid),
+                paid: super::money_tr(tr, &site, c.amount_paid),
                 discount: if c.discount_total > 0 {
-                    super::fmt_money(&site, c.discount_total)
+                    super::money_tr(tr, &site, c.discount_total)
                 } else {
                     String::new()
                 },
                 affiliate: c.affiliate_code.clone().unwrap_or_default(),
                 code: c.code.clone().unwrap_or_default(),
-                status_label: labels::conversion(c.status).0,
-                status_tone: labels::conversion(c.status).1,
+                status_label: status::conversion(tr, c.status).0,
+                status_tone: status::conversion(tr, c.status).1,
                 over_limit: c.over_limit,
                 refundable: completed,
                 refund_action: format!("/panel/s/{}/conversions/{}/refund", site.slug, c.id),
@@ -113,6 +115,7 @@ async fn build(
     Ok(render(ListPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
+        tr,
         rows,
         next: page.next_cursor,
         form,
@@ -128,7 +131,8 @@ pub async fn list(
     Query(q): Query<Q>,
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "conversions", &q).await?;
-    build(&state, cx, &q, OrderForm::default(), Errors::default()).await
+    let errors = Errors::new(cx.tr);
+    build(&state, cx, &q, OrderForm::default(), errors).await
 }
 
 #[derive(Deserialize, Default)]
@@ -179,11 +183,12 @@ pub async fn create(
         ref_code: p.ref_code.trim().into(),
         occurred_at: p.occurred_at.trim().into(),
     };
-    let mut errors = Errors::default();
+    let tr = cx.tr;
+    let mut errors = Errors::new(tr);
     let amount = match parse_money(&site, &form.amount_paid) {
         Some(v) => Some(v),
         None => {
-            errors.add("amount_paid", "Tulis jumlah pakai angka, contoh 179100.");
+            errors.add("amount_paid", &tr.t("panel.v.amount_paid"));
             None
         }
     };
@@ -193,7 +198,7 @@ pub async fn create(
         match parse_money(&site, &form.subtotal) {
             Some(v) => Some(v),
             None => {
-                errors.add("subtotal", "Tulis nominal pakai angka saja.");
+                errors.add("subtotal", &tr.t("panel.v.amount"));
                 None
             }
         }
@@ -201,7 +206,7 @@ pub async fn create(
     let occurred = match parse_local(&site, &form.occurred_at) {
         Ok(v) => v,
         Err(()) => {
-            errors.add("occurred_at", "Format tanggal belum benar.");
+            errors.add("occurred_at", &tr.t("panel.v.date"));
             None
         }
     };

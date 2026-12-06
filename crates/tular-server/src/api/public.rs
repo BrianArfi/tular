@@ -4,9 +4,13 @@ use super::{
     svc::{self, ConfigResponse},
 };
 use crate::{app::AppState, error::AppResult};
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{
+    Json,
+    extract::State,
+    http::{HeaderMap, StatusCode, header},
+};
 use serde::{Deserialize, Serialize};
-use tular_core::{Error, accounts, phone};
+use tular_core::{Error, Locale, accounts, phone};
 use tular_promo::{QuoteInput, QuoteResult, Slots, promos};
 use tular_referral::{ClickSource, ShareKit, affiliates, clicks};
 use utoipa::{IntoParams, ToSchema};
@@ -149,11 +153,19 @@ pub struct SignupAccepted {
 )]
 pub async fn signup(
     State(state): State<AppState>,
+    headers: HeaderMap,
     ApiJson(body): ApiJson<SignupBody>,
 ) -> AppResult<(StatusCode, Json<SignupAccepted>)> {
     // Validates the address; a malformed one is the only visible failure.
     let email = accounts::normalize_email(&body.email)?;
-    let account = accounts::find_or_create(&state.db, &email, &state.cfg.admin_emails).await?;
+    let locale = Locale::negotiate(
+        headers
+            .get(header::ACCEPT_LANGUAGE)
+            .and_then(|v| v.to_str().ok()),
+    );
+    let account =
+        accounts::find_or_create_with_locale(&state.db, &email, &state.cfg.admin_emails, locale)
+            .await?;
     // Fill the profile only while it is still empty, so a stranger cannot rewrite it.
     let name = body.name.as_deref().map(str::trim).unwrap_or("");
     let wa = body

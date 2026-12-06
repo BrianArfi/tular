@@ -1,6 +1,5 @@
 //! `/panel/s/{slug}/codes`: promo codes (single, bulk) and enable / disable.
-use super::{Cx, Errors, Nav, Opt, Q, csrf, done, failed, opt, opt_str, parse_opt_i64};
-use crate::web::labels;
+use super::{Cx, Errors, Nav, Opt, Q, csrf, done, failed, opt, opt_str, parse_opt_i64, status};
 use crate::{
     app::AppState,
     error::AppResult,
@@ -15,7 +14,7 @@ use axum::{
 };
 use serde::Deserialize;
 use std::collections::HashMap;
-use tular_core::limits;
+use tular_core::{Tr, limits};
 use tular_promo::{CodeKind, CodeStatus, NewCodes, PromoKind, codes, promos};
 
 pub struct CodeRow {
@@ -23,10 +22,10 @@ pub struct CodeRow {
     pub code: String,
     pub promo_name: String,
     pub uses: String,
-    pub status_label: &'static str,
+    pub status_label: String,
     pub status_tone: &'static str,
     pub toggle_to: &'static str,
-    pub toggle_label: &'static str,
+    pub toggle_label: String,
 }
 
 #[derive(Default, Clone)]
@@ -43,6 +42,7 @@ pub struct CodeForm {
 struct CodesPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     rows: Vec<CodeRow>,
     next: Option<String>,
     keep: String,
@@ -60,6 +60,7 @@ async fn build(
     form: CodeForm,
     errors: Errors,
 ) -> AppResult<Response> {
+    let tr = cx.tr;
     let all = promos::list(&state.db, &cx.ctx, None).await?;
     let names: HashMap<String, String> =
         all.iter().map(|p| (p.id.clone(), p.name.clone())).collect();
@@ -95,10 +96,14 @@ async fn build(
                     Some(m) => format!("{} / {m}", c.uses),
                     None => c.uses.to_string(),
                 },
-                status_label: labels::code(active).0,
-                status_tone: labels::code(active).1,
+                status_label: status::code(tr, active).0,
+                status_tone: status::code(tr, active).1,
                 toggle_to: if active { "disabled" } else { "active" },
-                toggle_label: if active { "Nonaktifkan" } else { "Aktifkan" },
+                toggle_label: tr.t(if active {
+                    "panel.codes.disable"
+                } else {
+                    "panel.codes.enable"
+                }),
             }
         })
         .collect();
@@ -122,6 +127,7 @@ async fn build(
     let page_out = CodesPage {
         csrf: cx.csrf.clone(),
         nav: cx.nav,
+        tr,
         rows,
         next: page.next_cursor,
         keep: filter
@@ -135,11 +141,11 @@ async fn build(
         promos: promo_opts,
         form,
         errors,
-        bulk_hint: if bulk_ok {
-            "Sampai 1000 kode sekali bikin.".into()
+        bulk_hint: tr.t(if bulk_ok {
+            "panel.codes.bulk_ok"
         } else {
-            "Kode massal (lebih dari 1) ada di paket Pro ke atas.".into()
-        },
+            "panel.codes.bulk_locked"
+        }),
     };
     Ok(render(page_out)?.into_response())
 }
@@ -151,7 +157,8 @@ pub async fn list(
     Query(q): Query<Q>,
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "codes", &q).await?;
-    build(&state, cx, &q, CodeForm::default(), Errors::default()).await
+    let errors = Errors::new(cx.tr);
+    build(&state, cx, &q, CodeForm::default(), errors).await
 }
 
 #[derive(Deserialize, Default)]
@@ -186,21 +193,22 @@ pub async fn create(
         prefix: p.prefix.trim().into(),
         max_uses: p.max_uses.trim().into(),
     };
-    let mut errors = Errors::default();
+    let tr = cx.tr;
+    let mut errors = Errors::new(tr);
     if form.promo_id.is_empty() {
-        errors.add("promo_id", "Pilih promo dulu.");
+        errors.add("promo_id", &tr.t("panel.codes.pick_promo"));
     }
     let count = match parse_opt_i64(&form.count) {
         Ok(v) => v,
         Err(()) => {
-            errors.add("count", "Isi angka bulat.");
+            errors.add("count", &tr.t("panel.v.int"));
             None
         }
     };
     let max_uses = match parse_opt_i64(&form.max_uses) {
         Ok(v) => v,
         Err(()) => {
-            errors.add("max_uses", "Isi angka bulat, atau kosongin.");
+            errors.add("max_uses", &tr.t("panel.v.int_or_empty"));
             None
         }
     };

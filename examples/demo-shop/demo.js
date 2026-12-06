@@ -17,6 +17,11 @@
   function val(v) { return v && v.indexOf("%%") !== 0 ? v : ""; }
   function byId(id) { return document.getElementById(id); }
   var body = document.body;
+  // The English pages (/en/demo) carry <html lang="en">; everything else is Indonesian.
+  var EN = (document.documentElement.getAttribute("lang") || "id").toLowerCase().indexOf("en") === 0;
+  var TXT = EN
+    ? { total: "Your total: ", needKey: "Fill in the public key first on the product page.", noKey: "Enter a public key below to turn on the code box." }
+    : { total: "Total kamu: ", needKey: "Isi public key dulu di halaman produk.", noKey: "Isi public key di bawah buat mengaktifkan kotak kode." };
 
   var liveKey = val(body.getAttribute("data-demo-key"));
   var livePromo = val(body.getAttribute("data-demo-promo"));
@@ -26,7 +31,7 @@
   var promo = livePromo || q.get("promo") || saved.promo || "";
   var token = q.get("token") || q.get("t") || (live ? "" : saved.token) || "";
   // Same origin when served by Tular at /demo, hosted Tular otherwise.
-  var api = q.get("api") || (location.protocol.indexOf("http") === 0 && location.pathname.indexOf("/demo") === 0 ? "" : "https://tular.brianarfi.com");
+  var api = q.get("api") || (location.protocol.indexOf("http") === 0 && /^\/(en\/)?demo(\/|$)/.test(location.pathname) ? "" : "https://tular.brianarfi.com");
 
   function persist() {
     try { localStorage.setItem("tular_demo", JSON.stringify({ key: key, promo: promo, token: token })); } catch (e) { /* ignore */ }
@@ -37,6 +42,8 @@
     var s = document.createElement("script");
     s.src = api + "/w.js";
     s.setAttribute("data-key", key);
+    // The demo site is Indonesian; the English demo asks the widget for English texts.
+    if (EN) s.setAttribute("data-lang", "en");
     document.head.appendChild(s);
   }
 
@@ -73,7 +80,7 @@
   document.addEventListener("tular:quote", function (e) {
     var total = e.detail && e.detail.formatted_total;
     var note = byId("price-note");
-    if (note && total) note.textContent = "Total kamu: " + total;
+    if (note && total) note.textContent = TXT.total + total;
   });
 
   var form = byId("checkout");
@@ -123,12 +130,12 @@
       noToken.hidden = false;
       var hint = document.createElement("p");
       hint.className = "note";
-      hint.textContent = "Isi public key dulu di halaman produk.";
+      hint.textContent = TXT.needKey;
       noToken.insertBefore(hint, noToken.firstChild);
     }
   }
 
   var cb = byId("codebox");
-  if (cb && !key) cb.textContent = "Isi public key di bawah buat mengaktifkan kotak kode.";
+  if (cb && !key) cb.textContent = TXT.noKey;
   loadWidget();
 })();

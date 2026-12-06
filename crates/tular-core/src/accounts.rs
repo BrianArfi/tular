@@ -1,5 +1,5 @@
 use crate::{
-    Account, Config, Db, Plan,
+    Account, Config, Db, Locale, Plan,
     error::{Error, Result, invalid},
     ids::new_id,
     models::AccountSummary,
@@ -24,16 +24,28 @@ pub fn normalize_email(email: &str) -> Result<String> {
 
 /// Find the account by email or create it (plan free). Admin emails get `is_admin`.
 pub async fn find_or_create(db: &Db, email: &str, admin_emails: &[String]) -> Result<Account> {
+    find_or_create_with_locale(db, email, admin_emails, Locale::default()).await
+}
+
+/// Like [`find_or_create`]; a new account gets `locale` (an existing one keeps its own).
+/// The auth flow passes `Locale::negotiate(Accept-Language)`.
+pub async fn find_or_create_with_locale(
+    db: &Db,
+    email: &str,
+    admin_emails: &[String],
+    locale: Locale,
+) -> Result<Account> {
     let email = normalize_email(email)?;
     let is_admin = admin_emails.iter().any(|a| a.eq_ignore_ascii_case(&email));
     sqlx::query(
-        "INSERT INTO accounts (id, email, is_admin, created_at) VALUES (?, ?, ?, ?)
+        "INSERT INTO accounts (id, email, is_admin, created_at, locale) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (email) DO NOTHING",
     )
     .bind(new_id("acc"))
     .bind(&email)
     .bind(is_admin)
     .bind(time::now())
+    .bind(locale)
     .execute(&db.write)
     .await?;
     if is_admin {
@@ -86,6 +98,17 @@ pub async fn update_profile(
     .bind(id)
     .fetch_one(&db.write)
     .await?)
+}
+
+/// Panel and account email language.
+pub async fn set_locale(db: &Db, id: &str, locale: Locale) -> Result<Account> {
+    Ok(
+        sqlx::query_as::<_, Account>("UPDATE accounts SET locale = ? WHERE id = ? RETURNING *")
+            .bind(locale)
+            .bind(id)
+            .fetch_one(&db.write)
+            .await?,
+    )
 }
 
 pub async fn set_plan(db: &Db, id_or_email: &str, plan: Plan) -> Result<Account> {
@@ -154,7 +177,10 @@ pub async fn export_json(db: &Db, id: &str) -> Result<serde_json::Value> {
     let acc = "account_id = ?";
     let mut out = serde_json::Map::new();
     out.insert("account".into(), serde_json::to_value(&account)?);
-    out.insert("sites".into(), rows_json(db, "sites", acc, &[], id).await?);
+    out.insert(
+        "sites".into(),
+        rows_json(db, "sites", acc, &["smtp_url_enc"], id).await?,
+    );
     out.insert(
         "api_keys".into(),
         rows_json(db, "api_keys", acc, &["key_hash"], id).await?,

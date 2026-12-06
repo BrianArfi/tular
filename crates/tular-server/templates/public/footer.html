@@ -1,0 +1,36 @@
+<footer class="border-t border-slate-200 bg-slate-50">
+  <div class="container-t grid gap-8 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <p class="text-lg font-extrabold text-slate-900">Tular</p>
+      <p class="mt-2 max-w-sm text-sm text-slate-600">{% if m.lang == "en" %}Promo and referral engine for websites you build with AI. Open source, AGPL-3.0.{% else %}Mesin promo dan referral buat website yang lo bikin pakai AI. Open source, AGPL-3.0.{% endif %}</p>
+    </div>
+    <div class="grid content-start gap-2">
+      <p class="text-sm font-bold text-slate-900">{% if m.lang == "en" %}Product{% else %}Produk{% endif %}</p>
+{% if m.lang == "en" %}
+      <a class="footer-link" href="/en#simulator">Try it</a>
+      <a class="footer-link" href="/en#pricing">Pricing</a>
+      <a class="footer-link" href="/en/docs">Docs</a>
+      <a class="footer-link" href="/en/docs/mcp">MCP</a>
+{% else %}
+      <a class="footer-link" href="/#simulator">Coba sendiri</a>
+      <a class="footer-link" href="/#harga">Harga</a>
+      <a class="footer-link" href="/docs">Docs</a>
+      <a class="footer-link" href="/docs/mcp">MCP</a>
+{% endif %}
+      <a class="footer-link" href="/demo">Demo</a>
+    </div>
+    <div class="grid content-start gap-2">
+      <p class="text-sm font-bold text-slate-900">{% if m.lang == "en" %}More{% else %}Lainnya{% endif %}</p>
+      <a class="footer-link" href="https://github.com/BrianArfi/tular" rel="noopener">GitHub</a>
+      <a class="footer-link" href="https://brianarfi.com" rel="noopener">brianarfi.com</a>
+{% if m.lang == "en" %}
+      <a class="footer-link" href="/en/privacy">Privacy</a>
+      <a class="footer-link" href="/en/terms">Terms</a>
+{% else %}
+      <a class="footer-link" href="/privacy">Privacy</a>
+      <a class="footer-link" href="/terms">Terms</a>
+{% endif %}
+    </div>
+  </div>
+  <div class="border-t border-slate-200 py-5 text-center text-xs text-slate-500">{% if m.lang == "en" %}Made in Jakarta by Brian Arfi. Server AGPL-3.0, widget MIT.{% else %}Dibuat di Jakarta oleh Brian Arfi. Server AGPL-3.0, widget MIT.{% endif %}</div>
+</footer>

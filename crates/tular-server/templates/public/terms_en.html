@@ -1,0 +1,64 @@
+{% extends "public/doc_layout.html" %}
+{% block title %}Terms - Tular{% endblock %}
+{% block ogtitle %}Terms - Tular{% endblock %}
+{% block description %}The rules for using Tular: what we provide, what you are responsible for, and what is not allowed.{% endblock %}
+{% block doc %}
+<article class="prose-t">
+<h1>Terms of service</h1>
+<p>Last updated: 6 December 2026.</p>
+<p>By creating an account or using Tular, you agree to the terms below. We wrote them as short and clear as we could.</p>
+
+<h2>1. What Tular is</h2>
+<p>Tular is software for managing promos, discount codes and referral programs on your own site. Tular calculates the final price, records orders and records commissions. That is all it does.</p>
+
+<h2>2. The service as it is</h2>
+<p>We provide the hosted service <strong>as it is</strong>, with no guarantee that it is free of interruptions or errors. We try to keep it up and the math correct, but you should still check important numbers before relying on them. As far as the law allows, our liability for losses from using the service is limited to the fees you paid us in the last 3 months (or zero on the free plan).</p>
+
+<h2>3. Tular does not hold money</h2>
+<p>Tular <strong>does not receive, store or move money</strong>. Buyer payments go to your own bank account or payment gateway. The commission list in Tular is only a record.</p>
+<ul>
+<li>You, the site owner, are responsible for <strong>paying commissions</strong> to affiliates as you promised.</li>
+<li>You are responsible for the <strong>taxes</strong> that arise from sales and commission payments.</li>
+<li>The "mark as paid" button only records that you made the transfer. A dispute about a commission is between you and the affiliate.</li>
+</ul>
+
+<h2>4. What is not allowed</h2>
+<p>You may not use Tular for:</p>
+<ul>
+<li>pyramid schemes, money games, or any scheme where income comes from recruiting people rather than from selling real goods or services;</li>
+<li>fraud, including false claims about products, prices or earnings;</li>
+<li>gambling;</li>
+<li>selling goods or services that are illegal under Indonesian law;</li>
+<li>collecting people's data without a lawful basis, or sending spam;</li>
+<li>disrupting, overloading or breaking into this service.</li>
+</ul>
+
+<h2>5. Referral programs: at most 2 levels, from real sales</h2>
+<p>Tular only supports commissions up to <strong>2 levels</strong>, and commissions only come from <strong>real sales</strong> (a buyer actually paid). There must be no signup fee or purchase requirement to become an affiliate. We may refuse or stop a program that looks like a scheme prohibited above.</p>
+
+<h2>6. Plans and limits</h2>
+<ul>
+<li><strong>Free</strong>: 1 site, 5 active promos, 200 conversions per month, 100 emails per month through Tular's mail server, and Tular branding on pages and emails.</li>
+<li><strong>Pro</strong> and <strong>Business</strong>: higher limits and removable branding, as shown on the pricing page.</li>
+<li>If conversions go over the monthly limit, orders are still recorded so sales data is not lost. Emails over the limit are skipped.</li>
+<li>Features marked "coming soon" are not available yet and are not a promise of a release date.</li>
+<li>Payment for paid plans is confirmed through our official contact. Prices may change, and a change does not apply backwards to a period already paid.</li>
+</ul>
+
+<h2>7. Accounts and termination</h2>
+<p>You are responsible for keeping your API keys and email access safe. You can delete your account at any time from the account page. We may limit or stop an account that breaks these terms, with notice where possible. If an account is stopped for a serious breach, we may delete its data.</p>
+
+<h2>8. Data</h2>
+<p>The data you put in stays yours. How we process it is explained in the <a href="/en/privacy">privacy policy</a>. You can export your data at any time.</p>
+
+<h2>9. Source code</h2>
+<p>The Tular server is released under the <strong>AGPL-3.0</strong> license. The widget and code examples are licensed <strong>MIT</strong>. You are free to run it yourself under those licenses. These terms apply to our hosted service, not to an instance you run yourself.</p>
+
+<h2>10. Governing law</h2>
+<p>These terms are governed by the law of the Republic of Indonesia. We prefer to settle things by talking. If that fails, disputes are settled in the competent courts in Indonesia.</p>
+
+<h2>11. Contact</h2>
+<p>Questions about these terms: {% if contact != "" %}<strong>{{ contact }}</strong>{% else %}contact the owner of this instance at the address shown on its site{% endif %}.</p>
+<p>This is a translation of the <a href="/terms">Indonesian version</a>. If the two differ, the Indonesian version applies.</p>
+</article>
+{% endblock %}

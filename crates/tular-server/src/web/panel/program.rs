@@ -16,7 +16,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use tular_core::Site;
+use tular_core::{Site, Tr};
 use tular_referral::{Attribution, Program, ProgramInput, ProgramStatus, RateType, program};
 
 #[derive(Default, Clone)]
@@ -47,10 +47,10 @@ fn rate_str(t: RateType) -> &'static str {
     }
 }
 
-fn rate_value(site: &Site, t: RateType, v: i64) -> String {
+fn rate_value(tr: Tr, site: &Site, t: RateType, v: i64) -> String {
     match t {
-        RateType::Percent => percent_input(v),
-        RateType::Fixed => money_input(site, v),
+        RateType::Percent => percent_input(tr, v),
+        RateType::Fixed => money_input(tr, site, v),
     }
 }
 
@@ -76,7 +76,7 @@ impl ProgramForm {
         }
     }
 
-    fn from_program(site: &Site, p: &Program) -> Self {
+    fn from_program(tr: Tr, site: &Site, p: &Program) -> Self {
         Self {
             status: match p.status {
                 ProgramStatus::Active => "active",
@@ -84,14 +84,19 @@ impl ProgramForm {
             }
             .into(),
             l1_type: rate_str(p.l1_type).into(),
-            l1_value: rate_value(site, p.l1_type, p.l1_value),
+            l1_value: rate_value(tr, site, p.l1_type, p.l1_value),
             l2_type: rate_str(p.l2_type).into(),
-            l2_value: rate_value(site, p.l2_type, p.l2_value),
+            l2_value: rate_value(tr, site, p.l2_type, p.l2_value),
             buyer_discount_type: rate_str(p.buyer_discount_type).into(),
-            buyer_discount_value: rate_value(site, p.buyer_discount_type, p.buyer_discount_value),
+            buyer_discount_value: rate_value(
+                tr,
+                site,
+                p.buyer_discount_type,
+                p.buyer_discount_value,
+            ),
             buyer_discount_max: p
                 .buyer_discount_max
-                .map(|v| money_input(site, v))
+                .map(|v| money_input(tr, site, v))
                 .unwrap_or_default(),
             buyer_discount_stackable: p.buyer_discount_stackable,
             hold_days: p.hold_days.to_string(),
@@ -101,7 +106,7 @@ impl ProgramForm {
                 Attribution::FirstClick => "first_click",
             }
             .into(),
-            min_payout: money_input(site, p.min_payout),
+            min_payout: money_input(tr, site, p.min_payout),
             auto_enroll_buyers: p.auto_enroll_buyers,
             open_signup: p.open_signup,
             signup_requires_approval: p.signup_requires_approval,
@@ -115,6 +120,7 @@ impl ProgramForm {
 struct ProgramPage {
     csrf: Option<String>,
     nav: Nav,
+    tr: Tr,
     form: ProgramForm,
     errors: Errors,
     statuses: Vec<Opt>,
@@ -123,16 +129,24 @@ struct ProgramPage {
 }
 
 fn page_of(cx: Cx, form: ProgramForm, errors: Errors) -> ProgramPage {
+    let tr = cx.tr;
     ProgramPage {
         csrf: cx.csrf,
         nav: cx.nav,
+        tr,
         form,
         errors,
-        statuses: vec![opt("active", "Aktif"), opt("paused", "Jeda")],
-        rate_types: vec![opt("percent", "Persen"), opt("fixed", "Nominal")],
+        statuses: vec![
+            opt("active", &tr.t("common.status.active")),
+            opt("paused", &tr.t("common.status.paused")),
+        ],
+        rate_types: vec![
+            opt("percent", &tr.t("panel.program.rate_percent")),
+            opt("fixed", &tr.t("panel.program.rate_fixed")),
+        ],
         attributions: vec![
-            opt("last_click", "Klik terakhir menang"),
-            opt("first_click", "Klik pertama menang"),
+            opt("last_click", &tr.t("panel.program.attr.last_click")),
+            opt("first_click", &tr.t("panel.program.attr.first_click")),
         ],
     }
 }
@@ -145,10 +159,11 @@ pub async fn page(
 ) -> AppResult<Response> {
     let cx = Cx::open(&state, &user, &slug, "program", &q).await?;
     let form = match program::get(&state.db, &cx.ctx).await? {
-        Some(p) => ProgramForm::from_program(cx.site(), &p),
+        Some(p) => ProgramForm::from_program(cx.tr, cx.site(), &p),
         None => ProgramForm::defaults(),
     };
-    Ok(render(page_of(cx, form, Errors::default()))?.into_response())
+    let errors = Errors::new(cx.tr);
+    Ok(render(page_of(cx, form, errors))?.into_response())
 }
 
 #[derive(Deserialize, Default)]
@@ -196,10 +211,17 @@ fn rate_type(s: &str) -> RateType {
 }
 
 /// A rate value typed in a form: percent text or money, depending on `t`.
-fn rate_in(site: &Site, t: RateType, raw: &str, field: &str, errors: &mut Errors) -> Option<i64> {
+fn rate_in(
+    tr: Tr,
+    site: &Site,
+    t: RateType,
+    raw: &str,
+    field: &str,
+    errors: &mut Errors,
+) -> Option<i64> {
     let raw = raw.trim();
     if raw.is_empty() {
-        errors.add(field, "Wajib diisi. Isi 0 kalau gak dipakai.");
+        errors.add(field, &tr.t("panel.v.rate_required"));
         return None;
     }
     let v = match t {
@@ -209,10 +231,10 @@ fn rate_in(site: &Site, t: RateType, raw: &str, field: &str, errors: &mut Errors
     if v.is_none() {
         errors.add(
             field,
-            match t {
-                RateType::Percent => "Persen harus antara 0 dan 100.",
-                RateType::Fixed => "Tulis nominal pakai angka saja.",
-            },
+            &tr.t(match t {
+                RateType::Percent => "panel.v.percent_0_100",
+                RateType::Fixed => "panel.v.amount",
+            }),
         );
     }
     v
@@ -228,6 +250,7 @@ pub async fn save(
     csrf(&user, &headers, &p.csrf)?;
     let cx = Cx::open(&state, &user, &slug, "program", &Q::default()).await?;
     let site = cx.site().clone();
+    let tr = cx.tr;
     let form = ProgramForm {
         status: p.status.clone(),
         l1_type: p.l1_type.clone(),
@@ -247,15 +270,16 @@ pub async fn save(
         signup_requires_approval: p.signup_requires_approval.is_some(),
         landing_url: p.landing_url.trim().into(),
     };
-    let mut errors = Errors::default();
+    let mut errors = Errors::new(tr);
     let (l1t, l2t, bt) = (
         rate_type(&form.l1_type),
         rate_type(&form.l2_type),
         rate_type(&form.buyer_discount_type),
     );
-    let l1 = rate_in(&site, l1t, &form.l1_value, "l1_value", &mut errors);
-    let l2 = rate_in(&site, l2t, &form.l2_value, "l2_value", &mut errors);
+    let l1 = rate_in(tr, &site, l1t, &form.l1_value, "l1_value", &mut errors);
+    let l2 = rate_in(tr, &site, l2t, &form.l2_value, "l2_value", &mut errors);
     let bv = rate_in(
+        tr,
         &site,
         bt,
         &form.buyer_discount_value,
@@ -268,7 +292,7 @@ pub async fn save(
         match parse_money(&site, &form.buyer_discount_max) {
             Some(v) => Some(v),
             None => {
-                errors.add("buyer_discount_max", "Tulis nominal pakai angka saja.");
+                errors.add("buyer_discount_max", &tr.t("panel.v.amount"));
                 None
             }
         }
@@ -276,21 +300,21 @@ pub async fn save(
     let hold = match parse_opt_i64(&form.hold_days) {
         Ok(Some(v)) => Some(v),
         _ => {
-            errors.add("hold_days", "Isi jumlah hari, 0 atau lebih.");
+            errors.add("hold_days", &tr.t("panel.v.days_zero"));
             None
         }
     };
     let cookie = match parse_opt_i64(&form.cookie_days) {
         Ok(Some(v)) if v > 0 => Some(v),
         _ => {
-            errors.add("cookie_days", "Isi jumlah hari, minimal 1.");
+            errors.add("cookie_days", &tr.t("panel.v.days_one"));
             None
         }
     };
     let min_payout = match parse_money(&site, &form.min_payout) {
         Some(v) => Some(v),
         None => {
-            errors.add("min_payout", "Tulis nominal pakai angka saja.");
+            errors.add("min_payout", &tr.t("panel.v.amount"));
             None
         }
     };

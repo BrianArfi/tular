@@ -715,7 +715,7 @@ async fn account_page_upgrade_export_delete() {
     let page = body(h.get("/panel/account", Some(&u)).await).await;
     assert!(page.contains("https://wa.me/628123456789?text="), "{page}");
     assert!(page.contains("rina%40example.com") || page.contains("rina@example.com"));
-    assert!(page.contains("Free"));
+    assert!(page.contains("Gratis"));
     assert!(page.contains("1 dari 1"), "usage bar for sites");
 
     let res = h.get("/panel/account/export.json", Some(&u)).await;

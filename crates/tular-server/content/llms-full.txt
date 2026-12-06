@@ -106,11 +106,15 @@ Defaults: L1 20%, L2 5%, buyer discount 10%, hold 14 days before commissions bec
 
 ## Plans and limits
 
+Prices: Indonesian site in IDR (Pro Rp19.000/month, Business Rp49.000/month), English site in USD (Pro US$5/month, Business US$15/month). Limits are the same in both currencies.
+
 - selfhost: no limits.
-- free: 1 site, 5 active promos, 200 conversions/month, 300 emails/month, full API and MCP, Tular branding.
-- pro (Rp99.000/month): 5 sites, unlimited promos, 5.000 conversions, 5.000 emails, no branding, bulk codes, CSV export.
-- business (Rp299.000/month): unlimited sites and promos, 50.000 conversions, 30.000 emails.
+- free ($0 / Rp0): 1 site, 5 active promos, 200 conversions/month, 100 emails/month through Tular's mail server, full API and MCP, Tular branding.
+- pro: 3 sites, unlimited promos, 2.000 conversions/month, 1.000 emails/month, removable branding, bulk unique codes, CSV export.
+- business: 10 sites, unlimited promos, 20.000 conversions/month, 5.000 emails/month, everything in Pro. Coming soon: team members, automatic commission payouts, official WhatsApp messages, custom domain for referral links.
+- Emails are the automatic emails Tular sends for a site to its buyers and affiliates (thank-you with share link, day-3 reminder, affiliate portal link, commission paid). Login emails never count. Any plan can plug in its own SMTP per site: that site's emails are then unlimited, not counted, and not subject to `TULAR_EMAIL_DAILY_CAP` (Free keeps the branding footer).
 - Over the monthly conversion limit, conversions are still recorded (flag `over_limit`). Emails over the limit are skipped. `402 limit_exceeded` is returned for hard limits such as sites and active promos.
+- Upgrades are handled manually for now: Indonesian pages open WhatsApp, English pages open an email. Automatic checkout comes later.
 
 ## MCP
 

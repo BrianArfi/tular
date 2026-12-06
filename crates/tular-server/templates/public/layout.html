@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{ m.lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<title>{% block title %}Tular{% endblock %}</title>
+<meta name="description" content="{% block description %}{% endblock %}">
+<link rel="canonical" href="{{ m.base_url }}{% if m.lang == "en" %}{{ m.path_en }}{% else %}{{ m.path_id }}{% endif %}">
+<link rel="alternate" hreflang="id" href="{{ m.base_url }}{{ m.path_id }}">
+<link rel="alternate" hreflang="en" href="{{ m.base_url }}{{ m.path_en }}">
+<link rel="alternate" hreflang="x-default" href="{{ m.base_url }}{{ m.path_id }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tular">
+<meta property="og:locale" content="{% if m.lang == "en" %}en_US{% else %}id_ID{% endif %}">
+<meta property="og:title" content="{% block ogtitle %}Tular{% endblock %}">
+<meta property="og:url" content="{{ m.base_url }}{% if m.lang == "en" %}{{ m.path_en }}{% else %}{{ m.path_id }}{% endif %}">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/landing.css">
+{% block head %}{% endblock %}
+<script src="/static/app.js" defer></script>
+{% block scripts %}{% endblock %}
+</head>
+<body class="lp">
+{% include "public/header.html" %}
+{% block content %}{% endblock %}
+{% include "public/footer.html" %}
+</body>
+</html>

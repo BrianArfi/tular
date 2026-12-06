@@ -29,6 +29,7 @@ pub fn test_config() -> Config {
         mail_from: "Tular <noreply@localhost>".into(),
         admin_emails: vec![],
         upgrade_wa: "628123456789".into(),
+        upgrade_email: String::new(),
         contact: "test@localhost".into(),
         trust_proxy: false,
         hold_minutes: 15,

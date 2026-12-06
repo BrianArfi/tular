@@ -67,6 +67,16 @@ pub async fn peek_login_token(db: &Db, raw: &str) -> Result<bool> {
 
 /// Single use. Creates the account on first login and stamps `last_login_at`.
 pub async fn consume_login_token(db: &Db, raw: &str, admin_emails: &[String]) -> Result<Account> {
+    consume_login_token_with_locale(db, raw, admin_emails, crate::Locale::default()).await
+}
+
+/// Like [`consume_login_token`]; a first login creates the account with `locale`.
+pub async fn consume_login_token_with_locale(
+    db: &Db,
+    raw: &str,
+    admin_emails: &[String],
+    locale: crate::Locale,
+) -> Result<Account> {
     let now = time::now();
     let row: Option<(String,)> = sqlx::query_as(
         "UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
@@ -80,7 +90,7 @@ pub async fn consume_login_token(db: &Db, raw: &str, admin_emails: &[String]) ->
     let Some((email,)) = row else {
         return Err(Error::Unauthorized);
     };
-    let account = accounts::find_or_create(db, &email, admin_emails).await?;
+    let account = accounts::find_or_create_with_locale(db, &email, admin_emails, locale).await?;
     Ok(sqlx::query_as::<_, Account>(
         "UPDATE accounts SET last_login_at = ? WHERE id = ? RETURNING *",
     )

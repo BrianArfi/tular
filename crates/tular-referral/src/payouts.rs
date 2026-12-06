@@ -6,7 +6,7 @@ use crate::{
 };
 use sqlx::SqliteExecutor;
 use tular_core::{
-    Config, Db, Error, Page, Result, Secrets, SiteCtx, ids::new_id, invalid, jobs, money, time,
+    Config, Db, Error, Page, Result, Secrets, SiteCtx, ids::new_id, invalid, jobs, time,
 };
 
 const DEFAULT_MIN_PAYOUT: i64 = 50_000;
@@ -251,7 +251,7 @@ pub async fn mark_paid(db: &Db, ctx: &SiteCtx, id: &str, note: &str) -> Result<P
                 "site_id": ctx.site.id,
                 "vars": {
                     "nama": aff.name,
-                    "jumlah": money::fmt(row.amount, &ctx.site.currency, exp),
+                    "jumlah": tular_core::i18n::fmt_money(ctx.site.locale, row.amount, &ctx.site.currency, exp),
                     "situs": ctx.site.name,
                     "produk": ctx.site.name,
                 },

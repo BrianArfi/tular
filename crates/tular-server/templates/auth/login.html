@@ -1,13 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Masuk - Tular{% endblock %}
+{% block lang %}{{ tr.lang() }}{% endblock %}
+{% block title %}{{ tr.t("auth.login.title") }} - Tular{% endblock %}
+{% block description %}{{ tr.t("auth.meta.description") }}{% endblock %}
 {% block content %}
 <main>
-<h1>Masuk ke Tular</h1>
-<p>Tulis email kamu, nanti gw kirim link masuk. Gak perlu password.</p>
+<h1>{{ tr.t("auth.login.h1") }}</h1>
+<p>{{ tr.t("auth.login.intro") }}</p>
 <form method="post" action="/login">
-<label for="email">Email kamu</label>
+<label for="email">{{ tr.t("auth.login.email") }}</label>
 <input id="email" name="email" type="email" required autocomplete="email" autofocus>
-<button type="submit">Kirim link masuk</button>
+<button type="submit">{{ tr.t("auth.login.submit") }}</button>
 </form>
+<p class="mt-4 text-sm text-slate-500">{{ tr.t("auth.lang.label") }}: <a href="/login?lang=id" lang="id"{% if !tr.is_en() %} aria-current="true"{% endif %}>Bahasa Indonesia</a> | <a href="/login?lang=en" lang="en"{% if tr.is_en() %} aria-current="true"{% endif %}>English</a></p>
 </main>
 {% endblock %}

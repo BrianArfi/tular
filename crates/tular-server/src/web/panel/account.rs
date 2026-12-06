@@ -1,5 +1,5 @@
 //! `/panel/account`: plan and usage, upgrade CTA, profile, export, delete.
-use super::{Errors, Nav, csrf, done, fmt_int, nav_for, url_enc};
+use super::{Errors, Nav, Opt, csrf, done, nav_for, opt};
 use crate::{
     app::AppState,
     error::AppResult,
@@ -16,10 +16,10 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
 };
 use serde::Deserialize;
-use tular_core::{Plan, accounts, audit, limits, sites, time};
+use tular_core::{Locale, Plan, Tr, accounts, audit, limits, pricing, sites, time};
 
 pub struct UsageRow {
-    pub label: &'static str,
+    pub label: String,
     pub text: String,
     pub limited: bool,
     pub w: i64,
@@ -31,6 +31,16 @@ pub struct ProfileForm {
     pub name: String,
     pub wa: String,
     pub consent: bool,
+    pub locale: String,
+}
+
+/// A plan other than the current one, with its price and upgrade button.
+pub struct PlanCard {
+    pub name: String,
+    pub price: String,
+    pub features: Vec<String>,
+    pub cta_url: String,
+    pub cta_label: String,
 }
 
 #[derive(Template)]
@@ -38,32 +48,37 @@ pub struct ProfileForm {
 struct AccountPage {
     csrf: Option<String>,
     nav: Nav,
-    plan_label: &'static str,
+    tr: Tr,
+    plan_label: String,
     plan_tone: &'static str,
     plan_note: String,
+    plan_price: String,
+    plan_features: Vec<String>,
     usage: Vec<UsageRow>,
-    can_upgrade: bool,
-    upgrade_pro: String,
-    upgrade_business: String,
+    other_plans: Vec<PlanCard>,
+    upgrade_hint: String,
+    no_contact: bool,
+    lang_options: Vec<Opt>,
     form: ProfileForm,
     errors: Errors,
     delete_error: String,
 }
 
-fn plan_view(p: Plan) -> (&'static str, &'static str) {
+fn plan_tone(p: Plan) -> &'static str {
     match p {
-        Plan::Free => ("Free", "slate"),
-        Plan::Pro => ("Pro", "green"),
-        Plan::Business => ("Business", "blue"),
-        Plan::Selfhost => ("Self-host", "amber"),
+        Plan::Free => "slate",
+        Plan::Pro => "green",
+        Plan::Business => "blue",
+        Plan::Selfhost => "amber",
     }
 }
 
-fn usage_row(label: &'static str, used: i64, max: Option<i64>) -> UsageRow {
+fn usage_row(tr: Tr, label: &str, used: i64, max: Option<i64>) -> UsageRow {
+    let label = tr.t(label);
     match max {
         Some(m) => UsageRow {
             label,
-            text: format!("{} dari {}", fmt_int(used), fmt_int(m)),
+            text: tr.tf("common.of", &[("a", &tr.int(used)), ("b", &tr.int(m))]),
             limited: true,
             w: (used.min(m) * 300 / m.max(1)).clamp(0, 300),
             tone: if used >= m {
@@ -76,22 +91,12 @@ fn usage_row(label: &'static str, used: i64, max: Option<i64>) -> UsageRow {
         },
         None => UsageRow {
             label,
-            text: format!("{} (tanpa batas)", fmt_int(used)),
+            text: tr.tf1("account.usage.unlimited", "n", &tr.int(used)),
             limited: false,
             w: 0,
             tone: "",
         },
     }
-}
-
-fn upgrade_link(wa: &str, email: &str, plan: &str) -> String {
-    if wa.is_empty() {
-        return String::new();
-    }
-    let text = format!(
-        "Halo, gw mau upgrade Tular ke paket {plan}. Email akun gw: {email}. Tolong kirim cara bayarnya."
-    );
-    format!("https://wa.me/{wa}?text={}", url_enc(&text))
 }
 
 async fn build(
@@ -102,39 +107,99 @@ async fn build(
     errors: Errors,
     delete_error: String,
 ) -> AppResult<Response> {
+    let tr = Tr::new(user.account.locale);
+    let locale = tr.locale();
     let mut nav = nav_for(state, user, None, "account").await?;
     nav.flash = super::flash_msg(q);
     let plan = accounts::effective_plan(&user.account, &state.cfg);
     let lim = limits::for_plan(plan);
     let u = limits::usage(&state.db, &user.account).await?;
-    let (plan_label, plan_tone) = plan_view(plan);
-    let plan_note = match plan {
-        Plan::Free => "Gratis selamanya buat mulai. Naik paket kalau butuh lebih banyak situs, order, dan fitur.".to_string(),
-        Plan::Pro => "Paket Pro: kode massal, ekspor CSV, dan branding bisa dimatikan.".to_string(),
-        Plan::Business => "Paket Business: batas terbesar dan semua fitur.".to_string(),
-        Plan::Selfhost => "Server ini self-host, jadi gak ada batas paket.".to_string(),
-    };
+    let plan_note = tr.t(match plan {
+        Plan::Free => "account.plan.note_free",
+        Plan::Pro => "account.plan.note_pro",
+        Plan::Business => "account.plan.note_business",
+        Plan::Selfhost => "account.plan.note_selfhost",
+    });
     let usage = vec![
-        usage_row("Situs", u.sites, lim.sites),
-        usage_row("Promo aktif", u.active_promos, lim.active_promos),
+        usage_row(tr, "account.usage.sites", u.sites, lim.sites),
         usage_row(
-            "Order bulan ini",
+            tr,
+            "account.usage.promos",
+            u.active_promos,
+            lim.active_promos,
+        ),
+        usage_row(
+            tr,
+            "account.usage.conversions",
             u.conversions_this_month,
             lim.conversions_per_month,
         ),
-        usage_row("Email bulan ini", u.emails_this_month, lim.emails_per_month),
+        usage_row(
+            tr,
+            "account.usage.emails",
+            u.emails_this_month,
+            lim.emails_per_month,
+        ),
     ];
-    let can_upgrade = matches!(plan, Plan::Free | Plan::Pro);
+    let upgrade_to: &[Plan] = match plan {
+        Plan::Free => &[Plan::Pro, Plan::Business],
+        Plan::Pro => &[Plan::Business],
+        _ => &[],
+    };
+    let mut other_plans = Vec::new();
+    let mut any_link = false;
+    let mut mailto = false;
+    for p in upgrade_to {
+        let url = pricing::upgrade_url(
+            locale,
+            &state.cfg.upgrade_wa,
+            &state.cfg.upgrade_email,
+            &user.account.email,
+            *p,
+        );
+        any_link |= !url.is_empty();
+        mailto |= url.starts_with("mailto:");
+        let name = pricing::plan_name(locale, *p);
+        other_plans.push(PlanCard {
+            name: name.to_string(),
+            price: pricing::price_per_month(locale, *p),
+            features: pricing::feature_lines(&tr, *p),
+            cta_label: tr.tf1(
+                if url.starts_with("mailto:") {
+                    "account.upgrade.cta_email"
+                } else {
+                    "account.upgrade.cta_wa"
+                },
+                "plan",
+                name,
+            ),
+            cta_url: url,
+        });
+    }
+    let upgrade_hint = if !any_link {
+        String::new()
+    } else if mailto {
+        tr.t("account.upgrade.hint_email")
+    } else {
+        tr.t("account.upgrade.hint_wa")
+    };
     let mut res = render(AccountPage {
         csrf: Some(user.csrf.clone()),
         nav,
-        plan_label,
-        plan_tone,
+        tr,
+        plan_label: pricing::plan_name(locale, plan).to_string(),
+        plan_tone: plan_tone(plan),
         plan_note,
+        plan_price: pricing::price_per_month(locale, plan),
+        plan_features: pricing::feature_lines(&tr, plan),
         usage,
-        can_upgrade,
-        upgrade_pro: upgrade_link(&state.cfg.upgrade_wa, &user.account.email, "Pro"),
-        upgrade_business: upgrade_link(&state.cfg.upgrade_wa, &user.account.email, "Business"),
+        no_contact: !upgrade_to.is_empty() && !any_link,
+        other_plans,
+        upgrade_hint,
+        lang_options: Locale::ALL
+            .iter()
+            .map(|l| opt(l.as_str(), l.label()))
+            .collect(),
         form,
         errors,
         delete_error,
@@ -150,12 +215,17 @@ pub async fn page(
     user: SessionUser,
     Query(q): Query<super::Q>,
 ) -> AppResult<Response> {
-    let form = ProfileForm {
+    let form = profile_form(&user);
+    build(&state, &user, &q, form, Errors::default(), String::new()).await
+}
+
+fn profile_form(user: &SessionUser) -> ProfileForm {
+    ProfileForm {
         name: user.account.name.clone(),
         wa: user.account.wa.clone(),
         consent: user.account.marketing_consent,
-    };
-    build(&state, &user, &q, form, Errors::default(), String::new()).await
+        locale: user.account.locale.as_str().to_string(),
+    }
 }
 
 #[derive(Deserialize, Default)]
@@ -167,6 +237,8 @@ pub struct ProfilePost {
     #[serde(default)]
     wa: String,
     consent: Option<String>,
+    #[serde(default)]
+    locale: String,
 }
 
 pub async fn profile(
@@ -180,6 +252,7 @@ pub async fn profile(
         name: p.name.trim().into(),
         wa: p.wa.trim().into(),
         consent: p.consent.is_some(),
+        locale: p.locale.trim().to_string(),
     };
     let mut errors = Errors::default();
     match accounts::update_profile(
@@ -191,7 +264,12 @@ pub async fn profile(
     )
     .await
     {
-        Ok(_) => return Ok(done("/panel/account", "profile")),
+        Ok(_) => {
+            if let Some(l) = Locale::parse(&form.locale) {
+                accounts::set_locale(&state.db, &user.account.id, l).await?;
+            }
+            return Ok(done("/panel/account", "profile"));
+        }
         Err(e) => errors.absorb(e, "wa")?,
     }
     let mut res = build(
@@ -249,13 +327,9 @@ pub async fn delete(
             &state,
             &user,
             &super::Q::default(),
-            ProfileForm {
-                name: user.account.name.clone(),
-                wa: user.account.wa.clone(),
-                consent: user.account.marketing_consent,
-            },
+            profile_form(&user),
             Errors::default(),
-            "Emailnya belum sama dengan email akun lo.".into(),
+            Tr::new(user.account.locale).t("account.delete.mismatch"),
         )
         .await?;
         *res.status_mut() = StatusCode::UNPROCESSABLE_ENTITY;

@@ -1,8 +1,7 @@
-{% extends "base.html" %}
+{% extends "public/layout.html" %}
+{% block ogtitle %}Tular{% endblock %}
 {% block content %}
-{% include "components/navbar.html" %}
 <main class="container-t py-12 md:py-16">
 {% block doc %}{% endblock %}
 </main>
-{% include "components/footer.html" %}
 {% endblock %}

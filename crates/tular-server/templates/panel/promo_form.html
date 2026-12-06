@@ -4,47 +4,47 @@
 {% block title %}{{ heading }} - Tular{% endblock %}
 {% block page %}
 <div class="page-head">
-  <div><h1 class="page-title">{{ heading }}</h1><p class="page-sub"><a href="/panel/s/{{ nav.site_slug }}/promos">Semua promo</a></p></div>
-  {% if !is_new %}<a class="btn btn-secondary btn-sm" href="/panel/s/{{ nav.site_slug }}/codes?promo={{ promo_id }}">Kelola kode</a>{% endif %}
+  <div><h1 class="page-title">{{ heading }}</h1><p class="page-sub"><a href="/panel/s/{{ nav.site_slug }}/promos">{{ tr.t("panel.overview.all_promos") }}</a></p></div>
+  {% if !is_new %}<a class="btn btn-secondary btn-sm" href="/panel/s/{{ nav.site_slug }}/codes?promo={{ promo_id }}">{{ tr.t("panel.promos.manage_codes") }}</a>{% endif %}
 </div>
 <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
 <form class="card grid gap-4" method="post" action="{{ action }}" novalidate>
   {{ f::csrf(csrf.as_deref().unwrap_or("")) }}
   {% if errors.general() != "" %}<div class="flash flash-error" role="alert">{{ errors.general() }}</div>{% endif %}
-  {{ f::input("Nama promo", "name", "text", "", form.name, errors.of("name"), "", "Contoh: Early bird 50 orang") }}
+  {{ f::input(tr.t("panel.promos.f.name"), "name", "text", "", form.name, errors.of("name"), "", tr.t("panel.promos.f.name_ph")) }}
   <div class="form-grid form-grid-2">
-    {{ f::select("Jenis", "kind", form.kind, errors.of("kind"), "Otomatis: langsung kepakai. Kode: pembeli harus masukin kode.", kinds) }}
-    {{ f::select("Tipe diskon", "discount_type", form.discount_type, errors.of("discount_type"), "", types) }}
+    {{ f::select(tr.t("panel.col.type"), "kind", form.kind, errors.of("kind"), tr.t("panel.promos.f.kind_hint"), kinds) }}
+    {{ f::select(tr.t("panel.promos.f.discount_type"), "discount_type", form.discount_type, errors.of("discount_type"), "", types) }}
   </div>
   <div class="form-grid form-grid-2">
-    {{ f::input("Nilai diskon", "value", "text", "decimal", form.value, errors.of("value"), "Persen kalau tipe persen (contoh 10 atau 12,5). Rupiah kalau nominal atau harga jadi (contoh 199000).", "") }}
-    {{ f::input("Maksimal diskon", "max_discount", "text", "numeric", form.max_discount, errors.of("max_discount"), "Khusus persen. Kosongin kalau gak ada batas.", "") }}
+    {{ f::input(tr.t("panel.promos.f.value"), "value", "text", "decimal", form.value, errors.of("value"), tr.t("panel.promos.f.value_hint"), "") }}
+    {{ f::input(tr.t("panel.promos.f.max_discount"), "max_discount", "text", "numeric", form.max_discount, errors.of("max_discount"), tr.t("panel.promos.f.max_discount_hint"), "") }}
   </div>
   <div class="form-grid form-grid-2">
-    {{ f::input("Minimal belanja", "min_subtotal", "text", "numeric", form.min_subtotal, errors.of("min_subtotal"), "Kosongin atau 0 kalau bebas.", "0") }}
-    {{ f::input("Limit per pembeli", "per_customer_limit", "text", "numeric", form.per_customer_limit, errors.of("per_customer_limit"), "Berapa kali satu pembeli boleh pakai. Kosongin kalau bebas.", "") }}
+    {{ f::input(tr.t("panel.promos.f.min_subtotal"), "min_subtotal", "text", "numeric", form.min_subtotal, errors.of("min_subtotal"), tr.t("panel.promos.f.min_subtotal_hint"), "0") }}
+    {{ f::input(tr.t("panel.promos.f.per_customer"), "per_customer_limit", "text", "numeric", form.per_customer_limit, errors.of("per_customer_limit"), tr.t("panel.promos.f.per_customer_hint"), "") }}
   </div>
   <div class="form-grid form-grid-2">
-    {{ f::input("Slot", "slots_total", "text", "numeric", form.slots_total, errors.of("slots_total"), "Jumlah pemakaian maksimal. Kosongin kalau gak dibatasi.", "50") }}
-    {{ f::input("Urutan", "priority", "text", "numeric", form.priority, errors.of("priority"), "Angka kecil dihitung duluan.", "100") }}
+    {{ f::input(tr.t("panel.promos.f.slots"), "slots_total", "text", "numeric", form.slots_total, errors.of("slots_total"), tr.t("panel.promos.f.slots_hint"), "50") }}
+    {{ f::input(tr.t("panel.promos.f.priority"), "priority", "text", "numeric", form.priority, errors.of("priority"), tr.t("panel.promos.f.priority_hint"), "100") }}
   </div>
   <div class="form-grid form-grid-2">
-    {{ f::input("Mulai", "starts_at", "datetime-local", "", form.starts_at, errors.of("starts_at"), start_hint, "") }}
-    {{ f::input("Selesai", "ends_at", "datetime-local", "", form.ends_at, errors.of("ends_at"), "Kosongin = tanpa batas waktu.", "") }}
+    {{ f::input(tr.t("panel.promos.f.starts"), "starts_at", "datetime-local", "", form.starts_at, errors.of("starts_at"), start_hint, "") }}
+    {{ f::input(tr.t("panel.promos.f.ends"), "ends_at", "datetime-local", "", form.ends_at, errors.of("ends_at"), tr.t("panel.promos.f.ends_hint"), "") }}
   </div>
-  {{ f::input("Produk yang kena promo", "product_skus", "text", "", form.product_skus, errors.of("product_skus"), products_hint, "SKU1, SKU2") }}
-  {{ f::check("Bisa ditumpuk dengan promo lain", "stackable", form.stackable, "Kalau dimatikan, promo ini cuma kepakai kalau hasilnya lebih murah dari kombinasi promo yang bisa ditumpuk.") }}
+  {{ f::input(tr.t("panel.promos.f.products"), "product_skus", "text", "", form.product_skus, errors.of("product_skus"), products_hint, "SKU1, SKU2") }}
+  {{ f::check(tr.t("panel.promos.f.stackable"), "stackable", form.stackable, tr.t("panel.promos.f.stackable_hint")) }}
   {% if is_new %}
-  {{ f::input("Kode (opsional)", "code", "text", "", form.code, errors.of("code"), "Cuma buat jenis kode. Huruf besar, angka, _ atau -. Bisa nambah kode lain nanti.", "KOMUNITAS10") }}
+  {{ f::input(tr.t("panel.promos.f.code"), "code", "text", "", form.code, errors.of("code"), tr.t("panel.promos.f.code_hint"), tr.t("panel.ph.code")) }}
   {% else %}
-  {{ f::select("Status", "status", form.status, errors.of("status"), "Dijeda atau diarsipkan = gak kepakai lagi.", statuses) }}
+  {{ f::select(tr.t("panel.col.status"), "status", form.status, errors.of("status"), tr.t("panel.promos.f.status_hint"), statuses) }}
   {% endif %}
-  <div class="actions"><button class="btn btn-primary" type="submit">{{ submit_label }}</button><a class="btn btn-ghost" href="/panel/s/{{ nav.site_slug }}/promos">Batal</a></div>
+  <div class="actions"><button class="btn btn-primary" type="submit">{{ submit_label }}</button><a class="btn btn-ghost" href="/panel/s/{{ nav.site_slug }}/promos">{{ tr.t("common.cancel") }}</a></div>
 </form>
 {% if !is_new %}
 <aside class="grid content-start gap-4">
   <div class="card" hx-get="/panel/s/{{ nav.site_slug }}/promos/{{ promo_id }}/slots" hx-trigger="every 10s" hx-swap="innerHTML">{{ slots_html|safe }}</div>
-  <div class="card text-sm text-slate-600"><p class="card-title">Dipakai</p><p class="mt-2">{{ uses_text }}</p></div>
+  <div class="card text-sm text-slate-600"><p class="card-title">{{ tr.t("panel.promos.uses_h") }}</p><p class="mt-2">{{ uses_text }}</p></div>
 </aside>
 {% endif %}
 </div>

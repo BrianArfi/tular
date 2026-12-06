@@ -5,7 +5,7 @@
 //! signup) carry a token derived from the server secret, the page and the current UTC day.
 use super::labels;
 use super::{
-    panel::{Errors, FlashMsg, Opt, Q, flash_msg, fmt_int, fmt_money, opt, show_rfc},
+    panel::{Errors, FlashMsg, Opt, Q, opt},
     render,
 };
 use crate::{
@@ -22,7 +22,7 @@ use axum::{
 };
 use serde::Deserialize;
 use tular_core::{
-    Actor, Config, Error, Site, SiteCtx, accounts,
+    Actor, Config, Error, Site, SiteCtx, Tr, accounts,
     crypto::{constant_time_eq, hmac_sha256_hex},
     limits, sites, time,
 };
@@ -102,7 +102,7 @@ pub struct RefRow {
 }
 
 pub struct ComRow {
-    pub kind: &'static str,
+    pub kind: String,
     pub amount: String,
     pub status_label: &'static str,
     pub status_tone: &'static str,
@@ -128,6 +128,7 @@ pub struct DetailsForm {
 #[derive(Template)]
 #[template(path = "portal/home.html")]
 struct HomePage {
+    tr: Tr,
     csrf: Option<String>,
     csrf_token: String,
     token: String,
@@ -136,7 +137,7 @@ struct HomePage {
     status_label: &'static str,
     status_tone: &'static str,
     active: bool,
-    inactive_note: &'static str,
+    inactive_note: String,
     flash: Option<FlashMsg>,
     tiles: Vec<Tile>,
     kit: KitView,
@@ -150,36 +151,82 @@ struct HomePage {
     form: DetailsForm,
     errors: Errors,
     methods: Vec<Opt>,
-    details_note: &'static str,
+    details_note: String,
     branding: bool,
     base_url: String,
 }
 
-fn portal_flash(q: &Q) -> Option<FlashMsg> {
-    if q.err.is_some() {
-        return flash_msg(q);
+/// Message for an engine error code, in the site language.
+fn explain(tr: &Tr, code: &str) -> String {
+    if code.is_empty() || !code.chars().all(|c| c.is_ascii_lowercase() || c == '_') {
+        return tr.t("portal.err.generic");
+    }
+    let key = format!("portal.err.{code}");
+    let text = tr.t(&key);
+    if text == key {
+        tr.t("portal.err.generic")
+    } else {
+        text
+    }
+}
+
+/// Same idea as `Errors::absorb`, but the messages follow the site language.
+fn absorb(errors: &mut Errors, tr: &Tr, e: Error, default_field: &str) -> AppResult<()> {
+    match e {
+        Error::Validation { field, code, .. } => {
+            let f = field.unwrap_or_else(|| default_field.to_string());
+            errors.add(&f, &explain(tr, &code));
+            Ok(())
+        }
+        Error::Conflict(_) => {
+            errors.add(default_field, &explain(tr, "conflict"));
+            Ok(())
+        }
+        Error::LimitExceeded { .. } => {
+            errors.add("", &explain(tr, "limit"));
+            Ok(())
+        }
+        other => Err(AppError::from(other)),
+    }
+}
+
+fn portal_flash(q: &Q, tr: &Tr) -> Option<FlashMsg> {
+    if let Some(code) = q.err.as_deref() {
+        return Some(FlashMsg {
+            kind: "error",
+            text: explain(tr, code),
+        });
     }
     match q.ok.as_deref() {
         Some("requested") => Some(FlashMsg {
             kind: "ok",
-            text: "Permintaan cair terkirim. Pemilik situs akan memprosesnya.".into(),
+            text: tr.t("portal.flash.requested"),
         }),
         Some("details") => Some(FlashMsg {
             kind: "ok",
-            text: "Data pembayaran tersimpan.".into(),
+            text: tr.t("portal.flash.details"),
         }),
         _ => None,
     }
 }
 
+/// Date and time of an RFC 3339 stamp in the site time zone and language.
+fn when(tr: &Tr, site: &Site, rfc: &str) -> String {
+    time::parse_rfc3339(rfc)
+        .map(|t| tr.datetime(t, &site.timezone))
+        .unwrap_or_default()
+}
+
 async fn page_for(
     state: &AppState,
     token: &str,
-    flash: Option<FlashMsg>,
+    q: Option<&Q>,
     form: Option<DetailsForm>,
     errors: Errors,
 ) -> AppResult<Response> {
     let (site, aff) = affiliates::by_portal_token(&state.db, token).await?;
+    let tr = Tr::new(site.locale);
+    let flash = q.and_then(|q| portal_flash(q, &tr));
     let owner = accounts::get(&state.db, &site.account_id).await?;
     let ctx = SiteCtx {
         site: site.clone(),
@@ -204,58 +251,63 @@ async fn page_for(
     .await?;
     let pays = payouts::list_for_affiliate(&state.db, &site.id, &aff.id).await?;
 
-    let m = |v: i64| fmt_money(&site, v);
+    let exp = u32::try_from(site.currency_exponent).unwrap_or(0);
+    let m = |v: i64| tr.money(v, &site.currency, exp);
     let min_payout = prog.as_ref().map(|p| p.min_payout).unwrap_or(0);
     let active = aff.status == AffiliateStatus::Active;
     let (can_request, why_no) = if !active {
-        (false, "Akun lo belum aktif.".to_string())
+        (false, tr.t("portal.pay.not_active"))
     } else if !aff.has_payout_details {
-        (false, "Isi data pembayaran di bawah dulu.".to_string())
+        (false, tr.t("portal.pay.need_details"))
     } else if st.available <= 0 || st.available < min_payout {
         (
             false,
-            format!(
-                "Saldo minimal {} baru bisa diminta. Sekarang {}.",
-                m(min_payout),
-                m(st.available.max(0))
+            tr.tf(
+                "portal.pay.below_min",
+                &[("min", &m(min_payout)), ("now", &m(st.available.max(0)))],
             ),
         )
     } else {
         (true, String::new())
     };
-    let (status_label, status_tone) = labels::affiliate(aff.status);
-    let friend_line = format!(
-        "Teman lo dapat diskon {}, lo dapat komisi {} dari tiap pembelian lewat link ini.",
-        kit.friend_discount, kit.commission
+    let loc = site.locale;
+    let (status_label, status_tone) = labels::affiliate_l(loc, aff.status);
+    let friend_line = tr.tf(
+        "portal.share.friend_line",
+        &[
+            ("discount", &kit.friend_discount),
+            ("commission", &kit.commission),
+        ],
     );
     let tiles = vec![
         Tile {
-            label: "Klik".into(),
-            value: fmt_int(st.clicks),
-            hint: format!("{} unik", fmt_int(st.unique_clicks)),
+            label: tr.t("portal.tile.clicks"),
+            value: tr.int(st.clicks),
+            hint: tr.tf1("portal.tile.clicks_hint", "n", &tr.int(st.unique_clicks)),
         },
         Tile {
-            label: "Orang diajak".into(),
-            value: fmt_int(st.referrals_l1 + st.referrals_l2),
-            hint: format!("{} langsung", fmt_int(st.referrals_l1)),
+            label: tr.t("portal.tile.people"),
+            value: tr.int(st.referrals_l1 + st.referrals_l2),
+            hint: tr.tf1("portal.tile.people_hint", "n", &tr.int(st.referrals_l1)),
         },
         Tile {
-            label: "Komisi tertahan".into(),
+            label: tr.t("portal.tile.pending"),
             value: m(st.pending),
-            hint: "masa tunggu".into(),
+            hint: tr.t("portal.tile.pending_hint"),
         },
         Tile {
-            label: "Siap cair".into(),
+            label: tr.t("portal.tile.available"),
             value: m(st.available.max(0)),
             hint: String::new(),
         },
         Tile {
-            label: "Sudah dibayar".into(),
+            label: tr.t("portal.tile.paid"),
             value: m(st.paid),
             hint: String::new(),
         },
     ];
     let page = HomePage {
+        tr,
         csrf: None,
         csrf_token: portal_csrf(&state.cfg, token),
         token: token.to_string(),
@@ -265,12 +317,8 @@ async fn page_for(
         status_tone,
         active,
         inactive_note: match aff.status {
-            AffiliateStatus::Pending => {
-                "Pendaftaran lo masih menunggu persetujuan pemilik situs. Link ajak belum dihitung sampai disetujui."
-            }
-            _ => {
-                "Akun lo lagi diblokir, jadi komisi baru gak dihitung. Hubungi pemilik situs kalau ini keliru."
-            }
+            AffiliateStatus::Pending => tr.t("portal.inactive.pending"),
+            _ => tr.t("portal.inactive.blocked"),
         },
         flash,
         tiles,
@@ -289,9 +337,9 @@ async fn page_for(
                 name: r.name_masked.clone(),
                 level: r.level,
                 commission: m(r.commission),
-                status_label: labels::referral(&r.status, &r.commission_status).0,
-                status_tone: labels::referral(&r.status, &r.commission_status).1,
-                when: show_rfc(&site, &r.occurred_at),
+                status_label: labels::referral_l(loc, &r.status, &r.commission_status).0,
+                status_tone: labels::referral_l(loc, &r.status, &r.commission_status).1,
+                when: when(&tr, &site, &r.occurred_at),
             })
             .collect(),
         commissions: coms
@@ -301,32 +349,32 @@ async fn page_for(
                 kind: match c.kind {
                     CommissionKind::Commission => {
                         if c.level == 2 {
-                            "Komisi lapis 2"
+                            tr.t("portal.com.level2")
                         } else {
-                            "Komisi lapis 1"
+                            tr.t("portal.com.level1")
                         }
                     }
-                    CommissionKind::Adjustment => "Penyesuaian",
+                    CommissionKind::Adjustment => tr.t("portal.com.adjustment"),
                 },
                 amount: m(c.amount),
-                status_label: labels::commission(c.status).0,
-                status_tone: labels::commission(c.status).1,
-                approve: show_rfc(&site, &c.approve_at),
+                status_label: labels::commission_l(loc, c.status).0,
+                status_tone: labels::commission_l(loc, c.status).1,
+                approve: when(&tr, &site, &c.approve_at),
             })
             .collect(),
         payouts: pays
             .iter()
             .map(|p| PayRow {
-                when: show_rfc(&site, &p.requested_at),
+                when: when(&tr, &site, &p.requested_at),
                 amount: m(p.amount),
-                status_label: labels::payout(p.status).0,
-                status_tone: labels::payout(p.status).1,
+                status_label: labels::payout_l(loc, p.status).0,
+                status_tone: labels::payout_l(loc, p.status).1,
                 note: p.note.clone(),
             })
             .collect(),
         available: m(st.available.max(0)),
         min_text: if min_payout > 0 {
-            format!("Minimal cair {}.", m(min_payout))
+            tr.tf1("portal.pay.min", "amount", &m(min_payout))
         } else {
             String::new()
         },
@@ -337,11 +385,14 @@ async fn page_for(
             ..Default::default()
         }),
         errors,
-        methods: vec![opt("bank", "Transfer bank"), opt("ewallet", "E-wallet")],
+        methods: vec![
+            opt("bank", &tr.t("portal.details.method_bank")),
+            opt("ewallet", &tr.t("portal.details.method_ewallet")),
+        ],
         details_note: if aff.has_payout_details {
-            "Data pembayaran sudah tersimpan dengan aman. Isi lagi kalau mau menggantinya."
+            tr.t("portal.details.saved_note")
         } else {
-            "Dipakai pemilik situs buat transfer komisi lo. Disimpan terenkripsi."
+            tr.t("portal.details.new_note")
         },
         branding: limits::branding_on(&state.cfg, &owner, &site),
         base_url: state.cfg.base_url.clone(),
@@ -354,7 +405,7 @@ async fn home(
     Path(token): Path<String>,
     Query(q): Query<Q>,
 ) -> AppResult<Response> {
-    page_for(&state, &token, portal_flash(&q), None, Errors::default()).await
+    page_for(&state, &token, Some(&q), None, Errors::default()).await
 }
 
 #[derive(Deserialize, Default)]
@@ -387,6 +438,7 @@ async fn act(
         return Err(AppError::csrf());
     }
     let (site, aff) = affiliates::by_portal_token(&state.db, &token).await?;
+    let tr = Tr::new(site.locale);
     let back = format!("/a/{token}");
     match p.action.as_str() {
         "payout" => {
@@ -410,13 +462,13 @@ async fn act(
             };
             let mut errors = Errors::default();
             if form.provider.is_empty() {
-                errors.add("provider", "Nama bank atau e-wallet wajib diisi.");
+                errors.add("provider", &tr.t("portal.details.err_provider"));
             }
             if form.account_number.is_empty() {
-                errors.add("account_number", "Nomor wajib diisi.");
+                errors.add("account_number", &tr.t("portal.details.err_number"));
             }
             if form.account_name.is_empty() {
-                errors.add("account_name", "Nama pemilik wajib diisi.");
+                errors.add("account_name", &tr.t("portal.details.err_name"));
             }
             if !errors.any() {
                 let details = PayoutDetails {
@@ -437,7 +489,7 @@ async fn act(
                     Ok(()) => {
                         return Ok(Redirect::to(&format!("{back}?ok=details")).into_response());
                     }
-                    Err(e) => errors.absorb(e, "account_number")?,
+                    Err(e) => absorb(&mut errors, &tr, e, "account_number")?,
                 }
             }
             let mut res = page_for(&state, &token, None, Some(form), errors).await?;
@@ -453,6 +505,7 @@ async fn act(
 #[derive(Template)]
 #[template(path = "portal/login.html")]
 struct LoginPage {
+    tr: Tr,
     csrf: Option<String>,
     csrf_token: String,
     slug: String,
@@ -468,6 +521,7 @@ async fn login_page(
     let site = sites::by_slug(&state.db, &slug).await?;
     Ok(no_store(
         render(LoginPage {
+            tr: Tr::new(site.locale),
             csrf: None,
             csrf_token: public_token(&state.cfg, &format!("login:{}", site.slug)),
             slug: site.slug,
@@ -498,13 +552,15 @@ async fn login_submit(
         return Err(AppError::csrf());
     }
     if p.email.trim().is_empty() {
+        let tr = Tr::new(site.locale);
         let mut res = render(LoginPage {
+            tr,
             csrf: None,
             csrf_token: public_token(&state.cfg, &scope),
             slug: site.slug,
             site_name: site.name,
             sent: false,
-            error: "Email wajib diisi.".into(),
+            error: tr.t("portal.login.err_email"),
         })?
         .into_response();
         *res.status_mut() = StatusCode::UNPROCESSABLE_ENTITY;
@@ -521,6 +577,7 @@ async fn login_submit(
     .await?;
     Ok(no_store(
         render(LoginPage {
+            tr: Tr::new(site.locale),
             csrf: None,
             csrf_token: String::new(),
             slug: site.slug,
@@ -551,6 +608,7 @@ pub struct JoinForm {
 #[derive(Template)]
 #[template(path = "portal/join.html")]
 struct JoinPage {
+    tr: Tr,
     csrf: Option<String>,
     csrf_token: String,
     slug: String,
@@ -588,22 +646,26 @@ async fn join_view(
     let open = prog
         .as_ref()
         .is_some_and(|p| p.open_signup && p.status == tular_referral::ProgramStatus::Active);
+    let tr = Tr::new(site.locale);
     let offer = match &prog {
-        Some(p) => format!(
-            "Daftar gratis, dapat link sendiri, dan terima komisi {} tiap ada yang beli lewat link lo. Teman lo juga dapat diskon.",
-            tular_core::money::fmt_rate(
+        Some(p) => tr.tf1(
+            "portal.join.offer",
+            "rate",
+            &tular_referral::templates::rate_text(
+                site.locale,
                 match p.l1_type {
                     tular_referral::RateType::Percent => "percent",
                     tular_referral::RateType::Fixed => "fixed",
                 },
                 p.l1_value,
                 &site.currency,
-                site.currency_exponent.max(0) as u32
-            )
+                site.currency_exponent.max(0) as u32,
+            ),
         ),
         None => String::new(),
     };
     Ok(JoinPage {
+        tr,
         csrf: None,
         csrf_token: public_token(&state.cfg, &format!("join:{}", site.slug)),
         slug: site.slug.clone(),
@@ -669,12 +731,13 @@ async fn join_submit(
         phone: p.phone.trim().into(),
         parent_code: p.parent_code.trim().to_uppercase(),
     };
+    let tr = Tr::new(site.locale);
     let mut errors = Errors::default();
     if form.name.is_empty() {
-        errors.add("name", "Nama wajib diisi.");
+        errors.add("name", &tr.t("portal.join.err_name"));
     }
     if form.email.is_empty() && form.phone.is_empty() {
-        errors.add("email", "Isi email atau WhatsApp.");
+        errors.add("email", &tr.t("portal.join.err_contact"));
     }
     if !errors.any() {
         fn opt_s(s: &str) -> Option<&str> {
@@ -696,16 +759,17 @@ async fn join_submit(
                 let pending = c.affiliate.status == AffiliateStatus::Pending;
                 let done = JoinDone {
                     title: if pending {
-                        "Pendaftaran masuk".into()
+                        tr.t("portal.join.done_pending")
                     } else {
-                        "Lo sudah jadi affiliate".into()
+                        tr.t("portal.join.done_active")
                     },
                     text: if pending {
-                        "Pemilik situs akan menyetujui pendaftaran lo. Link ajak baru dihitung setelah disetujui.".into()
+                        tr.t("portal.join.done_pending_text")
                     } else {
-                        format!(
-                            "Kode lo: {}. Bagikan link lo dari portal.",
-                            c.affiliate.code
+                        tr.tf1(
+                            "portal.join.done_active_text",
+                            "code",
+                            &c.affiliate.code,
                         )
                     },
                     portal_url: c.portal_url,
@@ -721,9 +785,9 @@ async fn join_submit(
                 return Ok(no_store(render(page)?.into_response()));
             }
             Err(Error::NotFound | Error::Forbidden) => {
-                errors.add("", "Pendaftaran affiliate lagi ditutup.");
+                errors.add("", &tr.t("portal.join.err_closed"));
             }
-            Err(e) => errors.absorb(e, "email")?,
+            Err(e) => absorb(&mut errors, &tr, e, "email")?,
         }
     }
     let page = join_view(&state, &site, form, errors, None).await?;
