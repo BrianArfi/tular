@@ -167,7 +167,10 @@ async fn checkout_records_a_purchase_and_uses_a_slot() {
     assert!(page.contains("data-tular-share"));
     assert!(page.contains("Lihat portal affiliate kamu"));
     // live mode also injects the demo key and the live flag, so demo.js renders the card by itself
-    assert!(page.contains("data-demo-key=\"tular_pk_demokey123\""), "{page}");
+    assert!(
+        page.contains("data-demo-key=\"tular_pk_demokey123\""),
+        "{page}"
+    );
     assert!(page.contains("data-demo-checkout=\"1\""));
 }
 
