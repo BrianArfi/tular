@@ -18,6 +18,7 @@ allow = [
   "CDLA-Permissive-2.0",
   "BSL-1.0",
   "OpenSSL",
+  "0BSD",
   "AGPL-3.0-only",
 ]
 

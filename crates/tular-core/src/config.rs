@@ -6,7 +6,7 @@ pub enum Mode {
     Selfhost,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Config {
     pub bind: String,
     pub base_url: String,
@@ -111,6 +111,30 @@ impl Config {
         })?;
         crate::crypto::Secrets::from_master_b64(key)
             .map_err(|e| anyhow!("TULAR_SECRET_KEY is invalid: {e}"))
+    }
+}
+
+/// Debug output must never leak the master secret or the SMTP credentials.
+impl std::fmt::Debug for Config {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Config")
+            .field("bind", &self.bind)
+            .field("base_url", &self.base_url)
+            .field("database", &self.database)
+            .field(
+                "secret_key",
+                &self.secret_key.as_ref().map(|_| "<redacted>"),
+            )
+            .field("mode", &self.mode)
+            .field("branding", &self.branding)
+            .field("smtp_url", &self.smtp_url.as_ref().map(|_| "<redacted>"))
+            .field("mail_from", &self.mail_from)
+            .field("admin_emails", &self.admin_emails)
+            .field("upgrade_wa", &self.upgrade_wa)
+            .field("contact", &self.contact)
+            .field("trust_proxy", &self.trust_proxy)
+            .field("hold_minutes", &self.hold_minutes)
+            .finish()
     }
 }
 

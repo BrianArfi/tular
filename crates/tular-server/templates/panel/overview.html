@@ -1,0 +1,70 @@
+{% extends "panel/layout.html" %}
+{% import "components/ui.html" as ui %}
+{% import "panel/_f.html" as f %}
+{% block title %}Ringkasan {{ nav.site_name }} - Tular{% endblock %}
+{% block page %}
+<div class="page-head">
+  <div><h1 class="page-title">Ringkasan</h1><p class="page-sub">30 hari terakhir, {{ nav.site_name }}</p></div>
+  <div class="actions"><a class="btn btn-secondary btn-sm" href="/panel/s/{{ nav.site_slug }}/conversions">Catat order</a><a class="btn btn-primary btn-sm" href="/panel/s/{{ nav.site_slug }}/promos/new">Promo baru</a></div>
+</div>
+
+{% if fresh %}
+<section class="card mb-5" aria-labelledby="mulai-h">
+  <h2 id="mulai-h" class="card-title">Mulai dari sini</h2>
+  <ol class="mt-3 grid gap-3 text-slate-700">
+    <li class="flex gap-3"><span class="step-num shrink-0" aria-hidden="true">1</span><span><a class="font-bold" href="/panel/s/{{ nav.site_slug }}/promos/new">Bikin promo pertama</a>. Early bird dengan slot terbatas biasanya paling ampuh.</span></li>
+    <li class="flex gap-3"><span class="step-num shrink-0" aria-hidden="true">2</span><span><a class="font-bold" href="/panel/s/{{ nav.site_slug }}/program">Atur program referral</a>. Komisi, diskon buat teman, dan masa tunggu sebelum cair.</span></li>
+    <li class="flex gap-3"><span class="step-num shrink-0" aria-hidden="true">3</span><span><a class="font-bold" href="/panel/s/{{ nav.site_slug }}/integrasi">Sambungkan ke situs lo</a>, atau suruh AI agent lo yang masang.</span></li>
+  </ol>
+</section>
+{% endif %}
+
+<section aria-label="Angka utama">
+  <div class="stat-grid">
+    {% for t in tiles %}{{ ui::stat(t.label, t.value, t.hint) }}{% endfor %}
+  </div>
+</section>
+
+<section class="card mt-5" aria-labelledby="chart-h">
+  <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 id="chart-h" class="card-title">Omzet per hari</h2><span class="text-sm text-slate-500">{{ chart_range }}</span></div>
+  <div class="mt-3">{{ chart|safe }}</div>
+  {% if orders_total == 0 %}<p class="mt-2 text-sm text-slate-500">Belum ada penjualan di 30 hari terakhir. Begitu order masuk, batangnya muncul di sini.</p>{% endif %}
+</section>
+
+<div class="mt-5 grid gap-5 lg:grid-cols-2">
+  <section class="card" aria-labelledby="funnel-h">
+    <h2 id="funnel-h" class="card-title">Funnel</h2>
+    <p class="page-sub">Dari klik link referral sampai order.</p>
+    <ul class="mt-3 grid gap-4">
+      {% for s in funnel %}
+      <li><div class="flex items-baseline justify-between gap-2 text-sm"><span class="font-semibold text-slate-700">{{ s.label }}</span><span class="font-bold tabular-nums text-slate-900">{{ s.value }}</span></div>{{ f::meter(s.w, s.aria, "") }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="slots-h">
+    <div class="flex items-baseline justify-between gap-2"><h2 id="slots-h" class="card-title">Slot promo</h2><a class="text-sm font-bold" href="/panel/s/{{ nav.site_slug }}/promos">Semua promo</a></div>
+    {% if slot_bars.is_empty() %}
+      <p class="mt-3 text-slate-600">Belum ada promo aktif. <a class="font-bold" href="/panel/s/{{ nav.site_slug }}/promos/new">Bikin satu</a>.</p>
+    {% else %}
+    <ul class="mt-3 grid gap-4">
+      {% for s in slot_bars %}
+      <li><div class="flex items-baseline justify-between gap-2 text-sm"><a class="link-plain truncate" href="/panel/s/{{ nav.site_slug }}/promos/{{ s.id }}">{{ s.name }}</a><span class="shrink-0 tabular-nums text-slate-600">{{ s.text }}</span></div>{% if s.limited %}{{ f::meter(s.w, s.text, s.tone) }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card mt-5" aria-labelledby="top-h">
+  <div class="flex items-baseline justify-between gap-2"><h2 id="top-h" class="card-title">Affiliate teratas</h2><a class="text-sm font-bold" href="/panel/s/{{ nav.site_slug }}/affiliates">Semua affiliate</a></div>
+  {% if top.is_empty() %}
+    <p class="mt-3 text-slate-600">Belum ada order lewat affiliate di 30 hari terakhir.</p>
+  {% else %}
+  <div class="table-wrap mt-3"><table class="table">
+    <thead><tr><th>Nama</th><th class="hidden sm:table-cell">Kode</th><th class="num">Order</th><th class="num">Omzet</th><th class="num">Komisi</th></tr></thead>
+    <tbody>{% for a in top %}<tr><td><a class="link-plain" href="/panel/s/{{ nav.site_slug }}/affiliates/{{ a.id }}">{{ a.name }}</a><div class="text-xs text-slate-500 sm:hidden"><code>{{ a.code }}</code></div></td><td class="hidden sm:table-cell"><code>{{ a.code }}</code></td><td class="num">{{ a.orders }}</td><td class="num">{{ a.revenue }}</td><td class="num">{{ a.commission }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}

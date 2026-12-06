@@ -45,6 +45,8 @@ tempfile = "3"
 askama = "0.16"
 rust-embed = "8"
 governor = "0.10"
+rmcp = { version = "3", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }
+utoipa-scalar = { version = "0.4", features = ["axum"] }
 
 [profile.release]
 lto = "thin"

@@ -1,0 +1,13 @@
+{# Form macros with inline errors. error "" = no error. mode: "" | numeric | decimal | tel | email #}
+{% macro input(label, name, kind, mode, value, error, hint, ph) %}<div class="field"><label class="field-label" for="f-{{ name }}">{{ label }}</label><input class="input{% if error != "" %} input-invalid{% endif %}" id="f-{{ name }}" name="{{ name }}" type="{{ kind }}"{% if mode != "" %} inputmode="{{ mode }}"{% endif %} value="{{ value }}" placeholder="{{ ph }}"{% if error != "" %} aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>{% if error != "" %}<p class="field-error" id="e-{{ name }}" role="alert">{{ error }}</p>{% endif %}{% if hint != "" %}<p class="field-hint">{{ hint }}</p>{% endif %}</div>{% endmacro %}
+
+{% macro select(label, name, value, error, hint, options) %}<div class="field"><label class="field-label" for="f-{{ name }}">{{ label }}</label><select class="input{% if error != "" %} input-invalid{% endif %}" id="f-{{ name }}" name="{{ name }}"{% if error != "" %} aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>{% for o in options %}<option value="{{ o.value }}"{% if o.value == value %} selected{% endif %}>{{ o.label }}</option>{% endfor %}</select>{% if error != "" %}<p class="field-error" id="e-{{ name }}" role="alert">{{ error }}</p>{% endif %}{% if hint != "" %}<p class="field-hint">{{ hint }}</p>{% endif %}</div>{% endmacro %}
+
+{% macro textarea(label, name, value, error, hint, rows) %}<div class="field"><label class="field-label" for="f-{{ name }}">{{ label }}</label><textarea class="input{% if error != "" %} input-invalid{% endif %}" id="f-{{ name }}" name="{{ name }}" rows="{{ rows }}"{% if error != "" %} aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>{{ value }}</textarea>{% if error != "" %}<p class="field-error" id="e-{{ name }}" role="alert">{{ error }}</p>{% endif %}{% if hint != "" %}<p class="field-hint">{{ hint }}</p>{% endif %}</div>{% endmacro %}
+
+{% macro check(label, name, checked, hint) %}<div class="field"><label class="check-row"><input type="checkbox" name="{{ name }}" value="on"{% if checked %} checked{% endif %}><span>{{ label }}{% if hint != "" %}<span class="field-hint block">{{ hint }}</span>{% endif %}</span></label></div>{% endmacro %}
+
+{# w = 0..=300 filled width. tone: "" | warn | full #}
+{% macro meter(w, label, tone) %}<svg class="meter" viewBox="0 0 300 8" role="img" aria-label="{{ label }}"><rect class="meter-track" width="300" height="8" rx="4"/><rect class="meter-fill{% if tone != "" %} meter-{{ tone }}{% endif %}" width="{{ w }}" height="8" rx="4"/></svg>{% endmacro %}
+
+{% macro csrf(token) %}<input type="hidden" name="_csrf" value="{{ token }}">{% endmacro %}

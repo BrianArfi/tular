@@ -4,6 +4,7 @@ pub mod app;
 pub mod assets;
 pub mod error;
 pub mod mcp;
+pub mod openapi;
 pub mod ratelimit;
 pub mod router;
 pub mod security;

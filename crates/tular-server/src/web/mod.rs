@@ -7,6 +7,7 @@ pub mod auth;
 pub mod panel;
 pub mod portal;
 pub mod public;
+pub mod redirect;
 
 /// Render an askama template to an HTML response.
 pub fn render<T: Template>(t: T) -> AppResult<Html<String>> {

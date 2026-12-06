@@ -34,6 +34,11 @@ tower-http.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 url.workspace = true
+jiff.workspace = true
+rmcp.workspace = true
+utoipa.workspace = true
+utoipa-scalar.workspace = true
+schemars.workspace = true
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 [dev-dependencies]

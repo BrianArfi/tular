@@ -119,6 +119,11 @@ async fn serve() -> anyhow::Result<()> {
     db.migrate().await?;
     let cfg = Arc::new(cfg);
     let mailer = mail::from_config(&cfg);
+    if cfg.mode == tular_core::config::Mode::Hosted && cfg.smtp_url.is_none() {
+        tracing::warn!(
+            "hosted mode without TULAR_SMTP_URL: login links are written to the log, anyone who can read the log can sign in as any user"
+        );
+    }
     let state = AppState::new(db.clone(), cfg.clone(), secrets.clone(), mailer.clone())?;
 
     let shutdown = CancellationToken::new();

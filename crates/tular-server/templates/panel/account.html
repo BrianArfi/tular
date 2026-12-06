@@ -1,0 +1,49 @@
+{% extends "panel/layout.html" %}
+{% import "components/ui.html" as ui %}
+{% import "panel/_f.html" as f %}
+{% block title %}Akun - Tular{% endblock %}
+{% block page %}
+<div class="page-head"><div><h1 class="page-title">Akun</h1><p class="page-sub">{{ nav.email }}</p></div></div>
+
+<section class="card" aria-labelledby="plan-h">
+  <div class="flex flex-wrap items-center justify-between gap-3"><h2 id="plan-h" class="card-title">Paket</h2>{{ ui::badge(plan_label, plan_tone) }}</div>
+  <p class="page-sub mt-1">{{ plan_note }}</p>
+  <ul class="mt-4 grid gap-4 sm:grid-cols-2">
+    {% for u in usage %}
+    <li><div class="flex items-baseline justify-between gap-2 text-sm"><span class="font-semibold text-slate-700">{{ u.label }}</span><span class="tabular-nums text-slate-600">{{ u.text }}</span></div>{% if u.limited %}{{ f::meter(u.w, u.text, u.tone) }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if upgrade_pro != "" %}
+  <div class="actions mt-5">
+    {% if can_upgrade %}<a class="btn btn-primary" href="{{ upgrade_pro }}" rel="noopener">Upgrade ke Pro lewat WhatsApp</a><a class="btn btn-secondary" href="{{ upgrade_business }}" rel="noopener">Tanya paket Business</a>{% endif %}
+  </div>
+  <p class="field-hint mt-2">Tombol membuka WhatsApp dengan pesan yang sudah terisi, termasuk email akun lo.</p>
+  {% else if can_upgrade %}
+  <p class="mt-4 text-sm text-slate-600">Kontak upgrade belum diatur di server ini.</p>
+  {% endif %}
+</section>
+
+<form class="card mt-5 grid max-w-xl gap-4" method="post" action="/panel/account/profile" novalidate>
+  <h2 class="card-title">Profil</h2>
+  {{ f::csrf(csrf.as_deref().unwrap_or("")) }}
+  {% if errors.general() != "" %}<div class="flash flash-error" role="alert">{{ errors.general() }}</div>{% endif %}
+  {{ f::input("Nama", "name", "text", "", form.name, errors.of("name"), "", "") }}
+  {{ f::input("Nomor WhatsApp", "wa", "tel", "tel", form.wa, errors.of("wa"), "", "0812xxxxxxx") }}
+  {{ f::check("Boleh kirim kabar produk, tips, dan promo Tular ke WhatsApp dan email lo.", "consent", form.consent, "") }}
+  <div class="actions"><button class="btn btn-primary" type="submit">Simpan profil</button></div>
+</form>
+
+<section class="card mt-5" aria-labelledby="data-h">
+  <h2 id="data-h" class="card-title">Data lo</h2>
+  <p class="page-sub mt-1">Unduh semua yang tersimpan di akun ini: situs, promo, affiliate, order, dan lainnya.</p>
+  <div class="actions mt-3"><a class="btn btn-secondary" href="/panel/account/export.json" download>Ekspor JSON</a></div>
+</section>
+
+<form class="card mt-5 grid max-w-xl gap-4 border-red-200" method="post" action="/panel/account/delete" novalidate>
+  <h2 class="card-title text-red-700">Hapus akun</h2>
+  <p class="text-sm text-slate-600">Semua situs, promo, affiliate, dan order ikut terhapus permanen. Gak bisa dibalikin. Ekspor dulu kalau masih perlu datanya.</p>
+  {{ f::csrf(csrf.as_deref().unwrap_or("")) }}
+  {{ f::input("Ketik email akun lo buat konfirmasi", "confirm_email", "email", "email", "", delete_error, "", nav.email) }}
+  <div class="actions"><button class="btn btn-danger" type="submit">Hapus akun permanen</button></div>
+</form>
+{% endblock %}

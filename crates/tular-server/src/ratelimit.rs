@@ -73,10 +73,13 @@ impl RateLimits {
 }
 
 pub fn classify(method: &Method, path: &str, headers: &HeaderMap) -> Option<Class> {
-    if (path == "/login" && method == Method::POST) || path == "/v1/signup" {
+    // Anything that sends mail, rotates a token or mints a session: the tight auth quota.
+    let posts_mail = method == Method::POST
+        && (path == "/login" || path.starts_with("/a/login/") || path.starts_with("/j/"));
+    if posts_mail || path == "/v1/signup" || path == "/auth/verify" {
         return Some(Class::Auth);
     }
-    if path.starts_with("/r/") {
+    if path.starts_with("/r/") || path.starts_with("/a/") {
         return Some(Class::Public);
     }
     if path == "/v1" || path.starts_with("/v1/") {
@@ -140,6 +143,19 @@ mod tests {
         let h = HeaderMap::new();
         assert_eq!(classify(&Method::POST, "/login", &h), Some(Class::Auth));
         assert_eq!(classify(&Method::GET, "/login", &h), None);
+        assert_eq!(
+            classify(&Method::POST, "/a/login/shop", &h),
+            Some(Class::Auth)
+        );
+        assert_eq!(classify(&Method::POST, "/j/shop", &h), Some(Class::Auth));
+        assert_eq!(
+            classify(&Method::GET, "/auth/verify", &h),
+            Some(Class::Auth)
+        );
+        assert_eq!(
+            classify(&Method::GET, "/a/sometoken", &h),
+            Some(Class::Public)
+        );
         assert_eq!(
             classify(&Method::GET, "/r/shop/ABC", &h),
             Some(Class::Public)
