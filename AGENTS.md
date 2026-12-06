@@ -49,6 +49,7 @@ Rebuild the CSS after you add Tailwind classes to templates (command in `CONTRIB
 | Widget (MIT) | `widget/w.js` |
 | Integration guide (rendered at `/docs`) | `docs/integrasi.md` |
 | Agent docs (`/llms.txt`, `/llms-full.txt`) | `crates/tular-server/content` |
+| Blog engine, CLI, pages, SEO (off unless `TULAR_BLOG_DIR`) | `crates/tular-server/src/blog`, `docs/BLOG.md` |
 
 `docs/integrasi.md` and `docs/MCP.md` are compiled into the binary with `include_str!`, so a Docker build context must include `docs/`, `widget/` and `examples/`.
 

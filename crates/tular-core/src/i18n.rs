@@ -133,6 +133,7 @@ pub const FILES: &[(&str, &str, &str)] = &[
     ns!("email"),
     ns!("widget"),
     ns!("landing"),
+    ns!("blog"),
 ];
 
 type Catalog = HashMap<String, &'static str>;

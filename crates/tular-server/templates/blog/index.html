@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="{{ m.lang }}">
+<head>
+{% include "blog/head.html" %}
+</head>
+<body class="lp">
+{% include "public/header.html" %}
+<main class="container-t blog-wrap">
+  <header class="blog-hero">
+    <h1 class="blog-h1">{{ tr.t("blog.title") }}</h1>
+    <p class="blog-intro">{{ tr.t("blog.intro") }}</p>
+    <p class="blog-rss"><a href="{{ feed_href }}">{{ tr.t("blog.rss") }}</a></p>
+  </header>
+  {% if cards.is_empty() %}
+  <p class="blog-empty">{{ tr.t("blog.empty") }}</p>
+  {% else %}
+  <ul class="blog-list">
+    {% for c in cards %}
+    <li class="blog-card">
+      <div class="blog-meta">
+        {% if c.pillar != "" %}<span class="blog-chip">{{ c.pillar }}</span>{% endif %}
+        <time datetime="{{ c.iso }}">{{ c.date }}</time>
+        <span>{{ c.minutes }}</span>
+      </div>
+      <h2 class="blog-card-title"><a href="{{ c.href }}">{{ c.title }}</a></h2>
+      <p class="blog-card-desc">{{ c.description }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if pages > 1 %}
+  <nav class="blog-pager" aria-label="{{ page_text }}">
+    {% if let Some(h) = newer %}<a class="btn btn-secondary btn-sm" href="{{ h }}">{{ tr.t("blog.newer") }}</a>{% else %}<span></span>{% endif %}
+    <span class="blog-pager-text">{{ page_text }}</span>
+    {% if let Some(h) = older %}<a class="btn btn-secondary btn-sm" href="{{ h }}">{{ tr.t("blog.older") }}</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+  {% endif %}
+</main>
+{% include "public/footer.html" %}
+</body>
+</html>

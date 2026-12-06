@@ -1,0 +1,32 @@
+{% extends "panel/layout.html" %}
+{% block title %}{{ tr.t("blog.admin.title") }} - Tular{% endblock %}
+{% block page %}
+<div class="page-head"><div><h1 class="page-title">{{ tr.t("blog.admin.title") }}</h1><p class="page-sub">{{ tr.t("blog.admin.sub") }}</p></div></div>
+<p class="text-sm text-slate-600">{{ tr.t("blog.admin.spent") }}: <strong>{{ spent }}</strong> / {{ budget }}</p>
+<h2 class="mt-6 text-lg font-bold text-slate-900">{{ tr.t("blog.admin.stock") }}</h2>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>{{ tr.t("blog.admin.col.lang") }}</th><th class="num">{{ tr.t("blog.admin.col.planned") }}</th><th class="num">{{ tr.t("blog.admin.col.drafted") }}</th><th class="num">{{ tr.t("blog.admin.col.ready") }}</th><th class="num">{{ tr.t("blog.admin.col.held") }}</th><th class="num">{{ tr.t("blog.admin.col.days") }}</th></tr></thead>
+  <tbody>{% for s in stock %}<tr><td>{{ s.lang }}</td><td class="num">{{ s.planned }}</td><td class="num">{{ s.drafted }}</td><td class="num">{{ s.ready }}</td><td class="num">{{ s.held }}</td><td class="num">{{ s.days }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2 class="mt-8 text-lg font-bold text-slate-900">{{ tr.t("blog.admin.next") }}</h2>
+{% if next.is_empty() %}<p class="text-sm text-slate-600">{{ tr.t("blog.admin.next_empty") }}</p>{% else %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>{{ tr.t("blog.admin.col.date") }}</th><th>{{ tr.t("blog.admin.col.lang") }}</th><th>{{ tr.t("blog.admin.col.title") }}</th><th></th></tr></thead>
+  <tbody>{% for r in next %}<tr>
+    <td class="text-sm">{{ r.date }}</td><td>{{ r.lang }}</td>
+    <td><a href="/admin/blog/{{ r.id }}/preview">{{ r.title }}</a></td>
+    <td><form method="post" action="/admin/blog/{{ r.id }}/hold" class="flex items-center gap-2"><input type="hidden" name="_csrf" value="{{ csrf.as_deref().unwrap_or("") }}"><label class="sr-only" for="hr-{{ r.id }}">{{ tr.t("blog.admin.reason") }}</label><input id="hr-{{ r.id }}" class="input" name="reason" value="{{ tr.t("blog.admin.reason_default") }}"><button type="submit" class="btn btn-secondary btn-sm">{{ tr.t("blog.admin.hold") }}</button></form></td>
+  </tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+<h2 class="mt-8 text-lg font-bold text-slate-900">{{ tr.t("blog.admin.held") }}</h2>
+{% if held.is_empty() %}<p class="text-sm text-slate-600">{{ tr.t("blog.admin.held_empty") }}</p>{% else %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>{{ tr.t("blog.admin.col.lang") }}</th><th>{{ tr.t("blog.admin.col.title") }}</th><th>{{ tr.t("blog.admin.col.reason") }}</th><th></th></tr></thead>
+  <tbody>{% for r in held %}<tr>
+    <td>{{ r.lang }}</td>
+    <td><a href="/admin/blog/{{ r.id }}/preview">{{ r.title }}</a></td>
+    <td class="text-sm text-slate-600">{{ r.reason }}</td>
+    <td><form method="post" action="/admin/blog/{{ r.id }}/unhold"><input type="hidden" name="_csrf" value="{{ csrf.as_deref().unwrap_or("") }}"><button type="submit" class="btn btn-secondary btn-sm">{{ tr.t("blog.admin.unhold") }}</button></form></td>
+  </tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+{% endblock %}

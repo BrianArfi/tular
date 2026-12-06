@@ -2,6 +2,7 @@
 pub mod api;
 pub mod app;
 pub mod assets;
+pub mod blog;
 pub mod error;
 pub mod mcp;
 pub mod openapi;

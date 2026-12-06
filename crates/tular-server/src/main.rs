@@ -27,6 +27,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: AdminCmd,
     },
+    /// Blog engine (needs TULAR_BLOG_DIR): plan, generate, gate, schedule, status.
+    Blog {
+        #[command(subcommand)]
+        cmd: tular_server::blog::cli::BlogCmd,
+    },
     /// Copy the database to a file (VACUUM INTO).
     Backup {
         #[arg(long)]
@@ -101,6 +106,15 @@ async fn run() -> anyhow::Result<()> {
         Cmd::Serve => serve().await,
         Cmd::Admin { cmd } => admin(cmd).await,
         Cmd::Backup { out } => backup(&out).await,
+        Cmd::Blog { cmd } => {
+            let (cfg, db) = open_db().await?;
+            let blog = tular_server::blog::BlogCfg::from_env()?;
+            let code = tular_server::blog::cli::run(cmd, db, blog, &cfg.base_url).await?;
+            if code != 0 {
+                std::process::exit(code);
+            }
+            Ok(())
+        }
     }
 }
 
@@ -126,7 +140,8 @@ async fn serve() -> anyhow::Result<()> {
             "hosted mode without TULAR_SMTP_URL: login links are written to the log, anyone who can read the log can sign in as any user"
         );
     }
-    let state = AppState::new(db.clone(), cfg.clone(), secrets.clone(), mailer.clone())?;
+    let state = AppState::new(db.clone(), cfg.clone(), secrets.clone(), mailer.clone())?
+        .with_blog(tular_server::blog::BlogCfg::from_env()?);
 
     let shutdown = CancellationToken::new();
     let worker = tokio::spawn(tular_referral::worker::run(

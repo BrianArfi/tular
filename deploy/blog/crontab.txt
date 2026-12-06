@@ -1,0 +1,9 @@
+# Tular blog: crontab for the server user (times are server local time; the server runs on WIB).
+# The clock publishes posts by itself, nothing here publishes. These two jobs only tell search
+# engines about new posts and warn when the stock runs low.
+
+# every day 07:05 WIB: IndexNow ping for posts that went live at 07:00
+5 7 * * * docker exec tular tular blog ping >> $HOME/tular/blog-ping.log 2>&1
+
+# every Monday 08:00 WIB: stock report; exit code 3 (and an ALERT line) when a language has fewer than 21 days left
+0 8 * * 1 docker exec tular tular blog status --alert-days 21 >> $HOME/tular/blog-status.log 2>&1

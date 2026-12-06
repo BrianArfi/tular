@@ -1,4 +1,4 @@
-use crate::{api, app::AppState, assets, error, mcp, ratelimit, security, web};
+use crate::{api, app::AppState, assets, blog, error, mcp, ratelimit, security, web};
 use axum::{
     Json, Router,
     extract::DefaultBodyLimit,
@@ -23,10 +23,6 @@ async fn healthz() -> Json<serde_json::Value> {
     Json(json!({"ok": true, "version": env!("CARGO_PKG_VERSION")}))
 }
 
-async fn not_found() -> error::AppError {
-    error::AppError::from(tular_core::Error::NotFound)
-}
-
 /// Merge every module router and wrap it in the shared layers.
 pub fn build(state: AppState) -> Router {
     let limits = Arc::new(ratelimit::RateLimits::new(state.cfg.trust_proxy));
@@ -43,8 +39,9 @@ pub fn build(state: AppState) -> Router {
         .merge(web::panel::routes())
         .merge(web::portal::routes())
         .merge(web::admin::routes())
+        .merge(blog::web::routes())
         .merge(assets::routes())
-        .fallback(not_found)
+        .fallback(blog::web::fallback)
         // innermost first
         .layer(middleware::from_fn_with_state(
             limits,
