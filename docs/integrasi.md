@@ -1,6 +1,6 @@
 # Panduan integrasi Tular
 
-Panduan ini buat lo yang sudah punya website (dibikin manual atau pakai AI) dan mau nambahin promo "X orang pertama", kode promo, dan referral 2 lapis. Total waktunya sekitar 15 menit.
+Panduan ini buat lo yang udah punya website (dibikin manual atau pakai AI) dan mau nambahin promo "X orang pertama", kode promo, dan referral 2 lapis. Total waktunya sekitar 15 menit.
 
 Gambaran besarnya:
 
@@ -26,7 +26,7 @@ Di panel, buka situs lo, lalu menu **Integrasi**. Ada tiga jenis key:
 | Rahasia | `tular_sk_` | server lo (checkout, webhook) | **Jangan pernah** |
 | Akun | `tular_ak_` | AI lewat MCP, semua situs di akun | **Jangan pernah** |
 
-Key cuma ditampilkan sekali saat dibuat. Simpan di environment variable server lo, bukan di kode. Kalau bocor, cabut di panel dan bikin yang baru.
+Key cuma muncul sekali saat dibuat. Simpan di environment variable server lo, bukan di kode. Kalau bocor, cabut di panel dan bikin yang baru.
 
 ## 3. Pasang MCP (supaya AI lo bisa ngatur promo)
 
@@ -72,7 +72,7 @@ const q = await Tular.quote({ subtotal: 499000, code: "KOMUNITAS10" });
 console.log(q.total, q.formatted_total, q.discounts);
 ```
 
-Kirim `ref` dan kode promo yang dipakai pembeli ke server lo waktu checkout. Server lo yang akan meneruskannya ke Tular.
+Kirim `ref` dan kode promo yang dipakai pembeli ke server lo waktu checkout. Server lo yang nerusin ke Tular.
 
 ## 5. Hitung harga saat checkout (dari server)
 
@@ -102,11 +102,11 @@ const quote = await res.json();
 
 Buat invoice di payment gateway dengan jumlah `quote.total`. Jangan pakai harga dari browser.
 
-Cuma mau lihat hitungannya tanpa ngunci slot? Hilangkan `reserve`. Itu aman dipanggil dari widget pakai key publik.
+Cuma mau lihat hitungannya tanpa ngunci slot? Buang `reserve`. Itu aman dipanggil dari widget pakai key publik.
 
 ## 6. Catat order setelah bayar sukses
 
-Waktu payment gateway ngabarin pembayaran sukses lewat webhook, **verifikasi dulu tanda tangan webhook-nya** sesuai dokumentasi gateway, baru panggil `POST /v1/conversions`. `order_id` dipakai sebagai kunci: kalau webhook dikirim dua kali, Tular gak akan nyatet dua kali.
+Waktu payment gateway ngabarin pembayaran sukses lewat webhook, **verifikasi dulu tanda tangan webhook-nya** sesuai dokumentasi gateway, baru panggil `POST /v1/conversions`. `order_id` dipakai sebagai kunci, jadi kalau webhook dikirim dua kali, Tular gak akan nyatet dua kali.
 
 ### Midtrans
 
@@ -175,25 +175,25 @@ await fetch("https://tular.brianarfi.com/v1/conversions", {
 
 Responsnya berisi `share_kit` dan `share_token` kalau pembeli otomatis didaftarkan jadi affiliate. Simpan `share_token` di order lo, dipakai di langkah berikutnya.
 
-Kalau lo gak pakai `quote_id` (misalnya pembayaran di luar checkout lo), kirim `code` dan `ref` langsung. Tular akan memvalidasi dan memakai slot promonya.
+Kalau lo gak pakai `quote_id` (misalnya pembayaran di luar checkout lo), kirim `code` dan `ref` langsung. Tular bakal ngevalidasi dan makai slot promonya.
 
-## 7. Tampilkan kartu ajak teman
+## 7. Munculin kartu ajak teman
 
-Di halaman terima kasih, tampilkan kartu share dengan token tadi:
+Di halaman terima kasih, munculin kartu share pakai token tadi:
 
 ```html
 <script src="https://tular.brianarfi.com/w.js" data-key="tular_pk_..." defer></script>
 <div data-tular-share data-token="ISI_SHARE_TOKEN_DARI_ORDER"></div>
 ```
 
-Pembeli melihat pesan siap kirim dan tombol WhatsApp, Telegram, X, dan Salin. Contoh lengkapnya ada di `/demo` dan `/demo/thank-you`.
+Pembeli bakal lihat pesan siap kirim dan tombol WhatsApp, Telegram, X, dan Salin. Contoh lengkapnya ada di `/demo` dan `/demo/thank-you`.
 
 ## 8. Catat order manual
 
 Gak punya backend? Ada dua cara:
 
 - **Panel**: menu **Konversi**, isi form order manual (nomor order, jumlah, email pembeli, kode atau ref kalau ada).
-- **AI lewat MCP**: bilang "catat order INV-102, Rp199.000, atas nama Budi, email budi@example.com, pakai kode KOMUNITAS10". AI memanggil `record_conversion`.
+- **AI lewat MCP**: bilang "catat order INV-102, Rp199.000, atas nama Budi, email budi@example.com, pakai kode KOMUNITAS10". AI yang manggil `record_conversion`.
 
 ## 9. Tes sebelum live
 
@@ -206,15 +206,15 @@ curl -s https://tular.brianarfi.com/v1/quote \
   -d '{"subtotal": 499000, "code": "KOMUNITAS10"}'
 ```
 
-Lalu catat satu order percobaan (nomor order `TEST-1`), cek muncul di panel, dan refund dari panel kalau sudah.
+Lalu catat satu order percobaan (nomor order `TEST-1`), cek muncul di panel, dan refund dari panel kalau udah.
 
 ## 10. Kalau ada masalah
 
 | Gejala | Penyebab biasa |
 |---|---|
-| 401 `unauthorized` | key salah, sudah dicabut, atau kurang `Bearer ` di depan |
-| 403 `reserve_requires_secret_key` | `reserve: true` dipanggil dari browser; pindahkan ke server |
-| 402 `limit_exceeded` | batas paket tercapai (situs, promo aktif); upgrade atau arsipkan promo lama |
+| 401 `unauthorized` | key salah, udah dicabut, atau kurang `Bearer ` di depan |
+| 403 `reserve_requires_secret_key` | `reserve: true` dipanggil dari browser; pindahin ke server |
+| 402 `limit_exceeded` | batas paket tercapai (situs, promo aktif); upgrade atau arsipin promo lama |
 | Slot gak berkurang | `reserve` belum dipakai, atau order belum dicatat lewat `/v1/conversions` |
 | Komisi gak muncul | order gak punya `ref` atau kode affiliate, atau program belum aktif |
 | Widget gak muncul | cek konsol browser; `data-key` kosong, atau asal situs belum masuk daftar origin yang diizinkan di Pengaturan |
