@@ -294,7 +294,7 @@ async fn article_markup_seo_and_safety() {
     assert!(html.contains("<h2 id=\"bagian-1-soal-kw-hostile\">"));
     assert!(html.contains("href=\"#bagian-1-soal-kw-hostile\""));
     assert!(html.contains("<details>") && html.contains("Jawaban dua."));
-    assert!(html.contains("href=\"/#ai\"") && html.contains("href=\"/demo\""));
+    assert!(html.contains("href=\"/#connect\"") && html.contains("href=\"/demo\""));
     assert!(html.contains("/blog/sibling") && html.contains("Baca juga"));
     assert!(html.contains("blog-pn"), "prev/next present");
     assert!(html.contains("href=\"/blog/hostile.md\""));
@@ -305,7 +305,7 @@ async fn article_markup_seo_and_safety() {
     assert!(
         en.contains("<html lang=\"en\">")
             && en.contains("content=\"en_US\"")
-            && en.contains("href=\"/en#ai\"")
+            && en.contains("href=\"/en#connect\"")
             && en.contains("min read")
     );
     assert!(en.contains("panel-overview-en.webp"));
