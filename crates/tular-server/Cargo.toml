@@ -41,6 +41,8 @@ utoipa.workspace = true
 utoipa-scalar.workspace = true
 schemars.workspace = true
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+fancy-regex.workspace = true
+futures.workspace = true
 
 [dev-dependencies]
 tular-core = { workspace = true, features = ["testing"] }

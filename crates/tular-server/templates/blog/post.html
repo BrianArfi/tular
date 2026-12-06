@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="{{ m.lang }}">
+<head>
+{% include "blog/head.html" %}
+</head>
+<body class="lp">
+{% include "public/header.html" %}
+<main class="container-t blog-wrap">
+  {% if preview %}<p class="blog-preview" role="status">{{ tr.t("blog.preview") }}</p>{% endif %}
+  <article class="blog-article">
+    <nav class="blog-crumbs" aria-label="breadcrumb">
+      <a href="{{ index_href }}">{{ tr.t("blog.title") }}</a>
+    </nav>
+    <header class="blog-head">
+      <div class="blog-meta">
+        {% if pillar != "" %}<span class="blog-chip">{{ pillar }}</span>{% endif %}
+        <time datetime="{{ iso }}">{{ date }}</time>
+        <span>{{ minutes }}</span>
+      </div>
+      <h1 class="blog-title">{{ title }}</h1>
+    </header>
+    {% if toc.len() > 1 %}
+    <nav class="blog-toc" aria-labelledby="toc-h">
+      <p class="blog-toc-h" id="toc-h">{{ tr.t("blog.toc") }}</p>
+      <ol>
+        {% for t in toc %}<li><a href="#{{ t.id }}">{{ t.text }}</a></li>
+        {% endfor %}
+      </ol>
+    </nav>
+    {% endif %}
+    <div class="blog-body">{{ body|safe }}</div>
+    {% if !faq.is_empty() %}
+    <section class="blog-faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">{{ tr.t("blog.faq") }}</h2>
+      {% for f in faq %}
+      <details>
+        <summary>{{ f.q }}</summary>
+        <p>{{ f.a }}</p>
+      </details>
+      {% endfor %}
+    </section>
+    {% endif %}
+    <aside class="blog-cta" aria-labelledby="cta-h">
+      <h2 id="cta-h">{{ tr.t("blog.cta.title") }}</h2>
+      <p>{{ tr.t("blog.cta.body") }}</p>
+      <div class="blog-cta-actions">
+        <a class="btn btn-primary" href="{{ connect_href }}">{{ tr.t("blog.cta.connect") }}</a>
+        <a class="btn btn-secondary" href="{{ demo_href }}">{{ tr.t("blog.cta.demo") }}</a>
+      </div>
+    </aside>
+    <p class="blog-md"><a href="{{ md_href }}" type="text/markdown">{{ tr.t("blog.md") }}</a></p>
+  </article>
+  {% if !related.is_empty() %}
+  <section class="blog-related" aria-labelledby="rel-h">
+    <h2 id="rel-h">{{ tr.t("blog.related") }}</h2>
+    <ul class="blog-list">
+      {% for c in related %}
+      <li class="blog-card">
+        <div class="blog-meta"><time datetime="{{ c.iso }}">{{ c.date }}</time><span>{{ c.minutes }}</span></div>
+        <h3 class="blog-card-title"><a href="{{ c.href }}">{{ c.title }}</a></h3>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if prev.is_some() || next.is_some() %}
+  <nav class="blog-pager blog-prevnext" aria-label="{{ tr.t("blog.title") }}">
+    {% if let Some(c) = prev %}<a class="blog-pn" href="{{ c.href }}"><span>{{ tr.t("blog.prev") }}</span>{{ c.title }}</a>{% else %}<span></span>{% endif %}
+    {% if let Some(c) = next %}<a class="blog-pn blog-pn-next" href="{{ c.href }}"><span>{{ tr.t("blog.next") }}</span>{{ c.title }}</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+</main>
+{% include "public/footer.html" %}
+</body>
+</html>

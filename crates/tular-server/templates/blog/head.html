@@ -1,0 +1,27 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<title>{{ h.title }}</title>
+<meta name="description" content="{{ h.description }}">
+{% if h.noindex %}<meta name="robots" content="noindex,nofollow">{% endif %}
+<link rel="canonical" href="{{ h.canonical }}">
+{% for a in h.alternates %}<link rel="alternate" hreflang="{{ a.0 }}" href="{{ a.1 }}">
+{% endfor %}<link rel="alternate" type="application/rss+xml" title="Tular" href="{{ h.rss }}">
+<meta property="og:type" content="{{ h.og_type }}">
+<meta property="og:site_name" content="Tular">
+<meta property="og:locale" content="{{ h.locale }}">
+<meta property="og:title" content="{{ h.title }}">
+<meta property="og:description" content="{{ h.description }}">
+<meta property="og:url" content="{{ h.canonical }}">
+<meta property="og:image" content="{{ h.og_image }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ h.title }}">
+<meta name="twitter:description" content="{{ h.description }}">
+<meta name="twitter:image" content="{{ h.og_image }}">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/landing.css">
+<link rel="stylesheet" href="/static/blog.css">
+{% for j in h.jsonld %}<script type="application/ld+json">{{ j|safe }}</script>
+{% endfor %}<script src="/static/app.js" defer></script>

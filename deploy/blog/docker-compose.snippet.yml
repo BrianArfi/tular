@@ -1,0 +1,12 @@
+# Merge into docker-compose.prod.yml (service name tular).
+# ANTHROPIC_API_KEY comes from the server's existing secrets env file (already an env_file of this service).
+services:
+  tular:
+    volumes:
+      - ~/tular/blog:/blog:ro
+    environment:
+      TULAR_BLOG_DIR: /blog
+      # optional
+      # TULAR_BLOG_BUDGET_USD: "75"
+      # TULAR_BLOG_MODEL: claude-opus-5-5
+      # TULAR_INDEXNOW_KEY: <32 hex characters>

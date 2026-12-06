@@ -340,7 +340,15 @@ async fn docs_mcp_en(State(st): State<AppState>) -> AppResult<Response> {
     Ok(cached(render(page)?.into_response()))
 }
 
-fn text(body: &'static str) -> Response {
+async fn llms(State(st): State<AppState>) -> Response {
+    owned_text(crate::blog::web::llms_with_blog(&st, LLMS_TXT).await)
+}
+
+async fn llms_full(State(st): State<AppState>) -> Response {
+    owned_text(crate::blog::web::llms_with_blog(&st, LLMS_FULL_TXT).await)
+}
+
+fn owned_text(body: String) -> Response {
     cached(
         (
             [(
@@ -351,14 +359,6 @@ fn text(body: &'static str) -> Response {
         )
             .into_response(),
     )
-}
-
-async fn llms() -> Response {
-    text(LLMS_TXT)
-}
-
-async fn llms_full() -> Response {
-    text(LLMS_FULL_TXT)
 }
 
 async fn widget() -> Response {

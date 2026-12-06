@@ -9,6 +9,8 @@ pub struct AppState {
     pub secrets: Arc<Secrets>,
     pub mailer: Arc<dyn Mailer>,
     pub http: reqwest::Client,
+    /// Blog settings; `None` = blog off (all blog routes 404).
+    pub blog: Option<Arc<crate::blog::BlogCfg>>,
 }
 
 impl AppState {
@@ -29,6 +31,13 @@ impl AppState {
             secrets,
             mailer,
             http,
+            blog: None,
         })
+    }
+
+    /// Turn the blog on (or off) for this state.
+    pub fn with_blog(mut self, blog: Option<crate::blog::BlogCfg>) -> Self {
+        self.blog = blog.map(Arc::new);
+        self
     }
 }
