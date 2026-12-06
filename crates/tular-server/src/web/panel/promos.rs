@@ -52,7 +52,13 @@ fn discount_label(tr: Tr, site: &Site, p: &Promo) -> String {
         DiscountType::Percent => {
             let base = pct_label(tr, p.value);
             match p.max_discount {
-                Some(m) => tr.tf2("panel.promos.discount.max", "pct", &base, "amount", &money(m)),
+                Some(m) => tr.tf2(
+                    "panel.promos.discount.max",
+                    "pct",
+                    &base,
+                    "amount",
+                    &money(m),
+                ),
                 None => base,
             }
         }
@@ -490,7 +496,11 @@ async fn form_page(
     let products_hint = if skus.is_empty() {
         tr.t("panel.promos.f.products_hint")
     } else {
-        tr.tf1("panel.promos.f.products_hint_skus", "skus", &skus.join(", "))
+        tr.tf1(
+            "panel.promos.f.products_hint_skus",
+            "skus",
+            &skus.join(", "),
+        )
     };
     let (slots_html, uses_text) = match promo {
         Some(p) => {

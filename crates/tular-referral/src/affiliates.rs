@@ -303,9 +303,7 @@ pub(crate) fn affiliate_vars(
         })
         .unwrap_or_else(|| "0%".to_string());
     let komisi = eff_l1(a, p)
-        .map(|(t, v)| {
-            templates::rate_text(site.locale, util::rate_str(t), v, &site.currency, exp)
-        })
+        .map(|(t, v)| templates::rate_text(site.locale, util::rate_str(t), v, &site.currency, exp))
         .unwrap_or_else(|| "0%".to_string());
     let mut v = Vars::new();
     v.insert("nama".into(), a.name.clone());

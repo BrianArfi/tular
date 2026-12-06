@@ -766,11 +766,7 @@ async fn join_submit(
                     text: if pending {
                         tr.t("portal.join.done_pending_text")
                     } else {
-                        tr.tf1(
-                            "portal.join.done_active_text",
-                            "code",
-                            &c.affiliate.code,
-                        )
+                        tr.tf1("portal.join.done_active_text", "code", &c.affiliate.code)
                     },
                     portal_url: c.portal_url,
                 };

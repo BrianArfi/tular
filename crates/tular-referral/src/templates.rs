@@ -70,27 +70,27 @@ pub fn defaults_for(locale: Locale, kind: TemplateKind) -> Template {
     let (subject, body, delay_hours) = match (locale, kind) {
         (Locale::Id, TemplateKind::Share) => (
             "",
-            "Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapat diskon {diskon_teman}: {link}",
+            "Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapet diskon {diskon_teman}: {link}",
             0,
         ),
         (Locale::Id, TemplateKind::ThankYouEmail) => (
-            "Makasih udah beli {produk}, ini link ajak teman kamu",
-            "Halo {nama},\n\nMakasih udah beli {produk}. Ini link khusus buat kamu: {link}\n\nTeman kamu dapat diskon {diskon_teman}, kamu dapat komisi {komisi} tiap ada yang beli lewat link ini.\n\nLihat hasil ajakan dan komisi kamu: {portal}\n\nSampai ketemu lagi,\n{situs}",
+            "Makasih udah beli {produk}, ini link buat ngajak teman kamu",
+            "Halo {nama},\n\nMakasih udah beli {produk}. Ini link khusus buat kamu: {link}\n\nTeman kamu dapet diskon {diskon_teman}, kamu dapet komisi {komisi} tiap ada yang beli lewat link ini.\n\nLihat hasil ajakan dan komisi kamu: {portal}\n\nSampai ketemu lagi,\n{situs}",
             0,
         ),
         (Locale::Id, TemplateKind::ReminderEmail) => (
             "Ada teman yang butuh {produk} juga?",
-            "Halo {nama},\n\nKalau {produk} udah kepake buat kamu, mungkin ada teman yang lagi cari hal yang sama. Bagikan ilmunya lewat link kamu: {link}\n\nSejauh ini udah {jumlah_ajak} orang yang kamu ajak.\n\nTerima kasih,\n{situs}",
+            "Halo {nama},\n\nKalau {produk} udah kepake buat kamu, mungkin ada teman yang lagi cari hal yang sama. Bagiin ilmunya lewat link kamu: {link}\n\nSejauh ini udah {jumlah_ajak} orang yang kamu ajak.\n\nTerima kasih,\n{situs}",
             72,
         ),
         (Locale::Id, TemplateKind::PayoutPaidEmail) => (
             "Komisi {jumlah} udah dibayar",
-            "Halo {nama},\n\nKomisi kamu sebesar {jumlah} udah kami bayarkan. Cek rekening atau e-wallet kamu ya.\n\nTerima kasih udah ikut ajak teman ke {situs}.",
+            "Halo {nama},\n\nKomisi kamu {jumlah} udah kami bayar. Cek rekening atau e-wallet kamu ya.\n\nTerima kasih udah ngajak teman ke {situs}.",
             0,
         ),
         (Locale::Id, TemplateKind::PortalLinkEmail) => (
             "Link portal affiliate kamu di {situs}",
-            "Halo {nama},\n\nIni link portal affiliate kamu: {portal}\n\nLink lama udah nggak berlaku. Jangan bagikan link ini ke siapa pun.\n\n{situs}",
+            "Halo {nama},\n\nIni link portal affiliate kamu: {portal}\n\nLink lama udah nggak berlaku. Jangan kasih link ini ke siapa pun.\n\n{situs}",
             0,
         ),
         (Locale::En, TemplateKind::Share) => (
@@ -146,7 +146,9 @@ pub fn email_footer(locale: Locale) -> &'static str {
 pub fn rate_text(locale: Locale, kind: &str, value: i64, currency: &str, exponent: u32) -> String {
     match (locale, kind) {
         (Locale::Id, _) => money::fmt_rate(kind, value, currency, exponent),
-        (Locale::En, "percent") => money::fmt_rate(kind, value, currency, exponent).replace(',', "."),
+        (Locale::En, "percent") => {
+            money::fmt_rate(kind, value, currency, exponent).replace(',', ".")
+        }
         (Locale::En, _) => tular_core::i18n::fmt_money(locale, value, currency, exponent),
     }
 }
@@ -384,7 +386,10 @@ pub async fn preview(
         ("komisi", "20%".to_string()),
         ("portal", format!("{}/a/sample-token", cfg.base_url)),
         ("sisa_slot", "12".to_string()),
-        ("jumlah", tular_core::i18n::fmt_money(site.locale, 150_000, &site.currency, exp)),
+        (
+            "jumlah",
+            tular_core::i18n::fmt_money(site.locale, 150_000, &site.currency, exp),
+        ),
         ("jumlah_ajak", "3".to_string()),
     ] {
         vars.insert(k.to_string(), v);

@@ -103,6 +103,9 @@ impl H {
         let mut b = Request::builder().uri(path);
         if let Some(u) = u {
             b = b.header(header::COOKIE, &u.cookie);
+        } else {
+            // Anonymous requests default to Indonesian so the older tests keep their strings.
+            b = b.header(header::ACCEPT_LANGUAGE, "id");
         }
         self.send(b.body(Body::empty()).unwrap()).await
     }
@@ -128,6 +131,9 @@ impl H {
             .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded");
         if let Some(u) = u {
             b = b.header(header::COOKIE, &u.cookie);
+        } else {
+            // Anonymous requests default to Indonesian so the older tests keep their strings.
+            b = b.header(header::ACCEPT_LANGUAGE, "id");
         }
         self.send(b.body(Body::from(ser.finish())).unwrap()).await
     }

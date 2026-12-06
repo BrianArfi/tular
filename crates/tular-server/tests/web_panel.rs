@@ -1035,3 +1035,41 @@ async fn affiliates_pages() {
     assert_eq!(res.status(), StatusCode::OK);
     assert!(body(res).await.contains("Link portal baru"));
 }
+
+/// An English account sees the English panel; the ID | EN switch saves the language and
+/// the very next page follows it.
+#[tokio::test]
+async fn english_panel_and_language_switch() {
+    let h = harness().await;
+    let u = h.user("en@example.com", Plan::Pro).await;
+    let acc = tular_core::accounts::set_locale(&h.state.db, &u.account.id, tular_core::Locale::En)
+        .await
+        .unwrap();
+    let u = h.session_for(acc).await;
+    let (site, _ctx) = h.site_for(&u, "Shop EN").await;
+    let s = &site.slug;
+    for (path, en, id) in [
+        (format!("/panel/s/{s}"), "Promos", "Pengaturan"),
+        (format!("/panel/s/{s}/promos"), "Promos", "Tambah promo"),
+        (format!("/panel/s/{s}/settings"), "Settings", "Pengaturan"),
+        ("/panel/account".to_string(), "Account", "Akun kamu"),
+    ] {
+        let res = h.get(&path, Some(&u)).await;
+        assert_eq!(res.status(), StatusCode::OK, "{path}");
+        let page = body(res).await;
+        assert!(page.contains("<html lang=\"en\""), "{path}: lang attr");
+        assert!(page.contains(en), "{path}: expected {en}");
+        assert!(!page.contains(id), "{path}: Indonesian leaked: {id}");
+    }
+
+    // Switch to Indonesian: saved on the account, next page is Indonesian.
+    let res = h.post_as("/panel/lang", &u, &[("locale", "id")]).await;
+    assert_eq!(res.status(), StatusCode::SEE_OTHER);
+    let saved = tular_core::accounts::get(&h.state.db, &u.account.id)
+        .await
+        .unwrap();
+    assert_eq!(saved.locale, tular_core::Locale::Id);
+    let page = body(h.get(&format!("/panel/s/{s}/settings"), Some(&u)).await).await;
+    assert!(page.contains("<html lang=\"id\""));
+    assert!(page.contains("Pengaturan"));
+}

@@ -197,14 +197,7 @@ pub async fn create_key(
     let tr = cx.tr;
     let name = p.name.trim().to_string();
     if name.is_empty() || name.chars().count() > 80 {
-        let mut res = build(
-            &state,
-            cx,
-            None,
-            name,
-            tr.t("panel.int.key_name_err"),
-        )
-        .await?;
+        let mut res = build(&state, cx, None, name, tr.t("panel.int.key_name_err")).await?;
         *res.status_mut() = StatusCode::UNPROCESSABLE_ENTITY;
         return Ok(res);
     }

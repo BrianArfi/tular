@@ -163,9 +163,15 @@ mod tests {
         assert_eq!(job("failed").0, "Gagal");
         assert_eq!(referral("completed", "pending").0, "Tertahan");
         assert_eq!(referral("refunded", "reversed").0, "Refund");
-        assert_eq!(commission_l(Locale::En, CommissionStatus::Pending).0, "On hold");
+        assert_eq!(
+            commission_l(Locale::En, CommissionStatus::Pending).0,
+            "On hold"
+        );
         assert_eq!(payout_l(Locale::En, PayoutStatus::Rejected).0, "Rejected");
         assert_eq!(referral_l(Locale::En, "refunded", "paid").0, "Refunded");
-        assert_eq!(affiliate_l(Locale::En, AffiliateStatus::Pending).0, "Pending");
+        assert_eq!(
+            affiliate_l(Locale::En, AffiliateStatus::Pending).0,
+            "Pending"
+        );
     }
 }

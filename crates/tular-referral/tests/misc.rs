@@ -288,7 +288,7 @@ async fn webhook_delivery_is_signed_and_emails_go_out() {
     assert_eq!(mails[0].to, "budi@x.dev");
     assert_eq!(
         mails[0].subject,
-        "Makasih udah beli Kelas Contoh, ini link ajak teman kamu"
+        "Makasih udah beli Kelas Contoh, ini link buat ngajak teman kamu"
     );
     assert!(mails[0].text.contains("Halo budi,"));
     assert!(mails[0].text.contains(&r.share_kit.as_ref().unwrap().link));
@@ -391,7 +391,7 @@ async fn template_defaults_and_render_all_variables() {
     let share = templates::defaults(TemplateKind::Share);
     assert_eq!(
         share.body,
-        "Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapat diskon {diskon_teman}: {link}"
+        "Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapet diskon {diskon_teman}: {link}"
     );
     assert_eq!(
         templates::defaults(TemplateKind::ReminderEmail).delay_hours,
@@ -496,7 +496,7 @@ async fn template_defaults_and_render_all_variables() {
     assert!(!r.body.contains("{portal}"));
     assert!(!r.body.contains("\n\n\n"));
     assert!(r.body.contains(
-        "Teman kamu dapat diskon 10%, kamu dapat komisi 20% tiap ada yang beli lewat link ini."
+        "Teman kamu dapet diskon 10%, kamu dapet komisi 20% tiap ada yang beli lewat link ini."
     ));
     let r = templates::render(
         &e.db,

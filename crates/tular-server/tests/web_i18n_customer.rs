@@ -63,6 +63,7 @@ async fn portal_renders_english_for_an_en_site() {
     assert!(page.contains("I just joined"), "share message is English");
     assert!(page.contains("Powered by"));
     assert!(!page.contains("Halo, Rina") && !page.contains("Bagikan link lo"));
+    assert!(!page.contains("Salin"), "copy button is translated");
     assert!(!page.contains('\u{2014}') && !page.contains('\u{2013}'));
 }
 
@@ -109,16 +110,29 @@ async fn english_demo_pages_are_served() {
         assert_eq!(res.status(), StatusCode::OK, "{path}");
         let html = body(res).await;
         assert!(html.contains("<html lang=\"en\">"), "{path}");
-        assert!(!html.contains("%%DEMO") || path.ends_with("thank-you"), "{path}");
-        assert!(!html.contains("<script>") && !html.contains(" style=\""), "CSP {path}");
+        assert!(
+            !html.contains("%%DEMO") || path.ends_with("thank-you"),
+            "{path}"
+        );
+        assert!(
+            !html.contains("<script>") && !html.contains(" style=\""),
+            "CSP {path}"
+        );
         assert!(!html.contains('\u{2014}') && !html.contains('\u{2013}'));
     }
     let html = body(h.get("/en/demo", None).await).await;
     assert!(html.contains("AI Class for Beginners"));
     assert!(html.contains("{remaining} of {total} left"));
-    assert!(html.contains("href=\"/demo\""), "link back to the Indonesian demo");
+    assert!(
+        html.contains("href=\"/demo\""),
+        "link back to the Indonesian demo"
+    );
     // the Indonesian demo links to the English one
-    assert!(body(h.get("/demo", None).await).await.contains("href=\"/en/demo\""));
+    assert!(
+        body(h.get("/demo", None).await)
+            .await
+            .contains("href=\"/en/demo\"")
+    );
 }
 
 #[tokio::test]
@@ -142,11 +156,20 @@ async fn english_checkout_lands_on_the_english_thank_you_page() {
         )
         .await;
     assert_eq!(res.status(), StatusCode::SEE_OTHER);
-    assert!(location(&res).starts_with("/en/demo/thank-you?"), "{}", location(&res));
+    assert!(
+        location(&res).starts_with("/en/demo/thank-you?"),
+        "{}",
+        location(&res)
+    );
     let page = body(h.get(&location(&res), None).await).await;
     assert!(page.contains("Open your affiliate portal"), "{page}");
     let res = h
-        .post("/demo/checkout", None, None, &[("name", ""), ("lang", "en")])
+        .post(
+            "/demo/checkout",
+            None,
+            None,
+            &[("name", ""), ("lang", "en")],
+        )
         .await;
     assert_eq!(res.status(), StatusCode::BAD_REQUEST);
 }

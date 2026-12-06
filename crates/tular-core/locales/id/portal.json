@@ -1,4 +1,5 @@
 {
+  "portal.meta.description": "Portal affiliate: pantau klik, komisi, dan minta pencairan.",
   "portal.home.title": "Portal affiliate {site}",
   "portal.home.eyebrow": "Portal affiliate",
   "portal.home.hello": "Halo, {name}",
@@ -115,5 +116,7 @@
   "portal.err.conflict": "Data yang sama sudah ada, misalnya email atau nomor yang kepakai.",
   "portal.err.too_long": "Teksnya kepanjangan.",
   "portal.err.csrf_invalid": "Sesi form kedaluwarsa. Muat ulang halaman.",
-  "portal.err.generic": "Isian ini belum valid. Cek lagi ya."
+  "portal.err.generic": "Isian ini belum valid. Cek lagi ya.",
+  "portal.copy.label": "Salin",
+  "portal.copy.aria": "Salin link"
 }

@@ -709,8 +709,8 @@ Refund: status refunded, refunded_at; commissions pending/approved -> reversed; 
 Worker loop: tick every 2 s for jobs, periodic tasks every 60 s.
 
 ### Template defaults (Indonesian, "kamu", no dashes)
-- share: `Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapat diskon {diskon_teman}: {link}` ; when branding on, append `\n\nvia tular.brianarfi.com`.
-- thank_you_email subject `Makasih udah beli {produk}, ini link ajak teman kamu`; body: greeting {nama}, link {link}, "Teman kamu dapat diskon {diskon_teman}, kamu dapat komisi {komisi} tiap ada yang beli lewat link ini.", portal line `Lihat hasil ajakan dan komisi kamu: {portal}` (only when portal known, else omit line), short closing.
+- share: `Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapet diskon {diskon_teman}: {link}` ; when branding on, append `\n\nvia tular.brianarfi.com`.
+- thank_you_email subject `Makasih udah beli {produk}, ini link buat ngajak teman kamu`; body: greeting {nama}, link {link}, "Teman kamu dapat diskon {diskon_teman}, kamu dapat komisi {komisi} tiap ada yang beli lewat link ini.", portal line `Lihat hasil ajakan dan komisi kamu: {portal}` (only when portal known, else omit line), short closing.
 - reminder_email (delay 72 h) subject `Ada teman yang butuh {produk} juga?`; body nudges to share the same knowledge, includes {link} and {jumlah_ajak} so far.
 - payout_paid_email subject `Komisi {jumlah} udah dibayar`; portal_link_email subject `Link portal affiliate kamu di {situs}`.
 Variables: `{nama} {produk} {situs} {link} {kode} {diskon_teman} {komisi} {portal} {sisa_slot} {jumlah} {jumlah_ajak}`. Rendering = plain `{var}` replacement, unknown vars left as-is, no HTML (plain-text emails only).

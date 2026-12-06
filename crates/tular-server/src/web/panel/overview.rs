@@ -147,7 +147,11 @@ pub async fn page(
         FunnelStep {
             label: t("funnel.clicks"),
             value: tr.int(o.clicks),
-            aria: tr.tf1("panel.overview.funnel.clicks_aria", "n", &o.clicks.to_string()),
+            aria: tr.tf1(
+                "panel.overview.funnel.clicks_aria",
+                "n",
+                &o.clicks.to_string(),
+            ),
             w: w_of(o.clicks),
         },
         FunnelStep {
@@ -163,7 +167,11 @@ pub async fn page(
         FunnelStep {
             label: t("funnel.orders"),
             value: tr.int(o.orders),
-            aria: tr.tf1("panel.overview.funnel.orders_aria", "n", &o.orders.to_string()),
+            aria: tr.tf1(
+                "panel.overview.funnel.orders_aria",
+                "n",
+                &o.orders.to_string(),
+            ),
             w: w_of(o.orders),
         },
     ];

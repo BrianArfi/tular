@@ -500,7 +500,13 @@ fn limit_text(tr: Tr, what: &str, limit: i64) -> String {
     if limit == 0 {
         tr.tf1("panel.limit.none", "what", &name)
     } else {
-        tr.tf2("panel.limit.max", "what", &name, "limit", &limit.to_string())
+        tr.tf2(
+            "panel.limit.max",
+            "what",
+            &name,
+            "limit",
+            &limit.to_string(),
+        )
     }
 }
 
@@ -814,7 +820,10 @@ mod tests {
         assert_eq!(parse_percent("101"), None);
         assert_eq!(parse_percent("abc"), None);
         assert_eq!(parse_percent(""), None);
-        let (id, en) = (Tr::new(tular_core::Locale::Id), Tr::new(tular_core::Locale::En));
+        let (id, en) = (
+            Tr::new(tular_core::Locale::Id),
+            Tr::new(tular_core::Locale::En),
+        );
         assert_eq!(percent_input(id, 1250), "12,5");
         assert_eq!(percent_input(en, 1250), "12.5");
         assert_eq!(percent_input(id, 1000), "10");
@@ -850,7 +859,10 @@ mod tests {
 
     #[test]
     fn compact_labels() {
-        let (id, en) = (Tr::new(tular_core::Locale::Id), Tr::new(tular_core::Locale::En));
+        let (id, en) = (
+            Tr::new(tular_core::Locale::Id),
+            Tr::new(tular_core::Locale::En),
+        );
         assert_eq!(compact(id, 1_500_000), "1,5jt");
         assert_eq!(compact(en, 1_500_000), "1.5M");
         assert_eq!(compact(id, 200_000), "200rb");

@@ -23,7 +23,10 @@ fn vars(english: bool) -> Vars {
 }
 
 fn no_braces_left(s: &str) {
-    assert!(!s.contains('{') && !s.contains('}'), "unrendered variable in {s:?}");
+    assert!(
+        !s.contains('{') && !s.contains('}'),
+        "unrendered variable in {s:?}"
+    );
 }
 
 #[test]
@@ -62,7 +65,7 @@ fn indonesian_defaults_accept_english_aliases_and_stay_as_they_were() {
     let share = templates::defaults(TemplateKind::Share);
     assert_eq!(
         share.body,
-        "Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapat diskon {diskon_teman}: {link}"
+        "Aku baru ikut {produk} dan beneran kepake. Pakai link ini biar kamu dapet diskon {diskon_teman}: {link}"
     );
     for kind in TemplateKind::ALL {
         let t = templates::defaults_for(Locale::Id, kind);
@@ -85,10 +88,22 @@ fn indonesian_defaults_accept_english_aliases_and_stay_as_they_were() {
 
 #[test]
 fn rate_text_follows_the_site_language() {
-    assert_eq!(templates::rate_text(Locale::Id, "percent", 1250, "IDR", 0), "12,5%");
-    assert_eq!(templates::rate_text(Locale::En, "percent", 1250, "IDR", 0), "12.5%");
-    assert_eq!(templates::rate_text(Locale::En, "fixed", 1250, "USD", 2), "$12.50");
-    assert_eq!(templates::rate_text(Locale::En, "fixed", 50_000, "IDR", 0), "Rp50.000");
+    assert_eq!(
+        templates::rate_text(Locale::Id, "percent", 1250, "IDR", 0),
+        "12,5%"
+    );
+    assert_eq!(
+        templates::rate_text(Locale::En, "percent", 1250, "IDR", 0),
+        "12.5%"
+    );
+    assert_eq!(
+        templates::rate_text(Locale::En, "fixed", 1250, "USD", 2),
+        "$12.50"
+    );
+    assert_eq!(
+        templates::rate_text(Locale::En, "fixed", 50_000, "IDR", 0),
+        "Rp50.000"
+    );
 }
 
 #[test]

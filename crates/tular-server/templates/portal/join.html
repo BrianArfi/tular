@@ -3,6 +3,7 @@
 {% import "panel/_f.html" as f %}
 {% block lang %}{{ tr.lang() }}{% endblock %}
 {% block title %}{{ tr.tf1("portal.join.title", "site", site_name) }}{% endblock %}
+{% block description %}{{ tr.t("portal.meta.description") }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
 <main class="auth-card">
@@ -10,7 +11,7 @@
   {% if let Some(r) = done %}
     <h1 class="mt-3 text-3xl">{{ r.title }}</h1>
     <p class="mt-2 text-slate-600">{{ r.text }}</p>
-    <div class="secret-box mt-5"><p class="font-bold text-slate-900">{{ tr.t("portal.join.link_title") }}</p><p class="mt-1 text-sm text-slate-700">{{ tr.t("portal.join.link_text") }}</p><div class="mt-3">{{ ui::code("portal-link", r.portal_url) }}</div></div>
+    <div class="secret-box mt-5"><p class="font-bold text-slate-900">{{ tr.t("portal.join.link_title") }}</p><p class="mt-1 text-sm text-slate-700">{{ tr.t("portal.join.link_text") }}</p><div class="mt-3"><div class="code"><pre id="portal-link"><code>{{ r.portal_url }}</code></pre><button type="button" class="copy" data-copy-target="portal-link" aria-label="{{ tr.t("portal.copy.aria") }}">{{ tr.t("portal.copy.label") }}</button></div></div></div>
     <p class="mt-4"><a class="btn btn-primary" href="{{ r.portal_url }}">{{ tr.t("portal.join.open_portal") }}</a></p>
   {% else if !open %}
     <h1 class="mt-3 text-3xl">{{ tr.t("portal.join.closed_title") }}</h1>

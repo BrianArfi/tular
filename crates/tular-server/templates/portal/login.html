@@ -2,6 +2,7 @@
 {% import "panel/_f.html" as f %}
 {% block lang %}{{ tr.lang() }}{% endblock %}
 {% block title %}{{ tr.tf1("portal.login.title", "site", site_name) }}{% endblock %}
+{% block description %}{{ tr.t("portal.meta.description") }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
 <main class="auth-card">

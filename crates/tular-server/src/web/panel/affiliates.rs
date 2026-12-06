@@ -359,7 +359,11 @@ async fn build_detail(
         Tile {
             label: tr.t("panel.overview.tile.approved"),
             value: m(st.approved),
-            hint: tr.tf1("panel.affiliates.hint.available", "amount", &m(st.available)),
+            hint: tr.tf1(
+                "panel.affiliates.hint.available",
+                "amount",
+                &m(st.available),
+            ),
         },
         Tile {
             label: tr.t("panel.affiliates.tile.requested"),

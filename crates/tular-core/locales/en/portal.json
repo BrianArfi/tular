@@ -1,4 +1,5 @@
 {
+  "portal.meta.description": "Affiliate portal: track clicks and commission, and request a payout.",
   "portal.home.title": "{site} affiliate portal",
   "portal.home.eyebrow": "Affiliate portal",
   "portal.home.hello": "Hi, {name}",
@@ -115,5 +116,7 @@
   "portal.err.conflict": "This already exists, for example the email or number is in use.",
   "portal.err.too_long": "That text is too long.",
   "portal.err.csrf_invalid": "Your form session expired. Reload the page.",
-  "portal.err.generic": "This field is not valid. Please check it."
+  "portal.err.generic": "This field is not valid. Please check it.",
+  "portal.copy.label": "Copy",
+  "portal.copy.aria": "Copy link"
 }

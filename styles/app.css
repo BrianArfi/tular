@@ -292,6 +292,10 @@
   .panel-link { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.4rem 0.8rem; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; color: var(--color-slate-600); text-decoration: none; border-radius: 0.6rem; transition: color var(--dur-press) ease, background-color var(--dur-press) ease; }
   .panel-link[aria-current="page"] { color: var(--color-slate-900); background: white; box-shadow: var(--shadow-soft); }
   @media (hover: hover) and (pointer: fine) { .panel-link:hover { color: var(--color-slate-900); background: var(--color-slate-100); } }
+  .lang-switch { display: inline-flex; gap: 0.125rem; padding: 0.125rem; border: 1px solid var(--color-slate-200); border-radius: 0.6rem; width: fit-content; }
+  .lang-switch button { min-height: 2rem; min-width: 2.5rem; padding: 0 0.6rem; font-size: 0.8125rem; font-weight: 700; color: var(--color-slate-600); background: transparent; border: 0; border-radius: 0.45rem; cursor: pointer; transition: color var(--dur-press) ease, background-color var(--dur-press) ease; }
+  .lang-switch button[aria-pressed="true"] { color: var(--color-slate-900); background: var(--color-white); box-shadow: var(--shadow-soft); }
+  @media (hover: hover) and (pointer: fine) { .lang-switch button:hover { color: var(--color-slate-900); } }
   .panel-main { width: 100%; max-width: 68rem; padding: 1.25rem 1.25rem 4rem; }
   @media (min-width: 64rem) { .panel-main { padding: 2rem 2rem 5rem; } }
   .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1.25rem; }

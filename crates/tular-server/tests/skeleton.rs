@@ -56,13 +56,18 @@ async fn text(res: Response<Body>) -> String {
 }
 
 fn get_req(uri: &str) -> Request<Body> {
-    Request::builder().uri(uri).body(Body::empty()).unwrap()
+    Request::builder()
+        .header(header::ACCEPT_LANGUAGE, "id")
+        .uri(uri)
+        .body(Body::empty())
+        .unwrap()
 }
 
 fn form_post(uri: &str, body: &str, extra: &[(&str, &str)]) -> Request<Body> {
     let mut b = Request::builder()
         .method(Method::POST)
         .uri(uri)
+        .header(header::ACCEPT_LANGUAGE, "id")
         .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded");
     for (k, v) in extra {
         b = b.header(*k, *v);
