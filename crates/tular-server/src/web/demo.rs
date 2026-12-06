@@ -82,11 +82,17 @@ fn safe_portal_path(s: &str) -> bool {
     s.strip_prefix("/a/").is_some_and(safe_token)
 }
 
-async fn index(State(st): State<AppState>) -> Response {
+/// Demo key, promo id and live flag, only set when `TULAR_DEMO_SITE` is configured.
+fn demo_env(st: &AppState) -> (Option<&str>, Option<&str>, bool) {
     let c = &st.cfg;
     let live = c.demo_site.is_some();
     let key = if live { c.demo_pk.as_deref() } else { None }.filter(|k| safe_token(k));
     let promo = if live { c.demo_promo.as_deref() } else { None }.filter(|k| safe_token(k));
+    (key, promo, live)
+}
+
+async fn index(State(st): State<AppState>) -> Response {
+    let (key, promo, live) = demo_env(&st);
     let page = fill(
         DEMO_INDEX,
         &[
@@ -107,7 +113,8 @@ struct ThanksQuery {
     p: Option<String>,
 }
 
-async fn thanks(Query(q): Query<ThanksQuery>) -> Response {
+async fn thanks(State(st): State<AppState>, Query(q): Query<ThanksQuery>) -> Response {
+    let (key, _promo, live) = demo_env(&st);
     let token = q.t.as_deref().filter(|t| safe_token(t)).unwrap_or("");
     let portal = q.p.as_deref().filter(|p| safe_portal_path(p)).unwrap_or("");
     let page = fill(
@@ -123,6 +130,8 @@ async fn thanks(Query(q): Query<ThanksQuery>) -> Response {
             ),
             ("SHARE_TOKEN", token),
             ("PORTAL_PATH", portal),
+            ("DEMO_KEY", key.unwrap_or("")),
+            ("DEMO_CHECKOUT", if live { "1" } else { "" }),
         ],
     );
     let mut res = Html(page).into_response();

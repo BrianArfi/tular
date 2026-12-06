@@ -108,6 +108,8 @@
     // Server-filled pages already carry both attributes; this covers the static fallback.
     if (token) { share.setAttribute("data-token", token); share.setAttribute("data-tular-share", ""); }
     else { share.hidden = true; noToken.hidden = false; }
+    // Live mode never asks for a pasted token: the card renders from ?t= alone.
+    if (live) noToken.hidden = true;
     var loadBtn = byId("load-token");
     if (loadBtn) {
       loadBtn.addEventListener("click", function () {
@@ -117,7 +119,7 @@
         location.reload();
       });
     }
-    if (!key) {
+    if (!key && !live) {
       noToken.hidden = false;
       var hint = document.createElement("p");
       hint.className = "note";

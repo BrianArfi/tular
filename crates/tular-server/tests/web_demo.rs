@@ -166,6 +166,16 @@ async fn checkout_records_a_purchase_and_uses_a_slot() {
     assert!(page.contains(&format!("data-portal=\"{portal}\"")));
     assert!(page.contains("data-tular-share"));
     assert!(page.contains("Lihat portal affiliate kamu"));
+    // live mode also injects the demo key and the live flag, so demo.js renders the card by itself
+    assert!(page.contains("data-demo-key=\"tular_pk_demokey123\""), "{page}");
+    assert!(page.contains("data-demo-checkout=\"1\""));
+}
+
+#[tokio::test]
+async fn thank_you_has_no_demo_key_when_not_configured() {
+    let h = harness().await;
+    let page = body(h.get("/demo/thank-you?t=abc", None).await).await;
+    assert!(page.contains("data-demo-key=\"\"") && page.contains("data-demo-checkout=\"\""));
 }
 
 #[tokio::test]
