@@ -1,11 +1,39 @@
-#![allow(unused_variables)]
-use crate::types::TickReport;
+use crate::{
+    affiliates, program,
+    templates::{load_template, render_template},
+    types::*,
+    util::{self, load_account, load_site},
+    webhooks,
+};
 use std::{sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
-use tular_core::{Config, Db, Result, Secrets, mail::Mailer};
+use tular_core::{
+    Config, Db, Error, Result, Secrets,
+    jobs::{self, Job},
+    limits::{self, LimitKind},
+    mail::{Email, Mailer},
+    time,
+};
 
-/// Background loop. Stub: sleeps until `shutdown` is cancelled. F2 referral replaces the body
-/// with: jobs every 2 s via `tick`, periodic tasks every 60 s.
+const BATCH: i64 = 50;
+const JOB_EVERY: Duration = Duration::from_secs(2);
+const PERIODIC_EVERY_SECS: i64 = 60;
+
+enum Outcome {
+    Done,
+    Skip(String),
+}
+
+fn http_client() -> Option<reqwest::Client> {
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|e| tracing::error!("cannot build http client for the worker: {e}"))
+        .ok()
+}
+
+/// Background loop: jobs every 2 s, periodic tasks every 60 s.
 pub async fn run(
     db: Db,
     cfg: Arc<Config>,
@@ -13,16 +41,30 @@ pub async fn run(
     mailer: Arc<dyn Mailer>,
     shutdown: CancellationToken,
 ) {
+    let Some(http) = http_client() else {
+        return;
+    };
+    let mut last_periodic = 0i64;
     loop {
         tokio::select! {
             _ = shutdown.cancelled() => break,
-            _ = tokio::time::sleep(Duration::from_secs(2)) => {}
+            _ = tokio::time::sleep(JOB_EVERY) => {}
+        }
+        let now = time::now();
+        if now - last_periodic >= PERIODIC_EVERY_SECS {
+            last_periodic = now;
+            if let Err(e) = periodic(&db, now).await {
+                tracing::error!("periodic worker tasks failed: {e}");
+            }
+        }
+        if let Err(e) = process_jobs(&db, &cfg, &secrets, mailer.as_ref(), &http, now).await {
+            tracing::error!("job pass failed: {e}");
         }
     }
 }
 
-/// One testable pass: due jobs, `commissions::approve_due`, `pricing::release_expired`,
-/// `jobs::requeue_stale`.
+/// One testable pass: periodic tasks (`commissions::approve_due`,
+/// `pricing::release_expired`, `jobs::requeue_stale`) then due jobs.
 pub async fn tick(
     db: &Db,
     cfg: &Config,
@@ -31,7 +73,248 @@ pub async fn tick(
     http: &reqwest::Client,
     now: i64,
 ) -> Result<TickReport> {
-    todo!("F2 referral")
+    let p = periodic(db, now).await?;
+    let mut rep = process_jobs(db, cfg, secrets, mailer, http, now).await?;
+    rep.commissions_approved = p.commissions_approved;
+    rep.quotes_released = p.quotes_released;
+    rep.jobs_requeued = p.jobs_requeued;
+    Ok(rep)
+}
+
+/// Approve due commissions, release expired holds, requeue stale jobs.
+pub async fn periodic(db: &Db, now: i64) -> Result<TickReport> {
+    Ok(TickReport {
+        jobs_requeued: jobs::requeue_stale(db, now).await?,
+        commissions_approved: crate::commissions::approve_due(db, now).await?,
+        quotes_released: tular_promo::pricing::release_expired(db, now).await?,
+        ..Default::default()
+    })
+}
+
+/// Claim and run due jobs (one batch).
+pub async fn process_jobs(
+    db: &Db,
+    cfg: &Config,
+    secrets: &Secrets,
+    mailer: &dyn Mailer,
+    http: &reqwest::Client,
+    now: i64,
+) -> Result<TickReport> {
+    let mut rep = TickReport::default();
+    for job in jobs::claim_due(db, now, BATCH).await? {
+        match handle(db, cfg, secrets, mailer, http, &job, now).await {
+            Ok(Outcome::Done) => {
+                jobs::complete(db, job.id).await?;
+                rep.jobs_done += 1;
+            }
+            Ok(Outcome::Skip(reason)) => {
+                jobs::skip(db, job.id, &reason).await?;
+                rep.jobs_skipped += 1;
+            }
+            Err(e) => {
+                tracing::warn!(job = job.id, kind = %job.kind, "job failed: {e}");
+                jobs::fail(db, job.id, &e.to_string(), now).await?;
+                rep.jobs_failed += 1;
+            }
+        }
+    }
+    Ok(rep)
+}
+
+async fn handle(
+    db: &Db,
+    cfg: &Config,
+    secrets: &Secrets,
+    mailer: &dyn Mailer,
+    http: &reqwest::Client,
+    job: &Job,
+    now: i64,
+) -> Result<Outcome> {
+    match job.kind.as_str() {
+        "send_email" => send_email(db, cfg, mailer, job).await,
+        "reminder" => reminder(db, cfg, job, now).await,
+        "deliver_webhook" => deliver_webhook(db, cfg, secrets, http, job, now).await,
+        other => Ok(Outcome::Skip(format!("unknown job kind {other}"))),
+    }
+}
+
+fn bad_payload(what: &str) -> Error {
+    Error::Internal(anyhow::anyhow!("bad job payload: {what}"))
+}
+
+fn str_field<'a>(p: &'a serde_json::Value, k: &str) -> Result<&'a str> {
+    p.get(k)
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| bad_payload(k))
+}
+
+async fn send_email(db: &Db, cfg: &Config, mailer: &dyn Mailer, job: &Job) -> Result<Outcome> {
+    let p = &job.payload;
+    let to = str_field(p, "to")?;
+    let kind: TemplateKind =
+        serde_json::from_value(serde_json::Value::String(str_field(p, "kind")?.to_string()))
+            .map_err(|_| bad_payload("kind"))?;
+    let site_id = str_field(p, "site_id")?;
+    let vars: Vars = p
+        .get("vars")
+        .cloned()
+        .map(serde_json::from_value)
+        .transpose()?
+        .unwrap_or_default();
+    let Ok(site) = load_site(&db.read, site_id).await else {
+        return Ok(Outcome::Skip("site not found".into()));
+    };
+    let account = load_account(&db.read, &site.account_id).await?;
+    match limits::check(db, cfg, &account, LimitKind::EmailsThisMonth).await {
+        Ok(()) => {}
+        Err(Error::LimitExceeded { .. }) => {
+            return Ok(Outcome::Skip("email quota exceeded".into()));
+        }
+        Err(e) => return Err(e),
+    }
+    let tpl = load_template(&db.read, &site.id, kind).await?;
+    if !tpl.enabled {
+        return Ok(Outcome::Skip("template disabled".into()));
+    }
+    let r = render_template(&tpl, &vars, false);
+    let mut text = r.body;
+    if limits::branding_on(cfg, &account, &site) {
+        text.push_str(util::EMAIL_FOOTER);
+    }
+    mailer
+        .send(Email {
+            to: to.to_string(),
+            subject: r.subject,
+            text,
+        })
+        .await?;
+    Ok(Outcome::Done)
+}
+
+async fn reminder(db: &Db, cfg: &Config, job: &Job, _now: i64) -> Result<Outcome> {
+    let p = &job.payload;
+    let conversion_id = str_field(p, "conversion_id")?;
+    let site_id = str_field(p, "site_id")?;
+    let Ok(site) = load_site(&db.read, site_id).await else {
+        return Ok(Outcome::Skip("site not found".into()));
+    };
+    let account = load_account(&db.read, &site.account_id).await?;
+    let row: Option<(ConversionStatus, Option<String>, String)> = sqlx::query_as(
+        "SELECT status, customer_id, product_name FROM conversions WHERE id = ? AND site_id = ?",
+    )
+    .bind(conversion_id)
+    .bind(site_id)
+    .fetch_optional(&db.read)
+    .await?;
+    let Some((status, customer_id, product_name)) = row else {
+        return Ok(Outcome::Skip("conversion not found".into()));
+    };
+    if status == ConversionStatus::Refunded {
+        return Ok(Outcome::Skip("conversion refunded".into()));
+    }
+    let tpl = load_template(&db.read, &site.id, TemplateKind::ReminderEmail).await?;
+    if !tpl.enabled {
+        return Ok(Outcome::Skip("template disabled".into()));
+    }
+    let Some(customer_id) = customer_id else {
+        return Ok(Outcome::Skip("no customer".into()));
+    };
+    let customer: (String, String, Option<String>, Option<String>) =
+        sqlx::query_as("SELECT id, name, email, phone FROM customers WHERE id = ? AND site_id = ?")
+            .bind(&customer_id)
+            .bind(&site.id)
+            .fetch_one(&db.read)
+            .await?;
+    let buyer = {
+        let mut conn = db.read.acquire().await?;
+        affiliates::find_for_buyer(
+            &mut conn,
+            &site.id,
+            Some(&customer.0),
+            customer.2.as_deref(),
+            customer.3.as_deref(),
+        )
+        .await?
+    };
+    let Some(buyer) = buyer else {
+        return Ok(Outcome::Skip("buyer is not an affiliate".into()));
+    };
+    let prog = program::load(&db.read, &site.id).await?;
+    let st = affiliates::stats(db, &site.id, &buyer.id).await?;
+    let mut vars = affiliates::affiliate_vars(cfg, &site, &buyer, prog.as_ref());
+    vars.insert("produk".into(), product_name);
+    vars.insert("jumlah_ajak".into(), st.referrals_l1.to_string());
+    let rendered = render_template(&tpl, &vars, false);
+    let kit = affiliates::build_share_kit(db, cfg, &site, &account, &buyer, prog.as_ref()).await?;
+
+    let mut tx = db.write.begin().await?;
+    if let Some(email) = &customer.2 {
+        jobs::enqueue(
+            &mut tx,
+            "send_email",
+            Some(&site.id),
+            serde_json::json!({
+                "to": email,
+                "kind": "reminder_email",
+                "site_id": site.id,
+                "vars": vars,
+            }),
+            time::now(),
+        )
+        .await?;
+    }
+    webhooks::emit(
+        &mut tx,
+        &site.id,
+        "reminder.due",
+        serde_json::json!({
+            "conversion_id": conversion_id,
+            "customer": { "id": customer.0, "name": customer.1, "email": customer.2, "phone": customer.3 },
+            "subject": rendered.subject,
+            "message": rendered.body,
+            "share_kit": kit,
+        }),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Outcome::Done)
+}
+
+async fn deliver_webhook(
+    db: &Db,
+    cfg: &Config,
+    secrets: &Secrets,
+    http: &reqwest::Client,
+    job: &Job,
+    now: i64,
+) -> Result<Outcome> {
+    let p = &job.payload;
+    let webhook_id = str_field(p, "webhook_id")?;
+    let event = str_field(p, "event")?;
+    let event_id = p
+        .get("event_id")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("evt_job{}", job.id));
+    let payload = p.get("payload").cloned().unwrap_or(serde_json::Value::Null);
+    let sent = webhooks::deliver(
+        db,
+        cfg,
+        secrets,
+        http,
+        job.site_id.as_deref(),
+        webhook_id,
+        event,
+        &event_id,
+        &payload,
+        now,
+    )
+    .await?;
+    Ok(if sent {
+        Outcome::Done
+    } else {
+        Outcome::Skip("webhook missing or inactive".into())
+    })
 }
 
 #[cfg(test)]

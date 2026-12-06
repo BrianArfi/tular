@@ -10,6 +10,7 @@ pub mod program;
 pub mod stats;
 pub mod templates;
 pub mod types;
+pub(crate) mod util;
 pub mod webhooks;
 pub mod worker;
 

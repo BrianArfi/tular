@@ -1,0 +1,26 @@
+{# Tular UI components (Askama macros). Usage: {% import "components/ui.html" as ui %} then {{ ui::button("Simpan", "", "primary") }}.
+   Pass "" for an unused string argument. Card and table are plain CSS classes (see styles/app.css):
+   <div class="card">...</div>
+   <div class="table-wrap"><table class="table"><thead><tr><th>Nama</th><th class="num">Jumlah</th></tr></thead><tbody>...</tbody></table></div> #}
+
+{# variant: primary | secondary | ghost | danger. href "" renders a <button type="button">, otherwise a link. #}
+{% macro button(label, href, variant) %}{% if href != "" %}<a class="btn btn-{{ variant }}" href="{{ href }}">{{ label }}</a>{% else %}<button type="button" class="btn btn-{{ variant }}">{{ label }}</button>{% endif %}{% endmacro %}
+
+{# tone: slate | green | amber | red | blue. #}
+{% macro badge(text, tone) %}<span class="badge badge-{{ tone }}">{{ text }}</span>{% endmacro %}
+
+{% macro stat(label, value, hint) %}<div class="stat"><div class="stat-label">{{ label }}</div><div class="stat-value">{{ value }}</div>{% if hint != "" %}<div class="stat-hint">{{ hint }}</div>{% endif %}</div>{% endmacro %}
+
+{# kind: text | email | tel | url | number | password. hint "" hides the hint line. #}
+{% macro field(label, name, kind, value, hint, placeholder) %}<div class="field"><label class="field-label" for="f-{{ name }}">{{ label }}</label><input class="input" id="f-{{ name }}" name="{{ name }}" type="{{ kind }}" value="{{ value }}" placeholder="{{ placeholder }}">{% if hint != "" %}<p class="field-hint">{{ hint }}</p>{% endif %}</div>{% endmacro %}
+
+{% macro empty(title, text, cta_label, cta_href) %}<div class="empty"><p class="empty-title">{{ title }}</p><p class="empty-text">{{ text }}</p>{% if cta_href != "" %}<a class="btn btn-primary" href="{{ cta_href }}">{{ cta_label }}</a>{% endif %}</div>{% endmacro %}
+
+{# Code block with a copy button. id must be unique on the page. #}
+{% macro code(id, text) %}<div class="code"><pre id="{{ id }}"><code>{{ text }}</code></pre><button type="button" class="copy" data-copy-target="{{ id }}" aria-label="Salin kode">Salin</button></div>{% endmacro %}
+
+{# Two-step confirm: first tap arms the button ("Yakin?"), second tap submits. No native confirm(). #}
+{% macro confirm_button(label, confirm_label, action, csrf) %}<form method="post" action="{{ action }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><button type="submit" class="btn btn-secondary btn-sm" data-two-step data-confirm-label="{{ confirm_label }}">{{ label }}</button></form>{% endmacro %}
+
+{# kind: ok | error | info #}
+{% macro flash(kind, text) %}<div class="flash flash-{{ kind }}" role="status">{{ text }}</div>{% endmacro %}

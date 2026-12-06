@@ -1,0 +1,23 @@
+# Tular
+
+> Tular is an agent-first promo and referral engine for websites: "first N buyers" promos with slots that never oversell, stackable promo codes, 2-level referral commissions, post-purchase reminders, an affiliate portal and payout ledger. It is a bookkeeping engine and never holds money. REST API, remote MCP server and web panel. Server is AGPL-3.0 (Rust + SQLite, self-hostable), widget is MIT.
+
+Hosted base URL: https://tular.brianarfi.com . Auth: `Authorization: Bearer <key>`. Keys: `tular_pk_` (public, browser-safe), `tular_sk_` (secret, server only), `tular_ak_` (account key for MCP and automation, server only). Money is an integer in minor units (IDR: Rp199.000 = 199000). Percent values are basis points (1000 = 10%). Times are RFC 3339.
+
+## Docs
+
+- [Full integration guide for agents](https://tular.brianarfi.com/llms-full.txt): everything below in one file, with API table and MCP tool list
+- [Integration guide (Indonesian)](https://tular.brianarfi.com/docs): step by step for website owners
+- [MCP setup (Indonesian)](https://tular.brianarfi.com/docs/mcp): Claude Code, Cursor, VS Code configs and tool list
+- [API reference](https://tular.brianarfi.com/docs/api): interactive reference
+- [OpenAPI spec](https://tular.brianarfi.com/openapi.json): machine-readable
+
+## Source
+
+- [GitHub repository](https://github.com/BrianArfi/tular): code, self-host guide, widget, demo shop, Claude skill `tular-integrate`
+
+## Optional
+
+- [Privacy](https://tular.brianarfi.com/privacy)
+- [Terms](https://tular.brianarfi.com/terms)
+- [Widget script](https://tular.brianarfi.com/w.js): MIT, vanilla JS, Shadow DOM

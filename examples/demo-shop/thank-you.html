@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makasih! (demo toko Tular)</title>
+<link rel="stylesheet" href="/demo/demo.css">
+<script src="/demo/demo.js" defer></script>
+</head>
+<body>
+<div class="wrap" data-page="thanks">
+  <header class="top"><span class="logo">Toko Contoh</span><span class="demo-tag">Demo Tular, bukan toko beneran</span></header>
+
+  <section class="card">
+    <span class="ok-badge">Pembayaran berhasil (simulasi)</span>
+    <h1>Makasih udah beli Kelas AI untuk Pemula</h1>
+    <p class="lead">Ajak teman lo. Mereka dapat diskon, dan lo dapat komisi tiap ada yang beli lewat link lo.</p>
+    <div id="share"></div>
+    <div id="no-token" hidden>
+      <p class="note">Kartu ajak teman butuh <code>share_token</code> dari respons <code>POST /v1/conversions</code>. Tempel di sini buat nyoba:</p>
+      <label for="token">Share token</label>
+      <input class="in" id="token" autocomplete="off" placeholder="token dari respons /v1/conversions">
+      <button class="btn sec" id="load-token" type="button">Tampilkan kartu</button>
+    </div>
+    <a class="btn sec" href="/demo">Kembali ke halaman produk</a>
+  </section>
+
+  <footer>Demo widget Tular, MIT. <a href="/">Tular</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<header class="nav">
+  <div class="container-t flex h-16 items-center justify-between gap-4">
+    <a href="/" class="flex items-center gap-2.5 font-extrabold text-slate-900 no-underline" aria-label="Tular, ke beranda">
+      <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-700 text-white" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M12 7v12"/></svg>
+      </span>
+      <span class="text-lg tracking-tight">Tular</span>
+    </a>
+    <nav class="hidden items-center gap-1 md:flex" aria-label="Utama">
+      <a class="nav-link" href="/#fitur">Fitur</a>
+      <a class="nav-link" href="/#agent">Buat AI</a>
+      <a class="nav-link" href="/#harga">Harga</a>
+      <a class="nav-link" href="/docs">Docs</a>
+      <a class="nav-link" href="https://github.com/BrianArfi/tular" rel="noopener">GitHub</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <a class="btn btn-primary btn-sm" href="/login">Mulai gratis</a>
+      <button type="button" class="btn btn-ghost btn-sm md:hidden" data-nav-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="Buka menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="nav-menu" class="nav-menu border-t border-slate-200 bg-white md:hidden" data-nav-menu hidden>
+    <nav class="container-t grid gap-1 py-3" aria-label="Menu seluler">
+      <a class="nav-link" href="/#fitur">Fitur</a>
+      <a class="nav-link" href="/#agent">Buat AI</a>
+      <a class="nav-link" href="/#harga">Harga</a>
+      <a class="nav-link" href="/docs">Docs</a>
+      <a class="nav-link" href="https://github.com/BrianArfi/tular" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelas AI untuk Pemula (demo toko Tular)</title>
+<link rel="stylesheet" href="/demo/demo.css">
+<script src="/demo/demo.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><span class="logo">Toko Contoh</span><span class="demo-tag">Demo Tular, bukan toko beneran</span></header>
+
+  <div class="grid">
+    <section>
+      <h1>Kelas AI untuk Pemula</h1>
+      <p class="lead">Belajar pakai AI buat kerjaan sehari-hari dalam 4 sesi. Gak perlu bisa coding.</p>
+      <ul class="points">
+        <li>4 sesi live plus rekaman</li>
+        <li>Template prompt siap pakai</li>
+        <li>Grup tanya jawab 30 hari</li>
+      </ul>
+      <p class="note">Halaman ini cuma contoh cara memasang widget Tular. Kodenya ada di folder <code>examples/demo-shop</code> dan berlisensi MIT.</p>
+    </section>
+
+    <aside class="card" aria-label="Pembelian">
+      <div class="price"><strong>Rp499.000</strong> <span id="price-note" class="note"></span></div>
+      <span class="slots">Promo 50 orang pertama: <span id="slots" data-format="sisa {remaining} dari {total}">...</span></span>
+
+      <label for="email">Email kamu</label>
+      <input class="in" id="email" type="email" autocomplete="email" placeholder="nama@email.com">
+
+      <label>Kode promo</label>
+      <div id="codebox" data-tular-code-box data-subtotal="499000" data-sku="kelas-ai"></div>
+
+      <a class="btn" id="buy" href="/demo/thank-you">Beli sekarang (simulasi)</a>
+      <p class="note">Tombol ini cuma pindah ke halaman terima kasih. Di toko beneran, server lo yang memanggil <code>/v1/quote</code> sebelum bayar dan <code>/v1/conversions</code> setelah bayar.</p>
+    </aside>
+  </div>
+
+  <section class="card setup" id="setup">
+    <h2>Sambungkan ke akun Tular lo</h2>
+    <p>Tempel public key (<code>tular_pk_...</code>) dan ID promo (<code>prm_...</code>) dari panel. Disimpan di browser ini saja.</p>
+    <label for="key">Public key</label>
+    <input class="in" id="key" autocomplete="off" placeholder="tular_pk_...">
+    <label for="promo">ID promo (opsional, buat penghitung slot)</label>
+    <input class="in" id="promo" autocomplete="off" placeholder="prm_...">
+    <button class="btn sec" id="save" type="button">Simpan dan muat ulang</button>
+  </section>
+
+  <footer>Demo widget Tular, MIT. <a href="/">Tular</a></footer>
+</div>
+</body>
+</html>

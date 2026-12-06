@@ -1,0 +1,62 @@
+{% extends "public/doc_layout.html" %}
+{% block title %}Terms - Tular{% endblock %}
+{% block description %}Aturan main memakai Tular: apa yang kami sediakan, apa tanggung jawab kamu, dan apa yang dilarang.{% endblock %}
+{% block doc %}
+<article class="prose-t">
+<h1>Syarat layanan</h1>
+<p>Terakhir diperbarui: 6 Desember 2026.</p>
+<p>Dengan membuat akun atau memakai Tular, kamu setuju dengan syarat di bawah. Kami tulis sependek dan sejelas mungkin.</p>
+
+<h2>1. Apa itu Tular</h2>
+<p>Tular adalah perangkat lunak untuk mengelola promo, kode diskon, dan program referral di situs milik kamu. Tular menghitung harga akhir, mencatat order, dan mencatat komisi. Hanya itu.</p>
+
+<h2>2. Layanan apa adanya</h2>
+<p>Layanan hosted kami berikan <strong>apa adanya</strong>, tanpa jaminan bebas gangguan atau bebas kesalahan. Kami berusaha menjaganya tetap hidup dan hitungannya benar, tapi kamu tetap perlu memeriksa angka penting sebelum dipakai. Sejauh diizinkan hukum, tanggung jawab kami atas kerugian dari pemakaian layanan dibatasi sebesar biaya yang kamu bayar ke kami dalam 3 bulan terakhir (atau nol untuk paket gratis).</p>
+
+<h2>3. Tular tidak memegang dana</h2>
+<p>Tular <strong>tidak menerima, menyimpan, atau memindahkan uang</strong>. Pembayaran pembeli masuk ke rekening atau payment gateway kamu sendiri. Daftar komisi di Tular hanya catatan.</p>
+<ul>
+<li>Kamu, pemilik situs, bertanggung jawab <strong>membayar komisi</strong> kepada affiliate sesuai yang kamu janjikan.</li>
+<li>Kamu bertanggung jawab atas <strong>pajak</strong> yang timbul dari penjualan dan pembayaran komisi.</li>
+<li>Tombol "tandai lunas" hanya mencatat bahwa kamu sudah transfer. Sengketa soal komisi adalah urusan kamu dan affiliate.</li>
+</ul>
+
+<h2>4. Yang dilarang</h2>
+<p>Kamu tidak boleh memakai Tular untuk:</p>
+<ul>
+<li>skema piramida, money game, atau skema apa pun yang penghasilannya datang dari merekrut orang, bukan dari penjualan barang atau jasa nyata;</li>
+<li>penipuan, termasuk klaim palsu soal produk, harga, atau penghasilan;</li>
+<li>perjudian;</li>
+<li>menjual barang atau jasa yang ilegal menurut hukum Indonesia;</li>
+<li>mengumpulkan data orang tanpa dasar yang sah, atau mengirim spam;</li>
+<li>mengganggu, membebani, atau membobol layanan ini.</li>
+</ul>
+
+<h2>5. Program referral: maksimal 2 lapis, dari penjualan nyata</h2>
+<p>Tular hanya mendukung komisi sampai <strong>2 lapis</strong>, dan komisi hanya muncul dari <strong>penjualan nyata</strong> (ada pembeli yang membayar). Tidak boleh ada biaya daftar atau kewajiban beli supaya seseorang bisa menjadi affiliate. Kami berhak menolak atau menghentikan program yang menyerupai skema yang dilarang di atas.</p>
+
+<h2>6. Paket dan batas</h2>
+<ul>
+<li><strong>Gratis</strong>: 1 situs, 5 promo aktif, 200 konversi per bulan, 300 email per bulan, dan ada branding Tular di halaman dan email.</li>
+<li><strong>Pro</strong> dan <strong>Bisnis</strong>: batas lebih besar dan branding bisa dimatikan, sesuai halaman harga.</li>
+<li>Kalau konversi melewati batas bulanan, order tetap dicatat supaya data penjualan tidak hilang. Pengiriman email yang melewati batas dilewati.</li>
+<li>Fitur yang ditandai "segera" belum tersedia dan bukan janji tanggal rilis.</li>
+<li>Pembayaran untuk paket berbayar dikonfirmasi lewat kontak resmi kami. Harga bisa berubah, dan perubahan tidak berlaku mundur untuk periode yang sudah dibayar.</li>
+</ul>
+
+<h2>7. Akun dan penghentian</h2>
+<p>Kamu bertanggung jawab menjaga kunci API dan akses email kamu. Kamu bisa menghapus akun kapan saja dari halaman akun. Kami boleh membatasi atau menghentikan akun yang melanggar syarat ini, dengan pemberitahuan kalau memungkinkan. Kalau akun dihentikan karena pelanggaran berat, kami boleh menghapus datanya.</p>
+
+<h2>8. Data</h2>
+<p>Data yang kamu masukkan tetap milik kamu. Cara kami memprosesnya dijelaskan di <a href="/privacy">kebijakan privasi</a>. Kamu bisa mengekspor datamu kapan saja.</p>
+
+<h2>9. Kode sumber</h2>
+<p>Server Tular dirilis dengan lisensi <strong>AGPL-3.0</strong>. Widget dan contoh kodenya berlisensi <strong>MIT</strong>. Kamu bebas menjalankan sendiri sesuai lisensi itu. Syarat layanan ini berlaku untuk layanan hosted kami, bukan untuk instance yang kamu jalankan sendiri.</p>
+
+<h2>10. Hukum yang berlaku</h2>
+<p>Syarat ini tunduk pada hukum Republik Indonesia. Kami utamakan penyelesaian lewat musyawarah. Kalau tidak ketemu, sengketa diselesaikan di pengadilan yang berwenang di Indonesia.</p>
+
+<h2>11. Kontak</h2>
+<p>Pertanyaan soal syarat ini: {% if contact != "" %}<strong>{{ contact }}</strong>{% else %}hubungi pemilik instance ini lewat alamat yang tertera di situsnya{% endif %}.</p>
+</article>
+{% endblock %}

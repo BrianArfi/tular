@@ -2,10 +2,15 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
+<meta name="theme-color" content="#16a34a">
 <title>{% block title %}Tular{% endblock %}</title>
+<meta name="description" content="{% block description %}Tular: mesin promo dan referral buat website yang lo bikin pakai AI. Slot promo gak jebol, kode bisa ditumpuk, komisi 2 lapis, semua bisa disuruh lewat AI.{% endblock %}">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/app.css">
+{% block head %}{% endblock %}
 <script src="/static/htmx.min.js" defer></script>
 <script src="/static/app.js" defer></script>
 </head>

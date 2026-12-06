@@ -1,0 +1,153 @@
+# Tular: full integration guide for agents
+
+Tular is a promo and referral engine for websites. It computes prices (promos, codes, referral discounts), reserves limited slots without overselling, records orders, and keeps a ledger of 2-level affiliate commissions and payout requests. It never holds or moves money: the site owner collects payment through their own gateway and pays commissions themselves.
+
+Hosted at https://tular.brianarfi.com . Self-hosting is supported (single Rust binary + SQLite). Server license AGPL-3.0, widget and examples MIT. Repo: https://github.com/BrianArfi/tular
+
+## Conventions
+
+- Auth: `Authorization: Bearer <key>`.
+  - `tular_pk_...` public key: browser-safe, scoped to one site, limited to the public endpoints (`/v1/config`, `/v1/quote` without `reserve`, `/v1/promos/{id}/slots`, `/v1/track/click`, `/v1/share-kit`).
+  - `tular_sk_...` secret key: scoped to one site, full site API. NEVER put it in browser code, HTML, mobile apps or public repos.
+  - `tular_ak_...` account key: all sites of an account, used by MCP and automation. With an account key, pick the site with header `X-Tular-Site: <slug|id>` or query `site=`. NEVER expose it to a browser.
+- Money: integer minor units. IDR has exponent 0, so Rp199.000 is `199000`. Never send floats for money.
+- Percent: basis points. `1000` = 10%, `500` = 5%, max `10000`.
+- Times: RFC 3339 strings in the API, for example `2026-12-31T23:59:00+07:00`.
+- IDs: prefixed ULIDs: `prm_` promo, `cod_` code, `aff_` affiliate, `cnv_` conversion, `quo_` quote, `pay_` payout, `prd_` product.
+- Codes are case-insensitive and stored uppercase.
+- Errors: `{"error":{"code":"snake_case","message":"...","field":null}}`. Status: 400 validation, 401 unauthorized, 403 forbidden, 404 not found, 409 conflict, 402 `limit_exceeded`, 429 rate limited, 500 internal.
+- Lists: `?limit=` (default 50, max 200) and `&cursor=`; response `{"data":[...],"next_cursor":null|"..."}`.
+- JSON bodies are limited to 64 KB.
+
+## Data model in one paragraph
+
+An account owns sites. A site has products (optional catalog), promos (kind `auto` applies by itself, kind `code` needs a code), codes (promo codes and affiliate codes), one referral program (L1 and L2 commission, buyer discount, hold days, cookie days, minimum payout), affiliates (a parent link gives the 2-level tree), quotes (price calculations, optionally holding slots for 15 minutes), conversions (paid orders, idempotent by `order_id`), commissions, payouts, message templates and webhooks.
+
+## Pricing rules (how a quote is computed)
+
+1. Lines: if an item `sku` matches an active product, the product price is used (server-trusted). Otherwise `unit_price` is required. With no items, `subtotal` is required and treated as a single line.
+2. Candidates in order: auto promos (by `priority`, then creation time), then the promo code the buyer typed, then the referral (affiliate code or `ref`) as a buyer discount.
+3. Each discount applies sequentially to the running total. Types: `percent` (basis points, optional `max_discount`), `fixed` (off the order once), `fixed_price` (target unit price for eligible lines).
+4. Eligibility: status active, inside `starts_at`/`ends_at`, `min_subtotal`, product scope, slots left (total minus used minus active holds), per-customer limit, code max uses.
+5. Stacking: stackable discounts combine. If some are not stackable, the engine picks the single best combination for the buyer. Rejected codes come back in `rejected` with a reason (`not_found`, `expired`, `slots_full`, `min_subtotal`, `per_customer_limit`, `max_uses`, `self_referral`, `scope_mismatch`, `not_stackable`, `inactive`, `not_started`, `program_inactive`).
+6. Example: Rp499.000 early bird fixed price Rp199.000, then code 10% (stackable), then referral 5% (stackable): 199000 -> 179100 -> 170145.
+7. `reserve: true` (secret or account key only) holds the promo slots for the quote until `expires_at` (15 minutes by default). Re-quoting with the same `checkout_ref` replaces the hold and never consumes a second slot. Preview (no `reserve`) never writes.
+
+## Integration flow (what to build for a site)
+
+1. Create the site and keys (panel or MCP `create_site`, `create_api_key`). Store `tular_sk_` in a server environment variable.
+2. Configure promos, codes and the referral program (MCP or `/v1/promos`, `/v1/codes`, `/v1/program`).
+3. Browser: add `<script src="https://tular.brianarfi.com/w.js" data-key="tular_pk_..." defer></script>`. The widget stores `?ref=` for the attribution window and tracks clicks. Optional elements: `<span data-tular-slots="prm_...">`, `<div data-tular-code-box data-subtotal="499000" data-sku="...">`, `<div data-tular-share data-token="...">`. JS API: `Tular.getRef()`, `Tular.quote({items|subtotal, code, customer})`.
+4. Checkout (server): `POST /v1/quote` with the secret key, body `{items|subtotal, code, ref, customer:{email,phone,name}, checkout_ref: "<your order id>", reserve: true}`. Charge `total`. Save `quote_id`.
+5. After payment succeeds (gateway webhook, verify its signature first): `POST /v1/conversions` with `{order_id, quote_id, amount_paid, customer, product_name}`. It is idempotent by `order_id`. Without a `quote_id`, pass `code` and `ref` and Tular validates and consumes slots itself.
+6. Thank-you page: store the response `share_token` on the order, render `<div data-tular-share data-token="...">`.
+7. Refunds: `POST /v1/conversions/{id}/refund` (reverses pending commissions, releases slots).
+8. Test with a preview quote and a `TEST-1` conversion, then refund it.
+
+Sites without a backend: record orders in the panel or with MCP `record_conversion`.
+
+## Example calls
+
+```bash
+# preview quote (safe from a browser with a public key)
+curl -s https://tular.brianarfi.com/v1/quote \
+  -H "Authorization: Bearer tular_pk_..." -H "Content-Type: application/json" \
+  -d '{"subtotal":499000,"code":"KOMUNITAS10"}'
+
+# reserve at checkout (server only)
+curl -s https://tular.brianarfi.com/v1/quote \
+  -H "Authorization: Bearer $TULAR_SK" -H "Content-Type: application/json" \
+  -d '{"items":[{"sku":"kelas-ai","qty":1}],"code":"KOMUNITAS10","ref":"BUDI7KQ","checkout_ref":"ORD-1001","reserve":true,"customer":{"email":"buyer@example.com"}}'
+
+# record the paid order (server only)
+curl -s https://tular.brianarfi.com/v1/conversions \
+  -H "Authorization: Bearer $TULAR_SK" -H "Content-Type: application/json" \
+  -d '{"order_id":"ORD-1001","quote_id":"quo_...","amount_paid":170145,"customer":{"email":"buyer@example.com","name":"Budi"}}'
+```
+
+## REST API
+
+| Method | Path | Key | Notes |
+|---|---|---|---|
+| GET | /v1/config | pk | site name, currency, public program info, branding flag |
+| POST | /v1/quote | pk, sk, ak | `reserve: true` needs sk or ak (403 `reserve_requires_secret_key` otherwise) |
+| GET | /v1/promos/{id}/slots | pk, sk, ak | remaining slots |
+| POST | /v1/track/click | pk | `{ref, referer?}` returns 204 |
+| GET | /v1/share-kit?token= | pk | share message and links for a buyer or affiliate |
+| GET POST | /v1/products ; PATCH DELETE /v1/products/{id} | sk, ak | |
+| GET POST | /v1/promos ; GET PATCH /v1/promos/{id} ; GET /v1/promos/{id}/stats | sk, ak | |
+| GET POST | /v1/codes ; PATCH /v1/codes/{id} | sk, ak | bulk codes need Pro or higher |
+| GET PUT | /v1/program | sk, ak | referral program settings |
+| GET POST | /v1/affiliates ; GET PATCH /v1/affiliates/{id} | sk, ak | |
+| POST | /v1/affiliates/{id}/rotate-portal-link | sk, ak | |
+| GET | /v1/affiliates/{id}/referrals | sk, ak | |
+| GET POST | /v1/conversions ; GET /v1/conversions/{id} ; POST /v1/conversions/{id}/refund | sk, ak | |
+| GET | /v1/commissions | sk, ak | |
+| GET | /v1/payouts ; POST /v1/payouts/{id}/mark-paid ; POST /v1/payouts/{id}/reject | sk, ak | |
+| GET | /v1/templates ; PUT DELETE /v1/templates/{kind} ; POST /v1/templates/{kind}/preview | sk, ak | DELETE resets to default |
+| GET POST | /v1/webhooks ; DELETE /v1/webhooks/{id} | sk, ak | |
+| GET | /v1/stats?from=&to= | sk, ak | default last 30 days |
+| DELETE | /v1/customers/{id} | sk, ak | anonymize for data-subject requests |
+| GET | /v1/me | ak, sk | account, plan, limits, usage, sites |
+| GET POST | /v1/sites ; PATCH /v1/sites/{id} | ak | |
+| GET POST | /v1/sites/{id}/keys ; DELETE /v1/keys/{id} | ak | POST returns the raw key once |
+| POST | /v1/signup | none | `{email, name?, wa?}` sends a magic link, rate limited |
+| GET | /openapi.json , /docs/api | none | spec and interactive reference |
+
+Rate limits per IP: public endpoints 120/min, signup and login 10/min, secret endpoints 600/min.
+
+## Webhooks (outgoing)
+
+Create with `POST /v1/webhooks` `{url, events}` (https only in hosted mode, public IPs only). Events include `conversion.created`, `conversion.refunded`, `affiliate.created`, `commission.approved`, `payout.paid`, `reminder.due`. Each delivery is a JSON POST `{"id":"evt_...","type":"...","created_at":...,"data":{...}}` with headers `Tular-Event` and `Tular-Signature: t=<unix>,v1=<hex>` where `v1 = HMAC_SHA256(secret, "<t>.<raw body>")`. Verify it and reject old timestamps. Non-2xx responses are retried with backoff.
+
+## Referral program
+
+Defaults: L1 20%, L2 5%, buyer discount 10%, hold 14 days before commissions become approvable, cookie 30 days, minimum payout Rp50.000. At most 2 levels, commissions only from real paid sales, no signup fee. Buyers can be auto-enrolled as affiliates and receive a share kit. Affiliates use a private portal link (`/a/<token>`) to see stats, set payout details (encrypted) and request payout. The owner pays them outside Tular and marks the payout paid.
+
+## Plans and limits
+
+- selfhost: no limits.
+- free: 1 site, 5 active promos, 200 conversions/month, 300 emails/month, full API and MCP, Tular branding.
+- pro (Rp99.000/month): 5 sites, unlimited promos, 5.000 conversions, 5.000 emails, no branding, bulk codes, CSV export.
+- business (Rp299.000/month): unlimited sites and promos, 50.000 conversions, 30.000 emails.
+- Over the monthly conversion limit, conversions are still recorded (flag `over_limit`). Emails over the limit are skipped. `402 limit_exceeded` is returned for hard limits such as sites and active promos.
+
+## MCP
+
+Endpoint: `POST/GET https://tular.brianarfi.com/mcp` (Streamable HTTP, stateless). Header `Authorization: Bearer tular_ak_...` (or `tular_sk_...`). With an account key every tool takes a `site` argument (slug or id).
+
+Claude Code:
+
+```bash
+claude mcp add --transport http tular https://tular.brianarfi.com/mcp --header "Authorization: Bearer tular_ak_..."
+```
+
+Cursor `.cursor/mcp.json`:
+
+```json
+{"mcpServers":{"tular":{"url":"https://tular.brianarfi.com/mcp","headers":{"Authorization":"Bearer tular_ak_..."}}}}
+```
+
+VS Code `.vscode/mcp.json`:
+
+```json
+{"servers":{"tular":{"type":"http","url":"https://tular.brianarfi.com/mcp","headers":{"Authorization":"Bearer tular_ak_..."}}}}
+```
+
+Tools: `whoami`, `list_sites`, `create_site`, `update_site`, `create_api_key` (kind pk or sk, for one site), `list_products`, `upsert_product`, `list_promos`, `create_promo`, `update_promo`, `promo_stats`, `create_codes`, `list_codes`, `quote`, `get_program`, `update_program`, `list_affiliates`, `create_affiliate`, `update_affiliate`, `record_conversion`, `refund_conversion`, `list_conversions`, `list_payouts`, `mark_payout_paid`, `reject_payout`, `list_templates`, `update_template`, `preview_template`, `get_stats`, `list_webhooks`, `create_webhook`, `delete_webhook`.
+
+Resource: `tular://docs/integration` (this document). Prompt: `launch_promo` with arguments `product`, `normal_price`, `early_bird_price`, `early_bird_slots`, `community_code`, `community_discount_percent`.
+
+Typical prompt: "Create a first-50-buyers promo for Kelas AI at Rp199.000 (normal Rp499.000), a stackable code KOMUNITAS10 for 10% off, and a 2-level referral program with 20% and 5% commission."
+
+## Message templates
+
+Kinds: `share`, `thank_you_email`, `reminder_email`, `payout_paid_email`, `portal_link_email`. Plain text, variables in single braces: `{nama} {produk} {situs} {link} {kode} {diskon_teman} {komisi} {portal} {sisa_slot} {jumlah} {jumlah_ajak}`. Unknown variables are left as is. Default templates are Indonesian. The reminder is sent `delay_hours` after the purchase (default 72).
+
+## Rules for agents integrating Tular
+
+- Never place `tular_sk_` or `tular_ak_` keys in browser code, client bundles, HTML or public repos. Use environment variables on the server.
+- Always compute the charged amount from the server-side quote `total`, never from browser input.
+- Use `checkout_ref` = your order id when reserving, and `order_id` = the same id when recording, so retries are safe.
+- Verify the payment gateway webhook signature before calling `/v1/conversions`.
+- Do not store personal data in `metadata` that the owner does not need.

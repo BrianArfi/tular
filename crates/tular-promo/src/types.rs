@@ -355,3 +355,50 @@ impl From<CodeRow> for Code {
         }
     }
 }
+
+impl PromoKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            PromoKind::Auto => "auto",
+            PromoKind::Code => "code",
+        }
+    }
+}
+
+impl DiscountType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            DiscountType::Percent => "percent",
+            DiscountType::Fixed => "fixed",
+            DiscountType::FixedPrice => "fixed_price",
+        }
+    }
+}
+
+impl PromoStatus {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            PromoStatus::Active => "active",
+            PromoStatus::Paused => "paused",
+            PromoStatus::Archived => "archived",
+        }
+    }
+}
+
+impl CodeKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            CodeKind::Promo => "promo",
+            CodeKind::Affiliate => "affiliate",
+        }
+    }
+}
+
+impl CodeStatus {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            CodeStatus::Active => "active",
+            CodeStatus::Disabled => "disabled",
+        }
+    }
+}

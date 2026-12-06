@@ -1,12 +1,142 @@
-#![allow(unused_variables)]
 use crate::types::*;
 use sqlx::{Row, SqliteConnection, SqliteExecutor, sqlite::SqliteRow};
-use tular_core::{Config, Db, Page, Result, SiteCtx, crypto::random_code, ids::new_id, time};
+use tular_core::{
+    Config, Db, Error, Page, Result, SiteCtx, audit,
+    crypto::random_code,
+    ids::new_id,
+    invalid,
+    limits::{self, LimitKind},
+    page::clamp_limit,
+    time,
+};
 
-pub async fn create(db: &Db, cfg: &Config, ctx: &SiteCtx, input: NewCodes) -> Result<Vec<Code>> {
-    todo!("F2 promo")
+/// Trim, uppercase and validate a hand-written code (A-Z 0-9 `_` `-`, 3..=32 chars).
+pub(crate) fn normalize_code(raw: &str) -> Result<String> {
+    let code = raw.trim().to_uppercase();
+    let ok = (3..=32).contains(&code.len())
+        && code
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if !ok {
+        return Err(invalid(
+            "code",
+            "invalid_code",
+            "code must be 3-32 characters: letters, digits, '_' or '-'",
+        ));
+    }
+    Ok(code)
 }
 
+/// Insert one promo code; a duplicate code of the site is a Conflict.
+pub(crate) async fn insert_one(
+    conn: &mut SqliteConnection,
+    site_id: &str,
+    promo_id: &str,
+    code: &str,
+    max_uses: Option<i64>,
+    now: i64,
+) -> Result<CodeRow> {
+    let row = sqlx::query_as::<_, CodeRow>(
+        "INSERT INTO codes (id, site_id, code, kind, promo_id, max_uses, created_at)
+         VALUES (?, ?, ?, 'promo', ?, ?, ?)
+         ON CONFLICT (site_id, code) DO NOTHING
+         RETURNING *",
+    )
+    .bind(new_id("cod"))
+    .bind(site_id)
+    .bind(code)
+    .bind(promo_id)
+    .bind(max_uses)
+    .bind(now)
+    .fetch_optional(&mut *conn)
+    .await?;
+    row.ok_or_else(|| Error::Conflict(format!("code {code} already exists")))
+}
+
+pub async fn create(db: &Db, cfg: &Config, ctx: &SiteCtx, input: NewCodes) -> Result<Vec<Code>> {
+    let count = input.count.unwrap_or(1);
+    if !(1..=1000).contains(&count) {
+        return Err(invalid("count", "invalid_count", "count must be 1..=1000"));
+    }
+    if matches!(input.max_uses, Some(m) if m <= 0) {
+        return Err(invalid("max_uses", "invalid_value", "max_uses must be > 0"));
+    }
+    if count > 1 {
+        limits::check(db, cfg, &ctx.account, LimitKind::BulkCodes).await?;
+        if input.code.is_some() {
+            return Err(invalid(
+                "code",
+                "code_with_count",
+                "a custom code can only be created one at a time",
+            ));
+        }
+    }
+    let explicit = input.code.as_deref().map(normalize_code).transpose()?;
+    let prefix: String = input
+        .prefix
+        .as_deref()
+        .unwrap_or("")
+        .to_uppercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .take(12)
+        .collect();
+
+    let now = time::now();
+    let mut tx = db.write.begin().await?;
+    let promo = crate::promos::fetch_row(&mut tx, &ctx.site.id, &input.promo_id).await?;
+    if promo.kind != PromoKind::Code {
+        return Err(invalid(
+            "promo_id",
+            "promo_not_code_kind",
+            "codes can only be attached to promos of kind=code",
+        ));
+    }
+    let mut out = Vec::with_capacity(count as usize);
+    if let Some(code) = explicit {
+        out.push(insert_one(&mut tx, &ctx.site.id, &promo.id, &code, input.max_uses, now).await?);
+    } else {
+        for _ in 0..count {
+            let mut made = None;
+            for _ in 0..30 {
+                let code = format!("{prefix}{}", random_code(6));
+                let row = sqlx::query_as::<_, CodeRow>(
+                    "INSERT INTO codes (id, site_id, code, kind, promo_id, max_uses, created_at)
+                     VALUES (?, ?, ?, 'promo', ?, ?, ?)
+                     ON CONFLICT (site_id, code) DO NOTHING
+                     RETURNING *",
+                )
+                .bind(new_id("cod"))
+                .bind(&ctx.site.id)
+                .bind(&code)
+                .bind(&promo.id)
+                .bind(input.max_uses)
+                .bind(now)
+                .fetch_optional(&mut *tx)
+                .await?;
+                if row.is_some() {
+                    made = row;
+                    break;
+                }
+            }
+            out.push(made.ok_or_else(|| anyhow::anyhow!("could not generate a unique code"))?);
+        }
+    }
+    tx.commit().await?;
+    audit::log(
+        db,
+        Some(&ctx.account.id),
+        Some(&ctx.site.id),
+        &ctx.actor,
+        "code.create",
+        Some(&input.promo_id),
+        serde_json::json!({"count": out.len()}),
+    )
+    .await?;
+    Ok(out.into_iter().map(Code::from).collect())
+}
+
+/// Lists codes of the site ordered by id; `cursor` is the last id of the previous page.
 pub async fn list(
     db: &Db,
     ctx: &SiteCtx,
@@ -15,11 +145,44 @@ pub async fn list(
     limit: i64,
     cursor: Option<&str>,
 ) -> Result<Page<Code>> {
-    todo!("F2 promo")
+    let limit = clamp_limit(Some(limit));
+    let kind = kind.map(|k| k.as_str());
+    let mut rows = sqlx::query_as::<_, CodeRow>(
+        "SELECT * FROM codes WHERE site_id = ?
+           AND (? IS NULL OR promo_id = ?) AND (? IS NULL OR kind = ?)
+           AND (? IS NULL OR id > ?)
+         ORDER BY id LIMIT ?",
+    )
+    .bind(&ctx.site.id)
+    .bind(promo_id)
+    .bind(promo_id)
+    .bind(kind)
+    .bind(kind)
+    .bind(cursor)
+    .bind(cursor)
+    .bind(limit + 1)
+    .fetch_all(&db.read)
+    .await?;
+    let next = if rows.len() as i64 > limit {
+        rows.truncate(limit as usize);
+        rows.last().map(|r| r.id.clone())
+    } else {
+        None
+    };
+    Ok(Page::new(rows.into_iter().map(Code::from).collect(), next))
 }
 
 pub async fn set_status(db: &Db, ctx: &SiteCtx, id: &str, status: CodeStatus) -> Result<Code> {
-    todo!("F2 promo")
+    let row = sqlx::query_as::<_, CodeRow>(
+        "UPDATE codes SET status = ? WHERE id = ? AND site_id = ? RETURNING *",
+    )
+    .bind(status.as_str())
+    .bind(id)
+    .bind(&ctx.site.id)
+    .fetch_optional(&db.write)
+    .await?
+    .ok_or(Error::NotFound)?;
+    Ok(row.into())
 }
 
 /// Uppercase first-name letters (A-Z, max 6) + 3 random chars; retries on collision.
