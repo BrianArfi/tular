@@ -1,5 +1,6 @@
 //! `/panel/s/{slug}/codes`: promo codes (single, bulk) and enable / disable.
 use super::{Cx, Errors, Nav, Opt, Q, csrf, done, failed, opt, opt_str, parse_opt_i64};
+use crate::web::labels;
 use crate::{
     app::AppState,
     error::AppResult,
@@ -94,8 +95,8 @@ async fn build(
                     Some(m) => format!("{} / {m}", c.uses),
                     None => c.uses.to_string(),
                 },
-                status_label: if active { "Aktif" } else { "Nonaktif" },
-                status_tone: if active { "green" } else { "slate" },
+                status_label: labels::code(active).0,
+                status_tone: labels::code(active).1,
                 toggle_to: if active { "disabled" } else { "active" },
                 toggle_label: if active { "Nonaktifkan" } else { "Aktifkan" },
             }

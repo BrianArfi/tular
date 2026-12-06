@@ -77,6 +77,21 @@ fn header_of(res: &Response<Body>, name: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Open the emailed link (GET shows a confirm page, consumes nothing), then press the
+/// button (POST) like a person would. Returns the POST response.
+async fn press_login_link(h: &H, link: &str) -> Response<Body> {
+    let path = link.strip_prefix("http://localhost:8080").unwrap_or(link);
+    let res = send(&h.app, get_req(path)).await;
+    assert_eq!(res.status(), StatusCode::OK);
+    assert!(text(res).await.contains("Masuk ke Tular"));
+    let token = path.split("t=").nth(1).unwrap();
+    send(
+        &h.app,
+        form_post("/auth/verify", &format!("t={token}"), &[]),
+    )
+    .await
+}
+
 /// Run the magic-link flow and return (raw session cookie value, csrf).
 async fn login(h: &H, email: &str) -> (String, String) {
     let res = send(&h.app, form_post("/login", &format!("email={email}"), &[])).await;
@@ -90,7 +105,7 @@ async fn login(h: &H, email: &str) -> (String, String) {
         .unwrap()
         .trim()
         .to_string();
-    let res = send(&h.app, get_req(&link)).await;
+    let res = press_login_link(h, &link).await;
     assert_eq!(res.status(), StatusCode::SEE_OTHER);
     let cookie = res
         .headers()
@@ -146,7 +161,7 @@ async fn login_flow_end_to_end() {
         .unwrap()
         .to_string();
 
-    let res = send(&h.app, get_req(&path)).await;
+    let res = press_login_link(&h, &path).await;
     assert_eq!(res.status(), StatusCode::SEE_OTHER);
     assert_eq!(header_of(&res, "location"), "/onboarding");
     let cookie = header_of(&res, "set-cookie");
@@ -164,8 +179,16 @@ async fn login_flow_end_to_end() {
 
     // the link is single use
     let res = send(&h.app, get_req(&path)).await;
-    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
     assert!(text(res).await.contains("Minta link masuk baru"));
+    let token = path.split("t=").nth(1).unwrap();
+    let res = send(
+        &h.app,
+        form_post("/auth/verify", &format!("t={token}"), &[]),
+    )
+    .await;
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    assert!(text(res).await.contains("/login"));
 
     // logged in: /login bounces to the panel
     let res = send(
@@ -208,7 +231,8 @@ async fn login_never_reveals_anything() {
     assert!(text(res).await.contains("Cek email kamu"));
     assert!(h.mailer.take().is_empty());
     let res = send(&h.app, get_req("/auth/verify?t=bogus")).await;
-    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    assert!(text(res).await.contains("/login"));
 }
 
 #[tokio::test]
@@ -408,4 +432,79 @@ async fn oversized_body_rejected() {
     let big = "a".repeat(70 * 1024);
     let res = send(&h.app, form_post("/login", &format!("email={big}"), &[])).await;
     assert_eq!(res.status(), StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+#[tokio::test]
+async fn get_verify_does_not_consume_the_token() {
+    let h = harness().await;
+    send(
+        &h.app,
+        form_post("/login", "email=scan%40mail.test.id", &[]),
+    )
+    .await;
+    let mails = h.mailer.take();
+    let link = mails[0]
+        .text
+        .lines()
+        .find(|l| l.contains("/auth/verify?t="))
+        .unwrap()
+        .trim()
+        .to_string();
+    let path = link.strip_prefix("http://localhost:8080").unwrap();
+    // a scanner prefetches the link several times
+    for _ in 0..3 {
+        let res = send(&h.app, get_req(path)).await;
+        assert_eq!(res.status(), StatusCode::OK);
+        assert!(
+            header_of(&res, "set-cookie").is_empty(),
+            "GET must not create a session"
+        );
+        let body = text(res).await;
+        assert!(body.contains("method=\"post\"") && body.contains("action=\"/auth/verify\""));
+    }
+    // the person still gets in
+    let res = press_login_link(&h, &link).await;
+    assert_eq!(res.status(), StatusCode::SEE_OTHER);
+    assert!(header_of(&res, "set-cookie").starts_with("tular_s="));
+}
+
+#[tokio::test]
+async fn login_is_throttled_per_address() {
+    let h = harness().await;
+    for _ in 0..4 {
+        let res = send(
+            &h.app,
+            form_post("/login", "email=Spam%40mail.test.id", &[]),
+        )
+        .await;
+        assert_eq!(res.status(), StatusCode::OK);
+        assert!(text(res).await.contains("Cek email kamu"));
+    }
+    assert_eq!(
+        h.mailer.take().len(),
+        3,
+        "3 per 15 minutes, 4th silently dropped"
+    );
+    // another address is unaffected
+    send(
+        &h.app,
+        form_post("/login", "email=other%40mail.test.id", &[]),
+    )
+    .await;
+    assert_eq!(h.mailer.take().len(), 1);
+    // same through the API signup
+    for _ in 0..4 {
+        let res = send(
+            &h.app,
+            Request::builder()
+                .method(Method::POST)
+                .uri("/v1/signup")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(r#"{"email":"spam@mail.test.id"}"#))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(res.status(), StatusCode::ACCEPTED);
+    }
+    assert!(h.mailer.take().is_empty(), "already throttled via /login");
 }

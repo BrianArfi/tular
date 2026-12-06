@@ -131,9 +131,21 @@
   function shell(host) {
     var root = host.shadowRoot || host.attachShadow({ mode: "open" });
     root.textContent = "";
-    var st = document.createElement("style");
-    st.textContent = STYLE;
-    root.appendChild(st);
+    // A constructed stylesheet is not blocked by a strict style-src CSP (an inline <style>
+    // is), so the widget stays styled on pages that forbid inline styles, including /demo.
+    var sheet = null;
+    try {
+      if (root.adoptedStyleSheets !== undefined && typeof CSSStyleSheet === "function") {
+        sheet = new CSSStyleSheet();
+        sheet.replaceSync(STYLE);
+        root.adoptedStyleSheets = [sheet];
+      }
+    } catch (e) { sheet = null; }
+    if (!sheet) {
+      var st = document.createElement("style");
+      st.textContent = STYLE;
+      root.appendChild(st);
+    }
     var box = el("div", "box");
     root.appendChild(box);
     return box;

@@ -13,18 +13,23 @@ Tular itu satu binary Rust dan satu file SQLite. Gak butuh Postgres, Redis, atau
 ```bash
 git clone https://github.com/BrianArfi/tular
 cd tular
-cargo run -p tular-server -- gen-secret      # cetak kunci master baru
-cp .env.example .env                         # lalu isi TULAR_SECRET_KEY dan TULAR_BASE_URL
-docker compose up -d
+cp .env.example .env                         # file konfigurasi, diisi di langkah berikutnya
+docker compose run --rm tular gen-secret     # cetak kunci master baru (build image pertama makan beberapa menit)
+# buka file .env: tempel hasilnya ke TULAR_SECRET_KEY, lalu sesuaikan TULAR_BASE_URL
+docker compose up -d --build
 ```
 
-Cek: `curl http://localhost:8080/healthz` harus membalas `{"ok":true,...}`.
+Isi file `.env` dibaca `docker compose` lewat `env_file`. Semua variabel ada di `.env.example` lengkap dengan penjelasan. `TULAR_BIND` dan `TULAR_DATABASE` sudah diatur oleh image (`0.0.0.0:8080` dan `/data/tular.db`), jangan diubah di Docker.
+
+Port 8080 hanya dibuka ke `127.0.0.1`. Buat akses publik, taruh Caddy atau Nginx di depan (lihat bawah). Data (SQLite) ada di volume Docker `tular-data` yang di-mount ke `/data`. Image jalan sebagai user non-root (uid 65532) dan volume sudah punya pemilik yang benar, jadi gak perlu `chown`.
+
+Cek: `curl http://localhost:8080/healthz` harus membalas `{"ok":true,...}`. Docker juga menjalankan `tular healthcheck` otomatis.
 
 Buat akun pertama dan link login:
 
 ```bash
-docker compose exec tular tular admin create-account --email lo@example.com --name Lo --plan selfhost
-docker compose exec tular tular admin login-link --email lo@example.com
+docker compose exec tular tular admin create-account --email lo@mail.com --name Lo --plan selfhost
+docker compose exec tular tular admin login-link --email lo@mail.com
 ```
 
 ## Build dari sumber
@@ -53,9 +58,25 @@ Simpan `TULAR_SECRET_KEY` di tempat aman. **Kalau hilang, data terenkripsi (reke
 | `TULAR_CONTACT` | kosong | kontak yang tampil di halaman Privacy dan Terms |
 | `TULAR_TRUST_PROXY` | `false` | `true` kalau di belakang proxy (pakai `X-Forwarded-For`) |
 | `TULAR_HOLD_MINUTES` | `15` | lama slot dikunci saat checkout |
+| `TULAR_EMAIL_DAILY_CAP` | kosong | batas email per hari UTC (semua situs) yang dikirim worker: email terima kasih dan pengingat. Kosong = tanpa batas. Lewat batas, job dilewati dengan alasan `daily_cap`. Email login tidak dihitung. |
+| `TULAR_DEMO_SITE` | kosong | slug situs untuk demo live di `/demo`. Diisi = `/demo` jalan tanpa tempel key dan `POST /demo/checkout` aktif |
+| `TULAR_DEMO_PK` | kosong | public key (`tular_pk_...`) situs demo itu |
+| `TULAR_DEMO_PROMO` | kosong | ID promo (`prm_...`) buat penghitung slot di `/demo` |
 | `RUST_LOG` | `info` | level log |
 
 Tanpa `TULAR_SMTP_URL`, link login dan email muncul di log server. Cukup buat tes lokal. Buat produksi, isi SMTP.
+
+Soal email: satu alamat maksimal 3 email login per 15 menit (sisanya tidak dikirim, tampilannya tetap "cek email"). Alamat dengan domain `.invalid`, `.test`, `.example`, `.localhost`, `example.com`, `example.org`, dan `example.net` gak pernah dikirimi email terima kasih atau pengingat.
+
+## Demo live di /demo (opsional)
+
+Tanpa konfigurasi, `/demo` adalah halaman statis tempat pengunjung menempel public key sendiri. Biar demo langsung jalan:
+
+1. Buat situs demo (nama `demo` jadi slug `demo`), tambah produk dengan SKU `kelas-ai` harga 499000 (opsional), aktifkan program referral, dan bikin satu promo "X orang pertama".
+2. Ambil public key situs itu (halaman Integrasi atau `tular admin create-key --kind pk --site demo`) dan ID promonya.
+3. Isi `TULAR_DEMO_SITE`, `TULAR_DEMO_PK`, `TULAR_DEMO_PROMO` di file `.env`, lalu `docker compose up -d`.
+
+Sekarang `/demo` sudah terisi, dan form belinya memanggil `POST /demo/checkout`: server mencatat satu pembelian contoh (email `buyer-xxxx@demo.invalid`, gak ada email yang dikirim), memakai slot promo, lalu mengarahkan ke kartu ajak teman. Pembeli berikutnya yang datang lewat link ajak pembeli sebelumnya menghasilkan komisi lapis 1 buat si pengajak, jadi seluruh alurnya bisa dicoba tanpa setup tambahan.
 
 ## Di belakang Caddy
 

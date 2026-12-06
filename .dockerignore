@@ -1,0 +1,28 @@
+# Build output and local data never go into the image.
+target
+**/target
+data
+*.db
+*.db-*
+**/*.db
+**/*.db-*
+
+# Local env files (secrets). The example file is documentation only.
+.env
+.env.*
+
+# VCS, CI, editor
+.git
+.github
+.gitignore
+.vscode
+.idea
+
+# Scratch drive paths from the dev machine
+E:
+E:*
+**/E:*
+
+# Not needed to build the server
+styles
+skills

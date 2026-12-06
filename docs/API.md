@@ -106,7 +106,7 @@ A new order answers `201` with `"created": true`. Sending the same `order_id` ag
 
 ## Signup (no key)
 
-`POST /v1/signup` with `{"email","name?","wa?"}` answers `202` and emails a magic link. The answer is the same whether or not the address already has an account (no enumeration); `name` and `wa` only fill a profile that is still empty. Limited to 10 per minute per IP.
+`POST /v1/signup` with `{"email","name?","wa?"}` answers `202` and emails a magic link. The answer is the same whether or not the address already has an account (no enumeration); `name` and `wa` only fill a profile that is still empty. Limited to 10 per minute per IP, and at most 3 login emails per address per 15 minutes (extra requests still answer 202 but send nothing).
 
 ## Webhooks
 

@@ -244,10 +244,10 @@ async fn webhook_delivery_is_signed_and_emails_go_out() {
     )
     .await
     .unwrap();
-    let a = new_aff(&e, "Andi", "andi@x.test", None).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
     let r = record(
         &e,
-        conv("WH1", 1_000_000, "budi@x.test", Some(&a.affiliate.code)),
+        conv("WH1", 1_000_000, "budi@x.dev", Some(&a.affiliate.code)),
     )
     .await;
 
@@ -285,7 +285,7 @@ async fn webhook_delivery_is_signed_and_emails_go_out() {
 
     let mails = mailer.take();
     assert_eq!(mails.len(), 1);
-    assert_eq!(mails[0].to, "budi@x.test");
+    assert_eq!(mails[0].to, "budi@x.dev");
     assert_eq!(
         mails[0].subject,
         "Makasih udah beli Kelas Contoh, ini link ajak teman kamu"
@@ -317,7 +317,7 @@ async fn failed_delivery_is_retried_with_backoff() {
     )
     .await
     .unwrap();
-    record(&e, conv("WF1", 10_000, "x@x.test", None)).await;
+    record(&e, conv("WF1", 10_000, "x@x.dev", None)).await;
     let mailer = MemoryMailer::new();
     let http = reqwest::Client::new();
     let now = time::now() + 1;
@@ -359,7 +359,7 @@ async fn deleted_webhook_job_is_skipped_and_emit_filters_events() {
     )
     .await
     .unwrap();
-    record(&e, conv("E1", 10_000, "x@x.test", None)).await;
+    record(&e, conv("E1", 10_000, "x@x.dev", None)).await;
     let rows: Vec<(String,)> =
         sqlx::query_as("SELECT payload FROM jobs WHERE kind = 'deliver_webhook'")
             .fetch_all(&e.db.read)
@@ -560,7 +560,7 @@ async fn template_defaults_and_render_all_variables() {
 async fn branding_line_on_free_not_on_pro_without_branding() {
     let free = env(Plan::Free).await;
     default_program(&free).await;
-    let a = new_aff(&free, "Andi", "andi@x.test", None).await;
+    let a = new_aff(&free, "Andi", "andi@x.dev", None).await;
     assert!(a.share_kit.branding);
     assert!(a.share_kit.message.ends_with("\n\nvia tular.brianarfi.com"));
     assert!(a.share_kit.message.contains("diskon 10%"));
@@ -601,13 +601,13 @@ async fn branding_line_on_free_not_on_pro_without_branding() {
         ..pro.ctx.clone()
     };
     let pro = Env { ctx, ..pro };
-    let b = new_aff(&pro, "Budi", "budi@x.test", None).await;
+    let b = new_aff(&pro, "Budi", "budi@x.dev", None).await;
     assert!(!b.share_kit.branding);
     assert!(!b.share_kit.message.contains("tular.brianarfi.com"));
 
     let pro2 = env(Plan::Pro).await;
     default_program(&pro2).await;
-    let c = new_aff(&pro2, "Cici", "cici@x.test", None).await;
+    let c = new_aff(&pro2, "Cici", "cici@x.dev", None).await;
     assert!(c.share_kit.message.ends_with("via tular.brianarfi.com"));
 }
 
@@ -615,7 +615,7 @@ async fn branding_line_on_free_not_on_pro_without_branding() {
 async fn share_kit_by_token_and_member_functions() {
     let e = env(Plan::Pro).await;
     default_program(&e).await;
-    let a = new_aff(&e, "Andi", "andi@x.test", None).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
     let token: String = sqlx::query_scalar("SELECT share_token FROM affiliates WHERE id = ?")
         .bind(&a.affiliate.id)
         .fetch_one(&e.db.read)
@@ -641,8 +641,8 @@ async fn share_kit_by_token_and_member_functions() {
 async fn affiliate_create_rules_and_portal_token_hashing() {
     let e = env(Plan::Pro).await;
     default_program(&e).await;
-    let a = new_aff(&e, "Andi", "Andi@X.test", None).await;
-    assert_eq!(a.affiliate.email.as_deref(), Some("andi@x.test"));
+    let a = new_aff(&e, "Andi", "Andi@X.dev", None).await;
+    assert_eq!(a.affiliate.email.as_deref(), Some("andi@x.dev"));
     assert!(a.affiliate.code.starts_with("ANDI"));
     assert!(a.portal_url.starts_with("http://localhost:8080/a/"));
 
@@ -656,7 +656,7 @@ async fn affiliate_create_rules_and_portal_token_hashing() {
         async move { affiliates::create(&db, &cfg, &secrets, &ctx, n, AffiliateSource::Manual).await }
     };
     assert!(matches!(
-        create(nc("Lain", Some("andi@x.test"), None, None, None)).await,
+        create(nc("Lain", Some("andi@x.dev"), None, None, None)).await,
         Err(Error::Conflict(_))
     ));
     let p1 = create(nc(
@@ -774,7 +774,7 @@ async fn affiliate_create_rules_and_portal_token_hashing() {
 async fn list_paginates_filters_and_searches() {
     let e = env(Plan::Pro).await;
     for i in 0..5 {
-        new_aff(&e, &format!("Orang{i}"), &format!("o{i}@x.test"), None).await;
+        new_aff(&e, &format!("Orang{i}"), &format!("o{i}@x.dev"), None).await;
     }
     let p1 = affiliates::list(&e.db, &e.ctx, None, None, 2, None)
         .await
@@ -859,7 +859,7 @@ async fn signup_and_portal_link_request() {
         }
     };
     assert!(matches!(
-        signup("Sari", Some("sari@x.test"), None).await,
+        signup("Sari", Some("sari@x.dev"), None).await,
         Err(Error::NotFound)
     ));
     default_program(&e).await;
@@ -867,10 +867,10 @@ async fn signup_and_portal_link_request() {
         signup("Sari", None, None).await,
         Err(Error::Validation { .. })
     ));
-    let s = signup("Sari", Some("sari@x.test"), None).await.unwrap();
+    let s = signup("Sari", Some("sari@x.dev"), None).await.unwrap();
     assert_eq!(s.affiliate.status, AffiliateStatus::Active);
     assert_eq!(s.affiliate.source, AffiliateSource::Signup);
-    let s2 = signup("Tono", Some("tono@x.test"), Some(&s.affiliate.code))
+    let s2 = signup("Tono", Some("tono@x.dev"), Some(&s.affiliate.code))
         .await
         .unwrap();
     assert_eq!(
@@ -878,7 +878,7 @@ async fn signup_and_portal_link_request() {
         Some(s.affiliate.id.as_str())
     );
     assert!(matches!(
-        signup("Sari 2", Some("sari@x.test"), None).await,
+        signup("Sari 2", Some("sari@x.dev"), None).await,
         Err(Error::Conflict(_))
     ));
 
@@ -892,11 +892,11 @@ async fn signup_and_portal_link_request() {
     )
     .await
     .unwrap();
-    let pend = signup("Umar", Some("umar@x.test"), None).await.unwrap();
+    let pend = signup("Umar", Some("umar@x.dev"), None).await.unwrap();
     assert_eq!(pend.affiliate.status, AffiliateStatus::Pending);
     let r = record(
         &e,
-        conv("PN1", 100_000, "b@x.test", Some(&pend.affiliate.code)),
+        conv("PN1", 100_000, "b@x.dev", Some(&pend.affiliate.code)),
     )
     .await;
     assert!(r.commissions.is_empty());
@@ -912,20 +912,20 @@ async fn signup_and_portal_link_request() {
     .await
     .unwrap();
     assert!(matches!(
-        signup("Vina", Some("vina@x.test"), None).await,
+        signup("Vina", Some("vina@x.dev"), None).await,
         Err(Error::NotFound)
     ));
 
     // portal link request: always Ok, only the real affiliate gets mail
     let mailer = MemoryMailer::new();
     let old_raw = s.portal_url.rsplit('/').next().unwrap().to_string();
-    affiliates::request_portal_link(&e.db, &e.cfg, &mailer, &slug, "SARI@x.test")
+    affiliates::request_portal_link(&e.db, &e.cfg, &mailer, &slug, "SARI@x.dev")
         .await
         .unwrap();
-    affiliates::request_portal_link(&e.db, &e.cfg, &mailer, &slug, "ghost@x.test")
+    affiliates::request_portal_link(&e.db, &e.cfg, &mailer, &slug, "ghost@x.dev")
         .await
         .unwrap();
-    affiliates::request_portal_link(&e.db, &e.cfg, &mailer, "no-such-site", "sari@x.test")
+    affiliates::request_portal_link(&e.db, &e.cfg, &mailer, "no-such-site", "sari@x.dev")
         .await
         .unwrap();
     affiliates::request_portal_link(&e.db, &e.cfg, &mailer, &slug, "not an email")
@@ -933,7 +933,7 @@ async fn signup_and_portal_link_request() {
         .unwrap();
     let mails = mailer.take();
     assert_eq!(mails.len(), 1);
-    assert_eq!(mails[0].to, "sari@x.test");
+    assert_eq!(mails[0].to, "sari@x.dev");
     assert!(
         mails[0]
             .subject
@@ -961,7 +961,7 @@ async fn signup_and_portal_link_request() {
 async fn clicks_are_unique_per_visitor_per_day() {
     let e = env(Plan::Pro).await;
     default_program(&e).await;
-    let a = new_aff(&e, "Andi", "andi@x.test", None).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
     let site = e.ctx.site.clone();
     let track = |ip: &'static str, ua: &'static str, code: String| {
         let (db, secrets, site) = (e.db.clone(), e.secrets.clone(), site.clone());
@@ -1032,7 +1032,7 @@ async fn clicks_are_unique_per_visitor_per_day() {
 async fn overview_numbers() {
     let e = env(Plan::Pro).await;
     default_program(&e).await;
-    let a = new_aff(&e, "Andi", "andi@x.test", None).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
     for ip in ["1.1.1.1", "2.2.2.2"] {
         clicks::track(
             &e.db,
@@ -1049,13 +1049,13 @@ async fn overview_numbers() {
     }
     record(
         &e,
-        conv("V1", 1_000_000, "b@x.test", Some(&a.affiliate.code)),
+        conv("V1", 1_000_000, "b@x.dev", Some(&a.affiliate.code)),
     )
     .await;
-    let mut disc = conv("V2", 90_000, "c@x.test", None);
+    let mut disc = conv("V2", 90_000, "c@x.dev", None);
     disc.subtotal = Some(100_000);
     record(&e, disc).await;
-    let r3 = record(&e, conv("V3", 50_000, "d@x.test", None)).await;
+    let r3 = record(&e, conv("V3", 50_000, "d@x.dev", None)).await;
     conversions::refund(&e.db, &e.ctx, &r3.conversion.id)
         .await
         .unwrap();
@@ -1096,7 +1096,7 @@ async fn overview_numbers() {
 async fn promo_code_and_quote_paths_with_refund_release() {
     let e = env(Plan::Pro).await;
     default_program(&e).await;
-    let a = new_aff(&e, "Andi", "andi@x.test", None).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
     let promo = promos::create(
         &e.db,
         &e.cfg,
@@ -1122,7 +1122,7 @@ async fn promo_code_and_quote_paths_with_refund_release() {
     .unwrap();
 
     // promo code without a quote: evaluated and consumed; attribution via ref
-    let mut c1 = conv("PC1", 90_000, "b@x.test", Some("komunitas10"));
+    let mut c1 = conv("PC1", 90_000, "b@x.dev", Some("komunitas10"));
     c1.subtotal = Some(100_000);
     c1.r#ref = Some(a.affiliate.code.clone());
     let r1 = record(&e, c1).await;
@@ -1162,7 +1162,7 @@ async fn promo_code_and_quote_paths_with_refund_release() {
             code: Some(a.affiliate.code.clone()),
             checkout_ref: Some("co-1".into()),
             customer: Some(CustomerInput {
-                email: Some("z@x.test".into()),
+                email: Some("z@x.dev".into()),
                 phone: None,
                 name: None,
             }),
@@ -1174,7 +1174,7 @@ async fn promo_code_and_quote_paths_with_refund_release() {
     .unwrap();
     let qid = q.quote_id.clone().unwrap();
     assert_eq!(q.total, 180_000);
-    let mut c2 = conv("PC2", q.total, "z@x.test", None);
+    let mut c2 = conv("PC2", q.total, "z@x.dev", None);
     c2.quote_id = Some(qid.clone());
     c2.product_name = None;
     let r2 = record(&e, c2).await;
@@ -1190,7 +1190,7 @@ async fn promo_code_and_quote_paths_with_refund_release() {
     assert_eq!(r2.commissions[0].amount, 36_000);
     assert_eq!(r2.conversion.product_name, "Order");
     // committing the same quote twice conflicts and leaves nothing behind
-    let mut c3 = conv("PC3", 180_000, "z2@x.test", None);
+    let mut c3 = conv("PC3", 180_000, "z2@x.dev", None);
     c3.quote_id = Some(qid);
     assert!(matches!(
         conversions::record(&e.db, &e.cfg, &e.secrets, &e.ctx, c3, ConversionSource::Api).await,
@@ -1220,17 +1220,17 @@ async fn reminder_job_sends_mail_and_emits_webhook_and_skips_refunded() {
     )
     .await
     .unwrap();
-    let a = new_aff(&e, "Andi", "andi@x.test", None).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
     let r = record(
         &e,
-        conv("RM1", 1_000_000, "budi@x.test", Some(&a.affiliate.code)),
+        conv("RM1", 1_000_000, "budi@x.dev", Some(&a.affiliate.code)),
     )
     .await;
     let kit = r.share_kit.clone().unwrap();
-    record(&e, conv("RM2", 100_000, "cici@x.test", Some(&kit.code))).await;
+    record(&e, conv("RM2", 100_000, "cici@x.dev", Some(&kit.code))).await;
     let r_ref = record(
         &e,
-        conv("RM3", 100_000, "dedi@x.test", Some(&a.affiliate.code)),
+        conv("RM3", 100_000, "dedi@x.dev", Some(&a.affiliate.code)),
     )
     .await;
     conversions::refund(&e.db, &e.ctx, &r_ref.conversion.id)
@@ -1263,7 +1263,7 @@ async fn reminder_job_sends_mail_and_emits_webhook_and_skips_refunded() {
         .await
         .unwrap();
     let mails = mailer.take();
-    let for_budi = mails.iter().find(|m| m.to == "budi@x.test").unwrap();
+    let for_budi = mails.iter().find(|m| m.to == "budi@x.dev").unwrap();
     assert_eq!(for_budi.subject, "Ada teman yang butuh Kelas Contoh juga?");
     assert!(
         for_budi.text.contains("udah 1 orang yang kamu ajak"),
@@ -1283,7 +1283,7 @@ async fn reminder_job_sends_mail_and_emits_webhook_and_skips_refunded() {
 async fn email_quota_skips_and_disabled_template_is_not_queued() {
     let e = env(Plan::Free).await;
     default_program(&e).await;
-    let a = new_aff(&e, "Andi", "andi@x.test", None).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
     let now = time::now();
     for _ in 0..300 {
         sqlx::query(
@@ -1297,7 +1297,7 @@ async fn email_quota_skips_and_disabled_template_is_not_queued() {
         .await
         .unwrap();
     }
-    record(&e, conv("Q1", 100_000, "b@x.test", Some(&a.affiliate.code))).await;
+    record(&e, conv("Q1", 100_000, "b@x.dev", Some(&a.affiliate.code))).await;
     let mailer = MemoryMailer::new();
     let http = reqwest::Client::new();
     let rep = worker::process_jobs(&e.db, &e.cfg, &e.secrets, &mailer, &http, now + 5)
@@ -1325,7 +1325,7 @@ async fn email_quota_skips_and_disabled_template_is_not_queued() {
     )
     .await
     .unwrap();
-    record(&e2, conv("Q1", 100_000, "b@x.test", None)).await;
+    record(&e2, conv("Q1", 100_000, "b@x.dev", None)).await;
     let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM jobs WHERE kind = 'send_email'")
         .fetch_one(&e2.db.read)
         .await
@@ -1337,8 +1337,8 @@ async fn email_quota_skips_and_disabled_template_is_not_queued() {
 async fn tick_runs_periodic_tasks() {
     let e = env(Plan::Pro).await;
     default_program(&e).await;
-    let a = new_aff(&e, "Andi", "andi@x.test", None).await;
-    record(&e, conv("T1", 100_000, "b@x.test", Some(&a.affiliate.code))).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
+    record(&e, conv("T1", 100_000, "b@x.dev", Some(&a.affiliate.code))).await;
     let mailer = MemoryMailer::new();
     let http = reqwest::Client::new();
     let rep = worker::tick(
@@ -1391,10 +1391,10 @@ async fn tenant_isolation() {
         .await
         .unwrap();
 
-    let aff = new_aff(&a, "Andi", "andi@x.test", None).await;
+    let aff = new_aff(&a, "Andi", "andi@x.dev", None).await;
     let r = record(
         &a,
-        conv("ISO1", 100_000, "buyer@x.test", Some(&aff.affiliate.code)),
+        conv("ISO1", 100_000, "buyer@x.dev", Some(&aff.affiliate.code)),
     )
     .await;
     affiliates::set_payout_details(
@@ -1408,7 +1408,7 @@ async fn tenant_isolation() {
     .unwrap();
     record(
         &a,
-        conv("ISO2", 500_000, "buyer2@x.test", Some(&aff.affiliate.code)),
+        conv("ISO2", 500_000, "buyer2@x.dev", Some(&aff.affiliate.code)),
     )
     .await;
     commissions::approve_due(&a.db, time::now() + 40 * DAY)
@@ -1555,7 +1555,7 @@ async fn tenant_isolation() {
     // A's affiliate code does not attribute on site B, and the same order_id is independent
     let rb = record(
         &b,
-        conv("ISO1", 100_000, "buyer@x.test", Some(&aff.affiliate.code)),
+        conv("ISO1", 100_000, "buyer@x.dev", Some(&aff.affiliate.code)),
     )
     .await;
     assert!(rb.created);
@@ -1585,5 +1585,141 @@ async fn tenant_isolation() {
             .unwrap()
             .status,
         PayoutStatus::Requested
+    );
+}
+
+// ----------------------------------------------------- email cap and undeliverable domains
+
+async fn skipped_reasons(e: &Env) -> Vec<String> {
+    sqlx::query_scalar(
+        "SELECT last_error FROM jobs WHERE kind = 'send_email' AND status = 'skipped' ORDER BY id",
+    )
+    .fetch_all(&e.db.read)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn daily_cap_skips_emails_beyond_the_cap() {
+    let mut e = env(Plan::Pro).await;
+    e.cfg.email_daily_cap = Some(2);
+    default_program(&e).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
+    for i in 0..4 {
+        record(
+            &e,
+            conv(
+                &format!("CAP{i}"),
+                100_000,
+                &format!("b{i}@x.dev"),
+                Some(&a.affiliate.code),
+            ),
+        )
+        .await;
+    }
+    let mailer = MemoryMailer::new();
+    let http = reqwest::Client::new();
+    worker::process_jobs(&e.db, &e.cfg, &e.secrets, &mailer, &http, time::now() + 1)
+        .await
+        .unwrap();
+    assert_eq!(mailer.take().len(), 2, "cap of 2 per UTC day");
+    let reasons = skipped_reasons(&e).await;
+    assert_eq!(reasons.len(), 2);
+    assert!(reasons.iter().all(|r| r == "daily_cap"), "{reasons:?}");
+
+    // no cap: everything goes out
+    let mut e2 = env(Plan::Pro).await;
+    e2.cfg.email_daily_cap = None;
+    default_program(&e2).await;
+    let a2 = new_aff(&e2, "Andi", "andi@x.dev", None).await;
+    for i in 0..4 {
+        record(
+            &e2,
+            conv(
+                &format!("NC{i}"),
+                100_000,
+                &format!("b{i}@x.dev"),
+                Some(&a2.affiliate.code),
+            ),
+        )
+        .await;
+    }
+    let mailer2 = MemoryMailer::new();
+    worker::process_jobs(
+        &e2.db,
+        &e2.cfg,
+        &e2.secrets,
+        &mailer2,
+        &http,
+        time::now() + 1,
+    )
+    .await
+    .unwrap();
+    assert_eq!(mailer2.take().len(), 4);
+}
+
+#[tokio::test]
+async fn reminder_is_skipped_when_cap_reached() {
+    let mut e = env(Plan::Pro).await;
+    e.cfg.email_daily_cap = Some(0);
+    default_program(&e).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
+    record(&e, conv("RC1", 100_000, "b@x.dev", Some(&a.affiliate.code))).await;
+    let mailer = MemoryMailer::new();
+    let http = reqwest::Client::new();
+    // far enough ahead that the 72 h reminder is due too
+    worker::process_jobs(
+        &e.db,
+        &e.cfg,
+        &e.secrets,
+        &mailer,
+        &http,
+        time::now() + 4 * 86_400,
+    )
+    .await
+    .unwrap();
+    assert!(mailer.take().is_empty());
+    let reasons: Vec<String> = sqlx::query_scalar(
+        "SELECT last_error FROM jobs WHERE kind = 'reminder' AND status = 'skipped'",
+    )
+    .fetch_all(&e.db.read)
+    .await
+    .unwrap();
+    assert_eq!(reasons, vec!["daily_cap".to_string()]);
+}
+
+#[tokio::test]
+async fn undeliverable_domains_are_never_mailed() {
+    let e = env(Plan::Pro).await;
+    default_program(&e).await;
+    let a = new_aff(&e, "Andi", "andi@x.dev", None).await;
+    for (i, mail) in [
+        "b@demo.invalid",
+        "b@x.test",
+        "b@foo.example",
+        "b@example.com",
+        "b@example.org",
+        "b@x.localhost",
+    ]
+    .iter()
+    .enumerate()
+    {
+        record(
+            &e,
+            conv(&format!("UD{i}"), 100_000, mail, Some(&a.affiliate.code)),
+        )
+        .await;
+    }
+    let mailer = MemoryMailer::new();
+    let http = reqwest::Client::new();
+    worker::process_jobs(&e.db, &e.cfg, &e.secrets, &mailer, &http, time::now() + 1)
+        .await
+        .unwrap();
+    assert!(mailer.take().is_empty());
+    let reasons = skipped_reasons(&e).await;
+    assert_eq!(reasons.len(), 6);
+    assert!(
+        reasons.iter().all(|r| r == "undeliverable_domain"),
+        "{reasons:?}"
     );
 }

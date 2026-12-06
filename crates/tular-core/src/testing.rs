@@ -32,6 +32,10 @@ pub fn test_config() -> Config {
         contact: "test@localhost".into(),
         trust_proxy: false,
         hold_minutes: 15,
+        email_daily_cap: None,
+        demo_site: None,
+        demo_pk: None,
+        demo_promo: None,
     }
 }
 

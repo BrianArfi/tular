@@ -4,6 +4,8 @@ use axum::response::Html;
 
 pub mod admin;
 pub mod auth;
+pub mod demo;
+pub mod labels;
 pub mod panel;
 pub mod portal;
 pub mod public;

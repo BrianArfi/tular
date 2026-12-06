@@ -119,6 +119,11 @@ pub struct ProgramInput {
     pub l2_value: Option<i64>,
     pub buyer_discount_type: Option<RateType>,
     pub buyer_discount_value: Option<i64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub buyer_discount_max: Option<Option<i64>>,
     pub buyer_discount_stackable: Option<bool>,
     pub hold_days: Option<i64>,
@@ -128,6 +133,11 @@ pub struct ProgramInput {
     pub auto_enroll_buyers: Option<bool>,
     pub open_signup: Option<bool>,
     pub signup_requires_approval: Option<bool>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub landing_url: Option<Option<String>>,
 }
 
@@ -170,7 +180,17 @@ pub struct NewAffiliate {
 pub struct AffiliatePatch {
     pub name: Option<String>,
     pub status: Option<AffiliateStatus>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub l1_value_override: Option<Option<i64>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub l2_value_override: Option<Option<i64>>,
 }
 

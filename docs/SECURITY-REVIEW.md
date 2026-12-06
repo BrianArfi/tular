@@ -25,11 +25,16 @@ non-GET panel handler verifies CSRF, plus the e2e and per-module tests. `cargo d
 - **CORS.** Only the `pk` browser endpoints send CORS headers, restricted to the site's `allowed_origins` (empty = any); an `Origin` request with an `sk` or `ak` key is refused (`secret_key_in_browser`). `/w.js` is `*`.
 - **Body and time limits.** 64 KB body, 15 s timeout, compression, request ids. Rate limits wired for auth, public and secret classes (X-Forwarded-For only trusted when `TULAR_TRUST_PROXY`, right-most entry).
 
+## Fixed before first deploy (2026-12-06, pre-deploy)
+
+- `/auth/verify` no longer consumes the magic link on `GET`: it shows a confirm page and only the `POST` consumes the token, so mail scanners cannot burn it.
+- Login mail is throttled per address: 3 per 15 minutes (counted from `login_tokens`), for `POST /login` and `POST /v1/signup`, with the same visible answer.
+- The MCP transport now enforces a Host allowlist (the `TULAR_BASE_URL` host plus loopback).
+- The worker has an optional global daily email cap (`TULAR_EMAIL_DAILY_CAP`) and never mails reserved or undeliverable domains.
+
 ## Low, left as is
 
-1. `/auth/verify` consumes the magic link on `GET`. Mail scanners that prefetch links can burn a token (user just asks for another). Standard trade-off, tokens live 15 minutes.
-2. Login mail can still be triggered for any address at 10/min/IP (no per-address cap). Consider a per-email throttle if abuse shows up.
-3. `/r/*` redirects to an owner-chosen URL on a Tular domain. An owner could abuse that for phishing links; mitigate with abuse reports and the Terms.
-4. The MCP transport runs with rmcp's DNS-rebinding host check disabled (stateless bearer auth only, no ambient credentials, so rebinding gains nothing).
-5. `is_public_ip` does not special-case 6to4 (`2002::/16`) or Teredo; a hostile DNS answer using them would need a reachable relay. Hosted deploys should also block private egress at the firewall.
-6. `Debug` on `SessionUser` includes the raw session id; it is never logged today, keep it that way.
+1. `/r/*` redirects to an owner-chosen URL on a Tular domain. An owner could abuse that for phishing links; mitigate with abuse reports and the Terms.
+2. `is_public_ip` does not special-case 6to4 (`2002::/16`) or Teredo; a hostile DNS answer using them would need a reachable relay. Hosted deploys should also block private egress at the firewall.
+3. `Debug` on `SessionUser` includes the raw session id; it is never logged today, keep it that way.
+4. `POST /demo/checkout` (only when `TULAR_DEMO_SITE` is set) lets anyone create demo conversions on the demo site, limited by the auth rate class (10 per minute per IP). Point it at a throwaway site and an account on the `selfhost` or a free plan; the buyer emails are `@demo.invalid` and are never mailed.

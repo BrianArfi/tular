@@ -54,7 +54,11 @@ async fn onboarding_flow() {
         .unwrap()
         .trim()
         .replace("http://localhost:8080", "");
+    // GET only shows the confirm page; the button POSTs the token.
     let res = h.get(&link, None).await;
+    assert_eq!(res.status(), StatusCode::OK);
+    let token = link.split("t=").nth(1).unwrap().to_string();
+    let res = h.post("/auth/verify", None, None, &[("t", &token)]).await;
     assert_eq!(res.status(), StatusCode::SEE_OTHER);
     assert_eq!(location(&res), "/onboarding");
     let cookie = res

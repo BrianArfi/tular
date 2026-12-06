@@ -16,6 +16,27 @@ pub struct Email {
     pub text: String,
 }
 
+/// Addresses that can never receive mail (reserved TLDs, RFC 2606 example domains).
+/// The worker skips them with reason `undeliverable_domain` instead of bouncing.
+pub fn is_undeliverable(addr: &str) -> bool {
+    let domain = addr
+        .rsplit_once('@')
+        .map(|(_, d)| d)
+        .unwrap_or("")
+        .trim()
+        .trim_end_matches('>')
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    if domain.is_empty() {
+        return true;
+    }
+    const TLDS: [&str; 4] = [".invalid", ".test", ".example", ".localhost"];
+    const EXACT: [&str; 3] = ["example.com", "example.org", "example.net"];
+    domain == "localhost"
+        || TLDS.iter().any(|t| domain.ends_with(t) || domain == t[1..])
+        || EXACT.contains(&domain.as_str())
+}
+
 pub trait Mailer: Send + Sync {
     fn send(&self, e: Email) -> BoxFuture<'_, Result<()>>;
 }
@@ -104,5 +125,34 @@ pub fn from_config(cfg: &Config) -> Arc<dyn Mailer> {
             }
         },
         None => Arc::new(LogMailer),
+    }
+}
+
+#[cfg(test)]
+mod undeliverable_tests {
+    use super::is_undeliverable;
+
+    #[test]
+    fn reserved_domains() {
+        for a in [
+            "a@demo.invalid",
+            "a@x.test",
+            "a@foo.example",
+            "a@bar.localhost",
+            "a@example.com",
+            "A@EXAMPLE.ORG",
+            "a@example.net",
+            "a@invalid",
+        ] {
+            assert!(is_undeliverable(a), "{a}");
+        }
+        for a in [
+            "a@gmail.com",
+            "a@sub.example.com",
+            "a@myexample.com",
+            "a@test.dev",
+        ] {
+            assert!(!is_undeliverable(a), "{a}");
+        }
     }
 }

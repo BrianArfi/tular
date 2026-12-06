@@ -31,6 +31,40 @@ pub async fn create_login_token(db: &Db, email: &str) -> Result<String> {
     Ok(raw)
 }
 
+/// Max login emails per address inside [`LOGIN_THROTTLE_WINDOW`].
+pub const LOGIN_THROTTLE_MAX: i64 = 3;
+/// Window for the per-address login throttle, seconds.
+pub const LOGIN_THROTTLE_WINDOW: i64 = 15 * 60;
+
+/// Like [`create_login_token`] but at most [`LOGIN_THROTTLE_MAX`] tokens per address per
+/// [`LOGIN_THROTTLE_WINDOW`] (counted from `login_tokens` rows). `Ok(None)` = throttled, send nothing.
+pub async fn create_login_token_throttled(db: &Db, email: &str) -> Result<Option<String>> {
+    let norm = accounts::normalize_email(email)?;
+    let since = time::now() - LOGIN_THROTTLE_WINDOW;
+    let (n,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM login_tokens WHERE email = ? AND created_at > ?")
+            .bind(&norm)
+            .bind(since)
+            .fetch_one(&db.write)
+            .await?;
+    if n >= LOGIN_THROTTLE_MAX {
+        return Ok(None);
+    }
+    create_login_token(db, &norm).await.map(Some)
+}
+
+/// Is this raw token still usable? Does NOT consume it (safe for link scanners).
+pub async fn peek_login_token(db: &Db, raw: &str) -> Result<bool> {
+    let (n,): (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM login_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?",
+    )
+    .bind(sha256_hex(raw.trim()))
+    .bind(time::now())
+    .fetch_one(&db.read)
+    .await?;
+    Ok(n > 0)
+}
+
 /// Single use. Creates the account on first login and stamps `last_login_at`.
 pub async fn consume_login_token(db: &Db, raw: &str, admin_emails: &[String]) -> Result<Account> {
     let now = time::now();

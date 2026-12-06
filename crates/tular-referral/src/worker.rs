@@ -11,7 +11,7 @@ use tular_core::{
     Config, Db, Error, Result, Secrets,
     jobs::{self, Job},
     limits::{self, LimitKind},
-    mail::{Email, Mailer},
+    mail::{self, Email, Mailer},
     time,
 };
 
@@ -131,7 +131,7 @@ async fn handle(
     now: i64,
 ) -> Result<Outcome> {
     match job.kind.as_str() {
-        "send_email" => send_email(db, cfg, mailer, job).await,
+        "send_email" => send_email(db, cfg, mailer, job, now).await,
         "reminder" => reminder(db, cfg, job, now).await,
         "deliver_webhook" => deliver_webhook(db, cfg, secrets, http, job, now).await,
         other => Ok(Outcome::Skip(format!("unknown job kind {other}"))),
@@ -148,9 +148,37 @@ fn str_field<'a>(p: &'a serde_json::Value, k: &str) -> Result<&'a str> {
         .ok_or_else(|| bad_payload(k))
 }
 
-async fn send_email(db: &Db, cfg: &Config, mailer: &dyn Mailer, job: &Job) -> Result<Outcome> {
+/// Has the worker already sent `TULAR_EMAIL_DAILY_CAP` emails today (UTC, all sites)?
+/// Only `send_email` jobs count; login emails never go through the queue.
+async fn daily_cap_reached(db: &Db, cfg: &Config, now: i64) -> Result<bool> {
+    let Some(cap) = cfg.email_daily_cap else {
+        return Ok(false);
+    };
+    let day_start = now - now.rem_euclid(86_400);
+    let (sent,): (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM jobs WHERE kind = 'send_email' AND status = 'done' AND finished_at >= ?",
+    )
+    .bind(day_start)
+    .fetch_one(&db.read)
+    .await?;
+    Ok(sent >= cap)
+}
+
+async fn send_email(
+    db: &Db,
+    cfg: &Config,
+    mailer: &dyn Mailer,
+    job: &Job,
+    now: i64,
+) -> Result<Outcome> {
     let p = &job.payload;
     let to = str_field(p, "to")?;
+    if mail::is_undeliverable(to) {
+        return Ok(Outcome::Skip("undeliverable_domain".into()));
+    }
+    if daily_cap_reached(db, cfg, now).await? {
+        return Ok(Outcome::Skip("daily_cap".into()));
+    }
     let kind: TemplateKind =
         serde_json::from_value(serde_json::Value::String(str_field(p, "kind")?.to_string()))
             .map_err(|_| bad_payload("kind"))?;
@@ -191,7 +219,10 @@ async fn send_email(db: &Db, cfg: &Config, mailer: &dyn Mailer, job: &Job) -> Re
     Ok(Outcome::Done)
 }
 
-async fn reminder(db: &Db, cfg: &Config, job: &Job, _now: i64) -> Result<Outcome> {
+async fn reminder(db: &Db, cfg: &Config, job: &Job, now: i64) -> Result<Outcome> {
+    if daily_cap_reached(db, cfg, now).await? {
+        return Ok(Outcome::Skip("daily_cap".into()));
+    }
     let p = &job.payload;
     let conversion_id = str_field(p, "conversion_id")?;
     let site_id = str_field(p, "site_id")?;
@@ -225,6 +256,9 @@ async fn reminder(db: &Db, cfg: &Config, job: &Job, _now: i64) -> Result<Outcome
             .bind(&site.id)
             .fetch_one(&db.read)
             .await?;
+    if customer.2.as_deref().is_some_and(mail::is_undeliverable) {
+        return Ok(Outcome::Skip("undeliverable_domain".into()));
+    }
     let buyer = {
         let mut conn = db.read.acquire().await?;
         affiliates::find_for_buyer(

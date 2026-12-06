@@ -23,6 +23,16 @@ pub struct Config {
     pub contact: String,
     pub trust_proxy: bool,
     pub hold_minutes: i64,
+    /// `TULAR_EMAIL_DAILY_CAP`: max emails the worker sends per UTC day across all sites.
+    /// `None` = no cap. Login emails are not counted.
+    pub email_daily_cap: Option<i64>,
+    /// `TULAR_DEMO_SITE`: slug of the site behind the live `/demo` shop. Unset = demo is the
+    /// static paste-a-key page and `POST /demo/checkout` is 404.
+    pub demo_site: Option<String>,
+    /// `TULAR_DEMO_PK`: that site's publishable key, prefilled into `/demo`.
+    pub demo_pk: Option<String>,
+    /// `TULAR_DEMO_PROMO`: promo id for the slot counter on `/demo`.
+    pub demo_promo: Option<String>,
 }
 
 fn truthy(s: &str) -> bool {
@@ -62,6 +72,18 @@ impl Config {
         if hold_minutes < 1 {
             return Err(anyhow!("TULAR_HOLD_MINUTES must be at least 1"));
         }
+        let email_daily_cap = match non_empty("TULAR_EMAIL_DAILY_CAP") {
+            Some(v) => {
+                let n = v
+                    .parse::<i64>()
+                    .context("TULAR_EMAIL_DAILY_CAP must be an integer")?;
+                if n < 0 {
+                    return Err(anyhow!("TULAR_EMAIL_DAILY_CAP must be 0 or more"));
+                }
+                Some(n)
+            }
+            None => None,
+        };
         Ok(Self {
             bind: non_empty("TULAR_BIND").unwrap_or_else(|| "127.0.0.1:8080".into()),
             base_url: non_empty("TULAR_BASE_URL")
@@ -91,6 +113,10 @@ impl Config {
                 .map(|v| truthy(&v))
                 .unwrap_or(false),
             hold_minutes,
+            email_daily_cap,
+            demo_site: non_empty("TULAR_DEMO_SITE"),
+            demo_pk: non_empty("TULAR_DEMO_PK"),
+            demo_promo: non_empty("TULAR_DEMO_PROMO"),
         })
     }
 
@@ -134,6 +160,9 @@ impl std::fmt::Debug for Config {
             .field("contact", &self.contact)
             .field("trust_proxy", &self.trust_proxy)
             .field("hold_minutes", &self.hold_minutes)
+            .field("email_daily_cap", &self.email_daily_cap)
+            .field("demo_site", &self.demo_site)
+            .field("demo_promo", &self.demo_promo)
             .finish()
     }
 }
@@ -159,6 +188,39 @@ mod tests {
         assert!(c.branding);
         assert_eq!(c.hold_minutes, 15);
         assert!(c.secrets().is_err());
+        assert_eq!(c.email_daily_cap, None);
+        assert!(c.demo_site.is_none() && c.demo_pk.is_none() && c.demo_promo.is_none());
+    }
+
+    #[test]
+    fn demo_env() {
+        let c = cfg(&[
+            ("TULAR_DEMO_SITE", "demo"),
+            ("TULAR_DEMO_PK", "tular_pk_x"),
+            ("TULAR_DEMO_PROMO", " prm_1 "),
+        ])
+        .unwrap();
+        assert_eq!(c.demo_site.as_deref(), Some("demo"));
+        assert_eq!(c.demo_pk.as_deref(), Some("tular_pk_x"));
+        assert_eq!(c.demo_promo.as_deref(), Some("prm_1"));
+    }
+
+    #[test]
+    fn email_daily_cap_parses() {
+        assert_eq!(
+            cfg(&[("TULAR_EMAIL_DAILY_CAP", " 200 ")])
+                .unwrap()
+                .email_daily_cap,
+            Some(200)
+        );
+        assert_eq!(
+            cfg(&[("TULAR_EMAIL_DAILY_CAP", "")])
+                .unwrap()
+                .email_daily_cap,
+            None
+        );
+        assert!(cfg(&[("TULAR_EMAIL_DAILY_CAP", "lots")]).is_err());
+        assert!(cfg(&[("TULAR_EMAIL_DAILY_CAP", "-1")]).is_err());
     }
 
     #[test]

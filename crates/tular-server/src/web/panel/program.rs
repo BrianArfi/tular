@@ -128,7 +128,7 @@ fn page_of(cx: Cx, form: ProgramForm, errors: Errors) -> ProgramPage {
         nav: cx.nav,
         form,
         errors,
-        statuses: vec![opt("active", "Aktif"), opt("paused", "Dijeda")],
+        statuses: vec![opt("active", "Aktif"), opt("paused", "Jeda")],
         rate_types: vec![opt("percent", "Persen"), opt("fixed", "Nominal")],
         attributions: vec![
             opt("last_click", "Klik terakhir menang"),

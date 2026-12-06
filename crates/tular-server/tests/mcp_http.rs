@@ -496,3 +496,49 @@ async fn notifications_and_missing_protocol_header_work() {
     assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
     assert_eq!(r.body["result"]["tools"].as_array().unwrap().len(), 32);
 }
+
+/// rmcp's DNS-rebinding guard: only the TULAR_BASE_URL host and loopback may be addressed.
+#[tokio::test]
+async fn foreign_host_header_is_refused() {
+    let e = env(Plan::Pro).await;
+    let call_with_host = |host: &'static str| {
+        let app = e.app.clone();
+        let sk = e.sk.clone();
+        async move {
+            call(
+                &app,
+                Method::POST,
+                "/mcp",
+                Some(&sk),
+                &[
+                    ("host", host),
+                    ("accept", "application/json, text/event-stream"),
+                    ("mcp-protocol-version", "2025-06-18"),
+                ],
+                Some(json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})),
+            )
+            .await
+        }
+    };
+    assert_eq!(
+        call_with_host("evil.example").await.status,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        call_with_host("localhost:8080").await.status,
+        StatusCode::OK
+    );
+    assert_eq!(call_with_host("127.0.0.1:9").await.status, StatusCode::OK);
+}
+
+#[test]
+fn allowed_hosts_follow_the_base_url() {
+    let mut cfg = tular_core::testing::test_config();
+    cfg.base_url = "https://tular.brianarfi.com".into();
+    let hosts = tular_server::mcp::allowed_hosts(&cfg);
+    assert!(hosts.contains(&"tular.brianarfi.com".to_string()));
+    assert!(hosts.contains(&"localhost".to_string()) && hosts.contains(&"127.0.0.1".to_string()));
+    cfg.base_url = "http://localhost:8080".into();
+    let hosts = tular_server::mcp::allowed_hosts(&cfg);
+    assert_eq!(hosts.iter().filter(|h| *h == "localhost").count(), 1);
+}

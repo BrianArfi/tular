@@ -34,16 +34,16 @@
   <section class="card mt-5" aria-labelledby="ref-h">
     <h2 id="ref-h" class="card-title">Orang yang lo ajak</h2>
     {% if referrals.is_empty() %}<p class="mt-2 text-slate-600">Belum ada. Bagikan link lo, begitu ada yang beli, muncul di sini.</p>{% else %}
-    <div class="table-wrap mt-3"><table class="table"><thead><tr><th>Pembeli</th><th>Lapis</th><th class="num">Komisi</th><th>Status</th><th class="hidden sm:table-cell">Tanggal</th></tr></thead>
-    <tbody>{% for r in referrals %}<tr><td>{{ r.name }}</td><td>{{ r.level }}</td><td class="num">{{ r.commission }}</td><td>{{ r.status }}</td><td class="hidden text-sm text-slate-600 sm:table-cell">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="table-wrap mt-3"><table class="table table-stack"><thead><tr><th>Pembeli</th><th>Lapis</th><th class="num">Komisi</th><th>Status</th><th>Tanggal</th></tr></thead>
+    <tbody>{% for r in referrals %}<tr><td data-label="Pembeli">{{ r.name }}</td><td data-label="Lapis">{{ r.level }}</td><td class="num" data-label="Komisi">{{ r.commission }}</td><td data-label="Status">{{ ui::badge(r.status_label, r.status_tone) }}</td><td class="text-sm text-slate-600" data-label="Tanggal">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
     {% endif %}
   </section>
 
   <section class="card mt-5" aria-labelledby="com-h">
     <h2 id="com-h" class="card-title">Komisi</h2>
     {% if commissions.is_empty() %}<p class="mt-2 text-slate-600">Belum ada komisi.</p>{% else %}
-    <div class="table-wrap mt-3"><table class="table"><thead><tr><th>Jenis</th><th class="num">Jumlah</th><th>Status</th><th class="hidden sm:table-cell">Siap cair</th></tr></thead>
-    <tbody>{% for c in commissions %}<tr><td>{{ c.kind }}</td><td class="num">{{ c.amount }}</td><td>{{ c.status }}</td><td class="hidden text-sm text-slate-600 sm:table-cell">{{ c.approve }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="table-wrap mt-3"><table class="table table-stack"><thead><tr><th>Jenis</th><th class="num">Jumlah</th><th>Status</th><th>Siap cair</th></tr></thead>
+    <tbody>{% for c in commissions %}<tr><td data-label="Jenis">{{ c.kind }}</td><td class="num" data-label="Jumlah">{{ c.amount }}</td><td data-label="Status">{{ ui::badge(c.status_label, c.status_tone) }}</td><td class="text-sm text-slate-600" data-label="Siap cair">{{ c.approve }}</td></tr>{% endfor %}</tbody></table></div>
     <p class="field-hint mt-2">Komisi baru bisa dicairkan setelah masa tunggu selesai.</p>
     {% endif %}
   </section>
@@ -57,8 +57,8 @@
       {% if !can_request %}<p id="why-no" class="field-hint mt-2">{{ why_no }}</p>{% endif %}
     </form>
     {% if !payouts.is_empty() %}
-    <div class="table-wrap mt-4"><table class="table"><thead><tr><th>Diminta</th><th class="num">Jumlah</th><th>Status</th><th class="hidden sm:table-cell">Catatan</th></tr></thead>
-    <tbody>{% for p in payouts %}<tr><td class="text-sm text-slate-600">{{ p.when }}</td><td class="num">{{ p.amount }}</td><td>{{ p.status }}</td><td class="hidden text-sm sm:table-cell">{{ p.note }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="table-wrap mt-4"><table class="table table-stack"><thead><tr><th>Diajukan</th><th class="num">Jumlah</th><th>Status</th><th>Catatan</th></tr></thead>
+    <tbody>{% for p in payouts %}<tr><td class="text-sm text-slate-600" data-label="Diajukan">{{ p.when }}</td><td class="num" data-label="Jumlah">{{ p.amount }}</td><td data-label="Status">{{ ui::badge(p.status_label, p.status_tone) }}</td><td class="text-sm" data-label="Catatan">{{ p.note }}</td></tr>{% endfor %}</tbody></table></div>
     {% endif %}
   </section>
 

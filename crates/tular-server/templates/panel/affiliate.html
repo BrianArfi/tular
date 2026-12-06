@@ -28,8 +28,8 @@
 </div>
 <section class="card mt-5"><h2 class="card-title">Ajakan</h2>
   {% if referrals.is_empty() %}<p class="mt-2 text-slate-600">Belum ada order lewat affiliate ini.</p>{% else %}
-  <div class="table-wrap mt-3"><table class="table"><thead><tr><th>Pembeli</th><th>Lapis</th><th class="num">Dibayar</th><th class="num">Komisi</th><th>Status komisi</th><th>Tanggal</th></tr></thead>
-  <tbody>{% for r in referrals %}<tr><td>{{ r.name }}</td><td>{{ r.level }}</td><td class="num">{{ r.amount }}</td><td class="num">{{ r.commission }}</td><td>{{ r.status }}</td><td class="text-sm text-slate-600">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="table-wrap mt-3"><table class="table table-stack"><thead><tr><th>Pembeli</th><th>Lapis</th><th class="num">Dibayar</th><th class="num">Komisi</th><th>Status komisi</th><th>Tanggal</th></tr></thead>
+  <tbody>{% for r in referrals %}<tr><td data-label="Pembeli">{{ r.name }}</td><td data-label="Lapis">{{ r.level }}</td><td class="num" data-label="Dibayar">{{ r.amount }}</td><td class="num" data-label="Komisi">{{ r.commission }}</td><td data-label="Status komisi">{{ ui::badge(r.status_label, r.status_tone) }}</td><td class="text-sm text-slate-600" data-label="Tanggal">{{ r.when }}</td></tr>{% endfor %}</tbody></table></div>
   {% endif %}
 </section>
 {% endblock %}

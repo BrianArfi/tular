@@ -1,20 +1,36 @@
-/* Demo shop glue (MIT). Reads the public key from ?key=, ?promo=, ?token= or localStorage, then loads the Tular widget. */
+/* Demo shop glue (MIT).
+ *
+ * Two modes:
+ *  - live: the Tular server that serves /demo fills in the public key, the promo id and the
+ *    checkout flag (data-demo-* on <body>), so everything works out of the box and the form
+ *    posts to /demo/checkout.
+ *  - static: placeholders stay as %%...%% (or empty). Then the key comes from ?key=, ?promo=,
+ *    ?token= or localStorage, and the page shows a paste box. Fine for opening from a file.
+ */
 (function () {
   "use strict";
   var q = new URLSearchParams(location.search);
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem("tular_demo") || "{}"); } catch (e) { saved = {}; }
 
-  var key = q.get("key") || saved.key || "";
-  var promo = q.get("promo") || saved.promo || "";
-  var token = q.get("token") || saved.token || "";
+  // A value the server did not substitute still looks like %%NAME%%: treat it as unset.
+  function val(v) { return v && v.indexOf("%%") !== 0 ? v : ""; }
+  function byId(id) { return document.getElementById(id); }
+  var body = document.body;
+
+  var liveKey = val(body.getAttribute("data-demo-key"));
+  var livePromo = val(body.getAttribute("data-demo-promo"));
+  var live = val(body.getAttribute("data-demo-checkout")) === "1";
+
+  var key = liveKey || q.get("key") || saved.key || "";
+  var promo = livePromo || q.get("promo") || saved.promo || "";
+  var token = q.get("token") || q.get("t") || (live ? "" : saved.token) || "";
   // Same origin when served by Tular at /demo, hosted Tular otherwise.
   var api = q.get("api") || (location.protocol.indexOf("http") === 0 && location.pathname.indexOf("/demo") === 0 ? "" : "https://tular.brianarfi.com");
 
   function persist() {
     try { localStorage.setItem("tular_demo", JSON.stringify({ key: key, promo: promo, token: token })); } catch (e) { /* ignore */ }
   }
-  function byId(id) { return document.getElementById(id); }
 
   function loadWidget() {
     if (!key) return;
@@ -30,31 +46,66 @@
     else slots.parentNode.hidden = true;
   }
 
-  var setup = byId("setup");
-  if (setup) {
-    byId("key").value = key;
-    byId("promo").value = promo;
-    byId("save").addEventListener("click", function () {
-      key = byId("key").value.trim();
-      promo = byId("promo").value.trim();
-      persist();
-      location.href = location.pathname;
-    });
-    if (key) setup.hidden = true;
+  // Live mode swaps the simulated link for a real form; the paste box only shows without a key.
+  var modes = document.querySelectorAll("[data-mode]");
+  for (var i = 0; i < modes.length; i++) {
+    var want = modes[i].getAttribute("data-mode");
+    modes[i].hidden = (want === "live") !== live;
   }
 
-  var buy = byId("buy");
-  if (buy) {
-    document.addEventListener("tular:quote", function (e) {
-      var total = e.detail && e.detail.formatted_total;
-      var note = byId("price-note");
-      if (note && total) note.textContent = "Total kamu: " + total;
+  var setup = byId("setup");
+  if (setup) {
+    if (!live && !liveKey) {
+      byId("key").value = key;
+      byId("promo").value = promo;
+      byId("save").addEventListener("click", function () {
+        key = byId("key").value.trim();
+        promo = byId("promo").value.trim();
+        persist();
+        location.href = location.pathname;
+      });
+      setup.hidden = !!key;
+    } else {
+      setup.hidden = true;
+    }
+  }
+
+  document.addEventListener("tular:quote", function (e) {
+    var total = e.detail && e.detail.formatted_total;
+    var note = byId("price-note");
+    if (note && total) note.textContent = "Total kamu: " + total;
+  });
+
+  var form = byId("checkout");
+  if (form && live) {
+    form.addEventListener("submit", function () {
+      var T = window.Tular;
+      var ref = "";
+      var code = "";
+      try { ref = (T && T.getRef && T.getRef()) || ""; } catch (e) { ref = ""; }
+      try { code = (T && T.getCode && T.getCode()) || ""; } catch (e) { code = ""; }
+      byId("ref-field").value = ref;
+      byId("code-field").value = code;
     });
+  }
+
+  var thanks = document.querySelector("[data-page='thanks']");
+  if (thanks) {
+    var served = val(thanks.getAttribute("data-token"));
+    if (served) token = served;
+    var portal = val(thanks.getAttribute("data-portal")) || q.get("p") || "";
+    // Only our own portal path, never an arbitrary URL.
+    if (/^\/a\/[A-Za-z0-9_-]+$/.test(portal)) {
+      var link = byId("portal-link");
+      link.setAttribute("href", portal);
+      byId("portal-box").hidden = false;
+    }
   }
 
   var share = byId("share");
   if (share) {
     var noToken = byId("no-token");
+    // Server-filled pages already carry both attributes; this covers the static fallback.
     if (token) { share.setAttribute("data-token", token); share.setAttribute("data-tular-share", ""); }
     else { share.hidden = true; noToken.hidden = false; }
     var loadBtn = byId("load-token");
@@ -68,7 +119,10 @@
     }
     if (!key) {
       noToken.hidden = false;
-      noToken.insertAdjacentHTML("afterbegin", '<p class="note">Isi public key dulu di halaman produk.</p>');
+      var hint = document.createElement("p");
+      hint.className = "note";
+      hint.textContent = "Isi public key dulu di halaman produk.";
+      noToken.insertBefore(hint, noToken.firstChild);
     }
   }
 

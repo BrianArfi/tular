@@ -2,6 +2,7 @@
 use super::{
     Cx, Errors, Nav, Q, csrf, done_warn, failed, opt_str, parse_local, parse_money, show_rfc,
 };
+use crate::web::labels;
 use crate::{
     app::AppState,
     error::AppResult,
@@ -101,8 +102,8 @@ async fn build(
                 },
                 affiliate: c.affiliate_code.clone().unwrap_or_default(),
                 code: c.code.clone().unwrap_or_default(),
-                status_label: if completed { "Selesai" } else { "Di-refund" },
-                status_tone: if completed { "green" } else { "slate" },
+                status_label: labels::conversion(c.status).0,
+                status_tone: labels::conversion(c.status).1,
                 over_limit: c.over_limit,
                 refundable: completed,
                 refund_action: format!("/panel/s/{}/conversions/{}/refund", site.slug, c.id),

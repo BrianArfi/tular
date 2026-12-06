@@ -75,7 +75,10 @@ impl RateLimits {
 pub fn classify(method: &Method, path: &str, headers: &HeaderMap) -> Option<Class> {
     // Anything that sends mail, rotates a token or mints a session: the tight auth quota.
     let posts_mail = method == Method::POST
-        && (path == "/login" || path.starts_with("/a/login/") || path.starts_with("/j/"));
+        && (path == "/login"
+            || path == "/demo/checkout"
+            || path.starts_with("/a/login/")
+            || path.starts_with("/j/"));
     if posts_mail || path == "/v1/signup" || path == "/auth/verify" {
         return Some(Class::Auth);
     }
@@ -148,6 +151,10 @@ mod tests {
             Some(Class::Auth)
         );
         assert_eq!(classify(&Method::POST, "/j/shop", &h), Some(Class::Auth));
+        assert_eq!(
+            classify(&Method::POST, "/demo/checkout", &h),
+            Some(Class::Auth)
+        );
         assert_eq!(
             classify(&Method::GET, "/auth/verify", &h),
             Some(Class::Auth)

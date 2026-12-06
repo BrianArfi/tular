@@ -339,3 +339,95 @@ async fn payout_flow_templates_webhooks_stats() {
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert_eq!(r.code(), "invalid_date");
 }
+
+/// Absent field = no change, JSON null = clear (double-option PATCH/PUT semantics).
+#[tokio::test]
+async fn null_clears_nullable_fields_and_absent_keeps_them() {
+    let e = env(Plan::Pro).await;
+    let r = e
+        .put(
+            "/v1/program",
+            &e.sk,
+            json!({"landing_url": "https://shop.example.com/promo", "buyer_discount_max": 25000}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["landing_url"], "https://shop.example.com/promo");
+    assert_eq!(r.body["buyer_discount_max"], 25000);
+
+    // field absent: unchanged
+    let r = e.put("/v1/program", &e.sk, json!({"hold_days": 7})).await;
+    assert_eq!(r.body["landing_url"], "https://shop.example.com/promo");
+    assert_eq!(r.body["buyer_discount_max"], 25000);
+    assert_eq!(r.body["hold_days"], 7);
+
+    // null: cleared
+    let r = e
+        .put(
+            "/v1/program",
+            &e.sk,
+            json!({"landing_url": null, "buyer_discount_max": null}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert!(r.body["landing_url"].is_null());
+    assert!(r.body["buyer_discount_max"].is_null());
+    assert_eq!(r.body["hold_days"], 7);
+    let r = e.get("/v1/program", &e.sk).await;
+    assert!(r.body["landing_url"].is_null());
+
+    // affiliate overrides
+    let made = new_affiliate(&e, "Andi", "andi@mail.dev").await;
+    let id = made["affiliate"]["id"].as_str().unwrap().to_string();
+    let path = format!("/v1/affiliates/{id}");
+    let r = e
+        .patch(
+            &path,
+            &e.sk,
+            json!({"l1_value_override": 3000, "l2_value_override": 700}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["l1_value_override"], 3000);
+    // absent: unchanged
+    let r = e.patch(&path, &e.sk, json!({"name": "Andi B"})).await;
+    assert_eq!(r.body["l1_value_override"], 3000);
+    assert_eq!(r.body["l2_value_override"], 700);
+    // null clears only that one
+    let r = e
+        .patch(&path, &e.sk, json!({"l1_value_override": null}))
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert!(r.body["l1_value_override"].is_null());
+    assert_eq!(r.body["l2_value_override"], 700);
+    let r = e.get(&path, &e.sk).await;
+    assert!(r.body["l1_value_override"].is_null());
+    assert_eq!(r.body["l2_value_override"], 700);
+}
+
+#[tokio::test]
+async fn null_clears_promo_limits() {
+    let e = env(Plan::Pro).await;
+    let r = e
+        .post(
+            "/v1/promos",
+            &e.sk,
+            json!({"name":"Early","kind":"auto","discount_type":"percent","value":1000,
+                   "max_discount": 50000, "slots_total": 10}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    let path = format!("/v1/promos/{}", r.body["id"].as_str().unwrap());
+    let r = e.patch(&path, &e.sk, json!({"name": "Early 2"})).await;
+    assert_eq!(r.body["slots_total"], 10);
+    let r = e
+        .patch(
+            &path,
+            &e.sk,
+            json!({"slots_total": null, "max_discount": null}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert!(r.body["slots_total"].is_null());
+    assert!(r.body["max_discount"].is_null());
+}

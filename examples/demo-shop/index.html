@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/demo/demo.css">
 <script src="/demo/demo.js" defer></script>
 </head>
-<body>
+<body data-demo-key="%%DEMO_KEY%%" data-demo-promo="%%DEMO_PROMO%%" data-demo-checkout="%%DEMO_CHECKOUT%%">
 <div class="wrap">
   <header class="top"><span class="logo">Toko Contoh</span><span class="demo-tag">Demo Tular, bukan toko beneran</span></header>
 
@@ -27,18 +27,30 @@
       <div class="price"><strong>Rp499.000</strong> <span id="price-note" class="note"></span></div>
       <span class="slots">Promo 50 orang pertama: <span id="slots" data-format="sisa {remaining} dari {total}">...</span></span>
 
-      <label for="email">Email kamu</label>
-      <input class="in" id="email" type="email" autocomplete="email" placeholder="nama@email.com">
+      <form id="checkout" method="post" action="/demo/checkout">
+        <div data-mode="live" hidden>
+          <label for="name">Nama kamu</label>
+          <input class="in" id="name" name="name" type="text" required maxlength="60" autocomplete="given-name" placeholder="Nama panggilan">
+        </div>
+        <div data-mode="static">
+          <label for="email">Email kamu</label>
+          <input class="in" id="email" type="email" autocomplete="email" placeholder="nama@email.com">
+        </div>
 
-      <label>Kode promo</label>
-      <div id="codebox" data-tular-code-box data-subtotal="499000" data-sku="kelas-ai"></div>
+        <label>Kode promo (opsional)</label>
+        <div id="codebox" data-tular-code-box data-subtotal="499000" data-sku="kelas-ai"></div>
+        <input type="hidden" name="code" id="code-field" value="">
+        <input type="hidden" name="ref" id="ref-field" value="">
 
-      <a class="btn" id="buy" href="/demo/thank-you">Beli sekarang (simulasi)</a>
-      <p class="note">Tombol ini cuma pindah ke halaman terima kasih. Di toko beneran, server lo yang memanggil <code>/v1/quote</code> sebelum bayar dan <code>/v1/conversions</code> setelah bayar.</p>
+        <button class="btn" id="buy-live" type="submit" data-mode="live" hidden>Beli sekarang (simulasi)</button>
+        <a class="btn" id="buy" data-mode="static" href="/demo/thank-you">Beli sekarang (simulasi)</a>
+        <p class="note" data-mode="live" hidden>Ini simulasi: gak ada uang yang pindah. Server demo mencatat satu pembelian contoh, lalu lo diarahkan ke kartu ajak teman.</p>
+        <p class="note" data-mode="static">Tombol ini cuma pindah ke halaman terima kasih. Di toko beneran, server lo yang memanggil <code>/v1/quote</code> sebelum bayar dan <code>/v1/conversions</code> setelah bayar.</p>
+      </form>
     </aside>
   </div>
 
-  <section class="card setup" id="setup">
+  <section class="card setup" id="setup" hidden>
     <h2>Sambungkan ke akun Tular lo</h2>
     <p>Tempel public key (<code>tular_pk_...</code>) dan ID promo (<code>prm_...</code>) dari panel. Disimpan di browser ini saja.</p>
     <label for="key">Public key</label>

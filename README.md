@@ -48,9 +48,10 @@ Step-by-step guide (Indonesian): [docs/integrasi.md](docs/integrasi.md), also se
 ```bash
 git clone https://github.com/BrianArfi/tular
 cd tular
-cargo run -p tular-server -- gen-secret     # prints a master key
-# copy the example env file to .env and set TULAR_SECRET_KEY
-docker compose up
+cp .env.example .env                         # config file, filled in below
+docker compose run --rm tular gen-secret     # prints a master key (first image build takes a few minutes)
+# open the .env file: paste the key into TULAR_SECRET_KEY, then adjust TULAR_BASE_URL
+docker compose up -d --build
 ```
 
 Details, environment variables, reverse proxy and backups: [docs/SELF-HOST.md](docs/SELF-HOST.md).

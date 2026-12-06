@@ -17,6 +17,7 @@ pub mod money;
 pub mod page;
 pub mod phone;
 pub mod products;
+pub mod serde_util;
 pub mod sites;
 pub mod time;
 
@@ -30,6 +31,7 @@ pub use db::Db;
 pub use error::{Error, Result, invalid};
 pub use models::{Account, ApiKeyInfo, KeyKind, Plan, Product, Site};
 pub use page::Page;
+pub use serde_util::double_option;
 
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Masuk ke Tular{% endblock %}
+{% block content %}
+<main>
+<h1>Masuk ke Tular</h1>
+<p>Satu klik lagi buat masuk. Link ini cuma bisa dipakai sekali.</p>
+<form method="post" action="/auth/verify">
+<input type="hidden" name="t" value="{{ token }}">
+<button type="submit">Masuk ke Tular</button>
+</form>
+</main>
+{% endblock %}

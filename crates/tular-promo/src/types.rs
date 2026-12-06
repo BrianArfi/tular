@@ -110,11 +110,36 @@ pub struct PromoPatch {
     pub kind: Option<PromoKind>,
     pub discount_type: Option<DiscountType>,
     pub value: Option<i64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub max_discount: Option<Option<i64>>,
     pub min_subtotal: Option<i64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub starts_at: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub ends_at: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub slots_total: Option<Option<i64>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "tular_core::double_option"
+    )]
     pub per_customer_limit: Option<Option<i64>>,
     pub product_skus: Option<Vec<String>>,
     pub stackable: Option<bool>,

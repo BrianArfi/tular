@@ -21,7 +21,7 @@ const SESSION_MAX_AGE: u64 = 30 * 86_400;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/login", get(login_page).post(login_submit))
-        .route("/auth/verify", get(verify))
+        .route("/auth/verify", get(verify_page).post(verify_submit))
         .route("/logout", post(logout))
 }
 
@@ -172,29 +172,44 @@ struct LoginForm {
     email: String,
 }
 
-/// Always answers "cek email" so the form cannot be used to probe which emails exist.
-async fn login_submit(
-    State(state): State<AppState>,
-    Form(form): Form<LoginForm>,
-) -> AppResult<Response> {
-    match auth::create_login_token(&state.db, &form.email).await {
-        Ok(raw) => {
+/// Mail a magic link, unless the address already got [`auth::LOGIN_THROTTLE_MAX`] links in the
+/// last 15 minutes (then nothing is sent). Callers show the same answer either way.
+pub async fn send_login_mail(state: &AppState, email: &str) {
+    match auth::create_login_token_throttled(&state.db, email).await {
+        Ok(Some(raw)) => {
             let link = format!("{}/auth/verify?t={raw}", state.cfg.base_url);
             let mail = Email {
-                to: form.email.trim().to_string(),
+                to: email.trim().to_string(),
                 subject: "Link masuk Tular kamu".to_string(),
                 text: format!(
-                    "Halo,\n\nKlik link ini buat masuk ke Tular:\n{link}\n\nLink berlaku 15 menit dan cuma bisa dipakai sekali. Kalau bukan kamu yang minta, abaikan saja email ini.\n\nTim Tular\n"
+                    "Halo,
+
+Klik link ini buat masuk ke Tular:
+{link}
+
+Link berlaku 15 menit dan cuma bisa dipakai sekali. Kalau bukan kamu yang minta, abaikan saja email ini.
+
+Tim Tular
+"
                 ),
             };
             if let Err(e) = state.mailer.send(mail).await {
                 tracing::error!("login mail failed: {e}");
             }
         }
+        Ok(None) => tracing::warn!("login mail throttled for one address"),
         // Invalid address: same answer as success, nothing sent.
         Err(Error::Validation { .. }) => {}
         Err(e) => tracing::error!("create_login_token failed: {e}"),
     }
+}
+
+/// Always answers "cek email" so the form cannot be used to probe which emails exist.
+async fn login_submit(
+    State(state): State<AppState>,
+    Form(form): Form<LoginForm>,
+) -> AppResult<Response> {
+    send_login_mail(&state, &form.email).await;
     let res = render(CheckEmailPage { csrf: None })?.into_response();
     with_no_store(res)
 }
@@ -210,25 +225,72 @@ struct VerifyQuery {
     t: Option<String>,
 }
 
-async fn verify(
+#[derive(Deserialize)]
+struct VerifyForm {
+    t: Option<String>,
+}
+
+#[derive(Template)]
+#[template(path = "auth/verify.html")]
+struct VerifyPage {
+    csrf: Option<String>,
+    token: String,
+}
+
+#[derive(Template)]
+#[template(path = "auth/verify_expired.html")]
+struct VerifyExpiredPage {
+    csrf: Option<String>,
+}
+
+fn expired_page() -> AppResult<Response> {
+    let mut res = render(VerifyExpiredPage { csrf: None })?.into_response();
+    *res.status_mut() = StatusCode::BAD_REQUEST;
+    with_no_store(res)
+}
+
+/// GET only shows a confirm button and never consumes the token, so mail scanners that
+/// prefetch links cannot burn it. The button POSTs the token to the same path.
+async fn verify_page(
     State(state): State<AppState>,
     Query(q): Query<VerifyQuery>,
 ) -> AppResult<Response> {
     let token = q.t.unwrap_or_default();
-    if token.trim().is_empty() {
-        return Err(Error::Unauthorized.into());
+    let token = token.trim();
+    if token.is_empty() || !auth::peek_login_token(&state.db, token).await? {
+        return expired_page();
     }
-    let account = auth::consume_login_token(&state.db, &token, &state.cfg.admin_emails).await?;
+    let res = render(VerifyPage {
+        csrf: None,
+        token: token.to_string(),
+    })?
+    .into_response();
+    with_no_store(res)
+}
+
+async fn verify_submit(
+    State(state): State<AppState>,
+    Form(form): Form<VerifyForm>,
+) -> AppResult<Response> {
+    let token = form.t.unwrap_or_default();
+    if token.trim().is_empty() {
+        return expired_page();
+    }
+    let account = match auth::consume_login_token(&state.db, &token, &state.cfg.admin_emails).await
+    {
+        Ok(a) => a,
+        Err(Error::Unauthorized) => return expired_page(),
+        Err(e) => return Err(e.into()),
+    };
     let (raw, _csrf) = auth::create_session(&state.db, &account.id).await?;
     let to = if account.onboarded {
         "/panel"
     } else {
         "/onboarding"
     };
-    with_cookie(
-        Redirect::to(to).into_response(),
-        &session_cookie(&raw, state.cfg.is_https()),
-    )
+    let mut res = Redirect::to(to).into_response();
+    res = with_cookie(res, &session_cookie(&raw, state.cfg.is_https()))?;
+    Ok(res)
 }
 
 async fn logout(

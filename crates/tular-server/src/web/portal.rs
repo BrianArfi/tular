@@ -3,6 +3,7 @@
 //! The portal has no session: the secret token in the URL is the credential. Its forms carry a
 //! CSRF token derived from the server secret and that URL token. The public forms (login,
 //! signup) carry a token derived from the server secret, the page and the current UTC day.
+use super::labels;
 use super::{
     panel::{Errors, FlashMsg, Opt, Q, flash_msg, fmt_int, fmt_money, opt, show_rfc},
     render,
@@ -26,8 +27,8 @@ use tular_core::{
     limits, sites, time,
 };
 use tular_referral::{
-    AffiliateStatus, CommissionFilter, CommissionKind, CommissionStatus, PayoutDetails,
-    PayoutStatus, affiliates, commissions, payouts, program,
+    AffiliateStatus, CommissionFilter, CommissionKind, PayoutDetails, affiliates, commissions,
+    payouts, program,
 };
 
 pub fn routes() -> Router<AppState> {
@@ -95,21 +96,24 @@ pub struct RefRow {
     pub name: String,
     pub level: i64,
     pub commission: String,
-    pub status: String,
+    pub status_label: &'static str,
+    pub status_tone: &'static str,
     pub when: String,
 }
 
 pub struct ComRow {
     pub kind: &'static str,
     pub amount: String,
-    pub status: &'static str,
+    pub status_label: &'static str,
+    pub status_tone: &'static str,
     pub approve: String,
 }
 
 pub struct PayRow {
     pub when: String,
     pub amount: String,
-    pub status: &'static str,
+    pub status_label: &'static str,
+    pub status_tone: &'static str,
     pub note: String,
 }
 
@@ -149,23 +153,6 @@ struct HomePage {
     details_note: &'static str,
     branding: bool,
     base_url: String,
-}
-
-fn commission_status(s: CommissionStatus) -> &'static str {
-    match s {
-        CommissionStatus::Pending => "Tertahan",
-        CommissionStatus::Approved => "Siap cair",
-        CommissionStatus::Paid => "Dibayar",
-        CommissionStatus::Reversed => "Dibalik",
-    }
-}
-
-fn payout_status(s: PayoutStatus) -> &'static str {
-    match s {
-        PayoutStatus::Requested => "Diminta",
-        PayoutStatus::Paid => "Dibayar",
-        PayoutStatus::Rejected => "Ditolak",
-    }
 }
 
 fn portal_flash(q: &Q) -> Option<FlashMsg> {
@@ -236,11 +223,7 @@ async fn page_for(
     } else {
         (true, String::new())
     };
-    let (status_label, status_tone) = match aff.status {
-        AffiliateStatus::Active => ("Aktif", "green"),
-        AffiliateStatus::Pending => ("Menunggu persetujuan", "amber"),
-        AffiliateStatus::Blocked => ("Diblokir", "red"),
-    };
+    let (status_label, status_tone) = labels::affiliate(aff.status);
     let friend_line = format!(
         "Teman lo dapat diskon {}, lo dapat komisi {} dari tiap pembelian lewat link ini.",
         kit.friend_discount, kit.commission
@@ -306,11 +289,8 @@ async fn page_for(
                 name: r.name_masked.clone(),
                 level: r.level,
                 commission: m(r.commission),
-                status: if r.status == "refunded" {
-                    "Di-refund".into()
-                } else {
-                    r.commission_status.clone()
-                },
+                status_label: labels::referral(&r.status, &r.commission_status).0,
+                status_tone: labels::referral(&r.status, &r.commission_status).1,
                 when: show_rfc(&site, &r.occurred_at),
             })
             .collect(),
@@ -329,7 +309,8 @@ async fn page_for(
                     CommissionKind::Adjustment => "Penyesuaian",
                 },
                 amount: m(c.amount),
-                status: commission_status(c.status),
+                status_label: labels::commission(c.status).0,
+                status_tone: labels::commission(c.status).1,
                 approve: show_rfc(&site, &c.approve_at),
             })
             .collect(),
@@ -338,7 +319,8 @@ async fn page_for(
             .map(|p| PayRow {
                 when: show_rfc(&site, &p.requested_at),
                 amount: m(p.amount),
-                status: payout_status(p.status),
+                status_label: labels::payout(p.status).0,
+                status_tone: labels::payout(p.status).1,
                 note: p.note.clone(),
             })
             .collect(),

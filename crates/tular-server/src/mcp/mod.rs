@@ -194,15 +194,32 @@ async fn entry(
     }
 }
 
-pub fn routes() -> Router<AppState> {
+/// Host names the MCP transport accepts: the host of `TULAR_BASE_URL` (any port, so a proxy
+/// that keeps or drops the port both work) plus the loopback names for local use and the
+/// Docker healthcheck. This is rmcp's DNS-rebinding guard.
+pub fn allowed_hosts(cfg: &tular_core::Config) -> Vec<String> {
+    let mut hosts: Vec<String> = ["localhost", "127.0.0.1", "::1"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    if let Some(h) = url::Url::parse(&cfg.base_url).ok().and_then(|u| {
+        u.host_str()
+            .map(|h| h.trim_matches(['[', ']']).to_ascii_lowercase())
+    }) && !hosts.contains(&h)
+    {
+        hosts.push(h);
+    }
+    hosts
+}
+
+pub fn routes(cfg: &tular_core::Config) -> Router<AppState> {
     let config = StreamableHttpServerConfig::default()
         // Stateless: no session ids, every POST stands alone.
         .with_legacy_session_mode(false)
         .with_json_response(true)
         .with_sse_keep_alive(None)
-        // The server is public and every call carries a bearer key, so the loopback-only Host
-        // allowlist meant for local servers does not apply.
-        .disable_allowed_hosts();
+        // DNS-rebinding guard: only our own public host and loopback may be addressed.
+        .with_allowed_hosts(allowed_hosts(cfg));
     let service: Mcp = StreamableHttpService::new(
         || Ok(TularMcp),
         Arc::new(NeverSessionManager::default()),

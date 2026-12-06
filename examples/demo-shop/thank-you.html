@@ -8,20 +8,21 @@
 <script src="/demo/demo.js" defer></script>
 </head>
 <body>
-<div class="wrap" data-page="thanks">
+<div class="wrap" data-page="thanks" data-token="%%SHARE_TOKEN%%" data-portal="%%PORTAL_PATH%%">
   <header class="top"><span class="logo">Toko Contoh</span><span class="demo-tag">Demo Tular, bukan toko beneran</span></header>
 
   <section class="card">
     <span class="ok-badge">Pembayaran berhasil (simulasi)</span>
     <h1>Makasih udah beli Kelas AI untuk Pemula</h1>
     <p class="lead">Ajak teman lo. Mereka dapat diskon, dan lo dapat komisi tiap ada yang beli lewat link lo.</p>
-    <div id="share"></div>
+    <div id="share" %%SHARE_ATTR%% data-token="%%SHARE_TOKEN%%"></div>
     <div id="no-token" hidden>
       <p class="note">Kartu ajak teman butuh <code>share_token</code> dari respons <code>POST /v1/conversions</code>. Tempel di sini buat nyoba:</p>
       <label for="token">Share token</label>
       <input class="in" id="token" autocomplete="off" placeholder="token dari respons /v1/conversions">
       <button class="btn sec" id="load-token" type="button">Tampilkan kartu</button>
     </div>
+    <p id="portal-box" hidden><a class="btn" id="portal-link" href="/demo">Lihat portal affiliate kamu</a></p>
     <a class="btn sec" href="/demo">Kembali ke halaman produk</a>
   </section>
 

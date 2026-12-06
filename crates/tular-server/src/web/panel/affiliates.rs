@@ -3,6 +3,7 @@ use super::{
     Cx, Errors, Nav, Opt, Q, csrf, fmt_int, money_input, opt, opt_str, parse_money, parse_percent,
     percent_input, show_rfc,
 };
+use crate::web::labels;
 use crate::{
     app::AppState,
     error::AppResult,
@@ -63,11 +64,7 @@ struct ListPage {
 }
 
 fn status_view(s: AffiliateStatus) -> (&'static str, &'static str) {
-    match s {
-        AffiliateStatus::Active => ("Aktif", "green"),
-        AffiliateStatus::Pending => ("Menunggu", "amber"),
-        AffiliateStatus::Blocked => ("Diblokir", "red"),
-    }
+    labels::affiliate(s)
 }
 
 fn source_text(s: AffiliateSource) -> &'static str {
@@ -258,7 +255,8 @@ pub struct RefRow {
     pub level: i64,
     pub amount: String,
     pub commission: String,
-    pub status: String,
+    pub status_label: &'static str,
+    pub status_tone: &'static str,
     pub when: String,
 }
 
@@ -398,11 +396,8 @@ async fn build_detail(
                 level: r.level,
                 amount: m(r.amount_paid),
                 commission: m(r.commission),
-                status: if r.status == "refunded" {
-                    "Di-refund".into()
-                } else {
-                    r.commission_status.clone()
-                },
+                status_label: labels::referral(&r.status, &r.commission_status).0,
+                status_tone: labels::referral(&r.status, &r.commission_status).1,
                 when: show_rfc(&site, &r.occurred_at),
             })
             .collect(),

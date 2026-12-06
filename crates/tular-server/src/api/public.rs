@@ -6,7 +6,7 @@ use super::{
 use crate::{app::AppState, error::AppResult};
 use axum::{Json, extract::State, http::StatusCode};
 use serde::{Deserialize, Serialize};
-use tular_core::{Error, accounts, auth, mail::Email, phone};
+use tular_core::{Error, accounts, phone};
 use tular_promo::{QuoteInput, QuoteResult, Slots, promos};
 use tular_referral::{ClickSource, ShareKit, affiliates, clicks};
 use utoipa::{IntoParams, ToSchema};
@@ -143,7 +143,7 @@ pub struct SignupAccepted {
 #[utoipa::path(
     post, path = "/v1/signup", tag = "account",
     summary = "Sign up or log in with a magic link",
-    description = "Always answers 202 for a well formed request, whether or not the email already exists (no account enumeration). The magic link goes to the email address. Rate limited to 10 per minute per IP.",
+    description = "Always answers 202 for a well formed request, whether or not the email already exists (no account enumeration). The magic link goes to the email address. Rate limited to 10 per minute per IP and 3 login emails per address per 15 minutes (extra requests still answer 202 but send nothing).",
     request_body = SignupBody,
     responses((status = 202, body = SignupAccepted), Errors)
 )]
@@ -171,22 +171,7 @@ pub async fn signup(
             .await
             .map_err(Error::from)?;
     }
-    match auth::create_login_token(&state.db, &email).await {
-        Ok(raw) => {
-            let link = format!("{}/auth/verify?t={raw}", state.cfg.base_url);
-            let mail = Email {
-                to: email,
-                subject: "Link masuk Tular kamu".to_string(),
-                text: format!(
-                    "Halo,\n\nKlik link ini buat masuk ke Tular:\n{link}\n\nLink berlaku 15 menit dan cuma bisa dipakai sekali. Kalau bukan kamu yang minta, abaikan saja email ini.\n\nTim Tular\n"
-                ),
-            };
-            if let Err(e) = state.mailer.send(mail).await {
-                tracing::error!("signup mail failed: {e}");
-            }
-        }
-        Err(e) => tracing::error!("signup token failed: {e}"),
-    }
+    crate::web::auth::send_login_mail(&state, &email).await;
     Ok((
         StatusCode::ACCEPTED,
         Json(SignupAccepted {

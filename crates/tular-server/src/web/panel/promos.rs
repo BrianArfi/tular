@@ -3,6 +3,7 @@ use super::{
     Cx, Errors, Nav, Opt, Q, csrf, done, fmt_int, local_value, money_input, opt, opt_str,
     parse_local, parse_money, parse_opt_i64, parse_percent, pct_label, percent_input, show_ts,
 };
+use crate::web::labels;
 use crate::{
     app::AppState,
     error::AppResult,
@@ -60,11 +61,7 @@ fn discount_label(site: &Site, p: &Promo) -> String {
 }
 
 fn status_view(s: PromoStatus) -> (&'static str, &'static str) {
-    match s {
-        PromoStatus::Active => ("Aktif", "green"),
-        PromoStatus::Paused => ("Dijeda", "amber"),
-        PromoStatus::Archived => ("Arsip", "slate"),
-    }
+    labels::promo(s)
 }
 
 fn bar(total: Option<i64>, remaining: Option<i64>) -> (bool, i64, &'static str) {
@@ -525,8 +522,8 @@ async fn form_page(
         ],
         statuses: vec![
             opt("active", "Aktif"),
-            opt("paused", "Dijeda"),
-            opt("archived", "Diarsipkan"),
+            opt("paused", "Jeda"),
+            opt("archived", "Arsip"),
         ],
         start_hint: format!("Zona waktu {}. Kosongin = langsung.", site.timezone),
         products_hint,

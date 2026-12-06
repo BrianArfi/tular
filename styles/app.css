@@ -200,6 +200,17 @@
   .table th { text-align: left; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-slate-500); background: var(--color-slate-50); padding: 0.7rem 1rem; white-space: nowrap; }
   .table td { padding: 0.8rem 1rem; border-top: 1px solid var(--color-slate-100); vertical-align: middle; }
   .table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  /* Under 640px a .table-stack turns every row into a small card, label left and value right.
+     Each td carries data-label. No horizontal scroll at 390px. */
+  @media (max-width: 639px) {
+    .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; width: 100%; }
+    .table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .table-stack tr { padding: 0.5rem 1rem; border-top: 1px solid var(--color-slate-100); }
+    .table-stack tbody tr:first-child { border-top: 0; }
+    .table-stack td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-top: 0; padding: 0.35rem 0; text-align: right; overflow-wrap: anywhere; }
+    .table-stack td::before { content: attr(data-label); flex: none; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-slate-500); text-align: left; }
+    .table-stack .num { text-align: right; }
+  }
   @media (hover: hover) and (pointer: fine) { .table tbody tr:hover td { background: var(--color-slate-50); } }
 
   /* Form field */

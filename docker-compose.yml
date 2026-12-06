@@ -1,0 +1,16 @@
+# Self-host Tular. Setup (see docs/SELF-HOST.md):
+#   copy the example env file to .env, generate TULAR_SECRET_KEY, then: docker compose up -d
+services:
+  tular:
+    build: .
+    image: tular:local
+    # Loopback only; put Caddy or Nginx in front for HTTPS.
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - tular-data:/data
+    env_file: .env
+    restart: unless-stopped
+
+volumes:
+  tular-data:

@@ -5,7 +5,7 @@ use axum::{
     Router,
     extract::State,
     http::{HeaderValue, header},
-    response::{Html, IntoResponse, Response},
+    response::{IntoResponse, Response},
     routing::get,
 };
 use pulldown_cmark::{Options, Parser, html};
@@ -17,10 +17,6 @@ const LLMS_TXT: &str = include_str!("../../content/llms.txt");
 /// Same text as the MCP resource `tular://docs/integration`.
 pub const LLMS_FULL_TXT: &str = include_str!("../../content/llms-full.txt");
 const WIDGET_JS: &str = include_str!("../../../../widget/w.js");
-const DEMO_INDEX: &str = include_str!("../../../../examples/demo-shop/index.html");
-const DEMO_THANKS: &str = include_str!("../../../../examples/demo-shop/thank-you.html");
-const DEMO_CSS: &str = include_str!("../../../../examples/demo-shop/demo.css");
-const DEMO_JS: &str = include_str!("../../../../examples/demo-shop/demo.js");
 
 const PAGE_CACHE: &str = "public, max-age=300, must-revalidate";
 
@@ -34,11 +30,6 @@ pub fn routes() -> Router<AppState> {
         .route("/llms.txt", get(llms))
         .route("/llms-full.txt", get(llms_full))
         .route("/w.js", get(widget))
-        .route("/demo", get(demo_index))
-        .route("/demo/", get(demo_index))
-        .route("/demo/thank-you", get(demo_thanks))
-        .route("/demo/demo.css", get(demo_css))
-        .route("/demo/demo.js", get(demo_js))
 }
 
 #[derive(Template)]
@@ -176,38 +167,4 @@ async fn widget() -> Response {
         WIDGET_JS,
     )
         .into_response()
-}
-
-async fn demo_index() -> Response {
-    cached(Html(DEMO_INDEX).into_response())
-}
-
-async fn demo_thanks() -> Response {
-    cached(Html(DEMO_THANKS).into_response())
-}
-
-async fn demo_css() -> Response {
-    cached(
-        (
-            [(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("text/css; charset=utf-8"),
-            )],
-            DEMO_CSS,
-        )
-            .into_response(),
-    )
-}
-
-async fn demo_js() -> Response {
-    cached(
-        (
-            [(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("text/javascript; charset=utf-8"),
-            )],
-            DEMO_JS,
-        )
-            .into_response(),
-    )
 }

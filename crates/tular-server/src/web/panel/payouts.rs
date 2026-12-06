@@ -1,5 +1,6 @@
 //! `/panel/s/{slug}/payouts`: requests from affiliates, mark paid or reject.
 use super::{Cx, Nav, Q, csrf, done, failed, show_rfc};
+use crate::web::labels;
 use crate::{
     app::AppState,
     error::AppResult,
@@ -78,11 +79,7 @@ pub async fn list(
         .data
         .iter()
         .map(|p| {
-            let (status_label, status_tone) = match p.status {
-                PayoutStatus::Requested => ("Diminta", "amber"),
-                PayoutStatus::Paid => ("Dibayar", "green"),
-                PayoutStatus::Rejected => ("Ditolak", "red"),
-            };
+            let (status_label, status_tone) = labels::payout(p.status);
             Row {
                 id: p.id.clone(),
                 name: p.affiliate_name.clone(),
@@ -118,7 +115,7 @@ pub async fn list(
         csrf: cx.csrf.clone(),
         nav: cx.nav,
         tabs: vec![
-            tab("requested", "Diminta"),
+            tab("requested", "Diajukan"),
             tab("paid", "Dibayar"),
             tab("rejected", "Ditolak"),
             tab("all", "Semua"),

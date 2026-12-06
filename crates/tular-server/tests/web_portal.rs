@@ -166,6 +166,20 @@ async fn portal_forms_need_their_csrf_token() {
         "stored payout details are never echoed"
     );
     assert!(page.contains("Saldo minimal"), "reason shown: {page}");
+    // statuses are Indonesian labels, never the raw enum words
+    assert!(page.contains("Tertahan"), "{page}");
+    for raw in [
+        ">pending<",
+        ">approved<",
+        ">paid<",
+        ">reversed<",
+        ">requested<",
+        ">refunded<",
+    ] {
+        assert!(!page.contains(raw), "raw status {raw} leaked");
+    }
+    // tables stack into cards on phones: every cell carries its label
+    assert!(page.contains("table-stack") && page.contains("data-label=\"Status\""));
     let res = h.post(&url, None, Some(&csrf), &[("do", "payout")]).await;
     assert!(
         location(&res).starts_with(&format!("{url}?err=")),
@@ -196,7 +210,7 @@ async fn portal_forms_need_their_csrf_token() {
     let res = h.post(&url, None, Some(&csrf), &[("do", "payout")]).await;
     assert_eq!(location(&res), format!("{url}?ok=requested"));
     let page = body(h.get(&location(&res), None).await).await;
-    assert!(page.contains("Diminta"));
+    assert!(page.contains("Diajukan"));
 }
 
 async fn _ctx_of(h: &H, site: &tular_core::Site) -> tular_core::SiteCtx {
