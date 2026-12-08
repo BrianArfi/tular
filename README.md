@@ -16,8 +16,9 @@ Hosted: https://tular.brianarfi.com (free plan available). Self-host: one Rust b
 ## Quickstart (hosted)
 
 1. Sign in at https://tular.brianarfi.com/login (magic link, no password).
-2. Create a site and copy your keys from the **Integrasi** page.
-3. Add the widget to your page:
+2. On the **Connect agent** page press one button to make an account key (`tular_ak_...`).
+3. Paste it into any AI agent (connector link, ready-made prompt, or editor config). The agent creates your site. Prefer to click yourself? Use the site panel.
+4. Add the widget to your page:
 
    ```html
    <script src="https://tular.brianarfi.com/w.js" data-key="tular_pk_..." defer></script>
@@ -25,7 +26,7 @@ Hosted: https://tular.brianarfi.com (free plan available). Self-host: one Rust b
    <div data-tular-code-box data-subtotal="499000"></div>
    ```
 
-4. At checkout, from your **server**, price the order and hold the slot:
+5. At checkout, from your **server**, price the order and hold the slot:
 
    ```bash
    curl https://tular.brianarfi.com/v1/quote \
@@ -33,7 +34,7 @@ Hosted: https://tular.brianarfi.com (free plan available). Self-host: one Rust b
      -d '{"items":[{"sku":"course","unit_price":499000,"qty":1}],"code":"COMMUNITY10","checkout_ref":"ORD-1001","reserve":true}'
    ```
 
-5. After the payment succeeds, record the order:
+6. After the payment succeeds, record the order:
 
    ```bash
    curl https://tular.brianarfi.com/v1/conversions \
@@ -41,7 +42,7 @@ Hosted: https://tular.brianarfi.com (free plan available). Self-host: one Rust b
      -d '{"order_id":"ORD-1001","quote_id":"quo_...","amount_paid":170145,"customer":{"email":"buyer@example.com"}}'
    ```
 
-Step-by-step guide (Indonesian): [docs/integrasi.md](docs/integrasi.md), also served at `/docs`. Agents: `/llms.txt` and `/llms-full.txt`.
+Step-by-step guide: [docs/integration.md](docs/integration.md) (English), [docs/integrasi.md](docs/integrasi.md) (Indonesian), also served at `/en/docs` and `/docs`. Agents: `/llms.txt` and `/llms-full.txt`.
 
 ## Quickstart (self-host)
 
@@ -58,14 +59,14 @@ Details, environment variables, reverse proxy and backups: [docs/SELF-HOST.md](d
 
 ## MCP setup
 
-Let your coding agent manage promos, codes, affiliates and payouts.
+Let any AI agent manage promos, codes, affiliates and payouts. Press **Make agent key** in the panel, then use the connector link `https://tular.brianarfi.com/mcp/k/<key>`, the ready-made prompt, or an editor config. Example for Claude Code:
 
 ```bash
 claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
   --header "Authorization: Bearer tular_ak_..."
 ```
 
-Cursor and VS Code configs, the full tool list and example prompts: [docs/MCP.md](docs/MCP.md). There is also a Claude skill that wires Tular into an existing site: [skills/tular-integrate](skills/tular-integrate/SKILL.md).
+Cursor and VS Code configs, the full tool list and example prompts: [docs/MCP.md](docs/MCP.md). There is also an agent skill that wires Tular into an existing site: [skills/tular-integrate](skills/tular-integrate/SKILL.md).
 
 ## API overview
 
@@ -91,7 +92,7 @@ crates/tular-referral  program, affiliates, conversions, commissions, payouts, w
 crates/tular-server    CLI, axum app, REST API, MCP, web panel, static assets
 widget/                browser widget (MIT)
 examples/demo-shop/    demo shop using the widget (MIT)
-skills/tular-integrate Claude skill
+skills/tular-integrate agent skill (works with any agent that reads SKILL.md)
 docs/                  contract, integration guide, MCP, self-host
 ```
 
@@ -99,5 +100,7 @@ docs/                  contract, integration guide, MCP, self-host
 
 - Server and everything outside `widget/` and `examples/`: [AGPL-3.0](LICENSE).
 - `widget/` and `examples/`: MIT (see [widget/LICENSE](widget/LICENSE)).
+
+If you just use the hosted service, you do not need to think about licenses. AGPL only matters if you run a modified server for other people: you must share those changes.
 
 Built in Jakarta by [Brian Arfi](https://brianarfi.com). Contributions welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).

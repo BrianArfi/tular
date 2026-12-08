@@ -287,3 +287,32 @@ async fn llms_files_open_with_the_agent_first_connect_steps() {
         assert!(txt.contains("tular_ak_"), "{path}");
     }
 }
+
+#[tokio::test]
+async fn landing_connect_tabs_mirror_the_panel_agent_page() {
+    let (app, _d) = app().await;
+    for (path, tabs) in [
+        ("/", ["AI apa aja", "Link connector", "Editor kode"]),
+        ("/en", ["Any AI", "Connector link", "Code editor"]),
+    ] {
+        let (_, html) = get(&app, path).await;
+        let mut at = 0;
+        for label in tabs {
+            let pos = html[at..]
+                .find(&format!(">{label}</button>"))
+                .unwrap_or_else(|| panic!("{path}: tab {label} missing or out of order"));
+            at += pos;
+        }
+        // tab 1 shows a sample prompt with the placeholder key, tab 3 stacks the three editor snippets
+        assert!(html.contains("id=\"snip-prompt\"") && html.contains("Bearer tular_ak_..."));
+        for id in ["snip-link", "snip-cc", "snip-cursor", "snip-vscode"] {
+            assert_eq!(
+                html.matches(&format!("id=\"{id}\"")).count(),
+                1,
+                "{path} {id}"
+            );
+        }
+        // no vendor-specific menu paths for ChatGPT any more
+        assert!(!html.contains("Developer mode"), "{path}");
+    }
+}

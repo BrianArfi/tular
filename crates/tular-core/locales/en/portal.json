@@ -67,7 +67,7 @@
   "portal.inactive.pending": "Your signup is waiting for the site owner to approve it. Your referral link will not count until then.",
   "portal.inactive.blocked": "Your account is blocked, so new commission is not counted. Contact the site owner if this is a mistake.",
   "portal.powered_pre": "Powered by",
-  "portal.powered_post": ", the free promo and referral engine.",
+  "portal.powered_post": ", the promo and referral engine, free to start.",
   "portal.login.title": "Sign in to the {site} affiliate portal",
   "portal.login.eyebrow": "{site} affiliate",
   "portal.login.sent_title": "Check your email",

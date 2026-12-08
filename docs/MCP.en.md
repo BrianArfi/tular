@@ -1,6 +1,6 @@
 # Tular MCP
 
-Tular has a built-in MCP (Model Context Protocol) server. With it, your AI (Claude Code, Cursor, VS Code and other MCP clients) can create promos, codes and referral programs, record orders and read stats, all through chat.
+Tular has a built-in MCP (Model Context Protocol) server. With it, any AI that speaks MCP (Claude, ChatGPT, Claude Code, Cursor, VS Code and others) can create promos, codes and referral programs, record orders and read stats, all through chat.
 
 Server address: `https://tular.brianarfi.com/mcp` (Streamable HTTP, stateless). If you self-host, use `https://your-domain/mcp`.
 
@@ -15,31 +15,38 @@ Make the account key in the panel, **Connect agent** menu (one button, shown rig
 
 ## Install
 
-### Claude Desktop, claude.ai, ChatGPT (connector link)
+### Any AI (paste-in prompt)
 
-These apps take one URL with no headers. Use the connector link, which carries your key:
+The **Connect agent** menu has a ready-to-paste prompt with the URL, header, connector link and the REST guide. Paste it into any AI chat and the AI connects itself.
+
+### Connector link
+
+AI apps with an add-custom-connector menu take one URL with no headers. Use the connector link, which carries your key:
 
 ```
 https://tular.brianarfi.com/mcp/k/tular_ak_...
 ```
 
-- Claude: Settings, Connectors, Add custom connector. Paste the link.
-- ChatGPT: Settings, Apps and Connectors, Advanced settings, turn on Developer mode, then Create. Paste the link, Authentication: No authentication.
+1. Open your AI app's settings and find the Connectors, MCP or Tools menu.
+2. Choose to add a custom connector. Name: Tular.
+3. Paste the link above into the URL field. If it asks about sign-in or authentication, choose none.
+
+Example: Claude (Settings, Connectors, Add custom connector).
 
 The link is the key. If it leaks, revoke the key in the panel and make a new one.
 
-### Any other agent
+### Code editor
 
-The **Connect agent** menu has a ready-to-paste prompt with the URL, header, connector link and the REST guide. Paste it into any agent chat.
+For people coding with AI in an editor. Pick yours, set it up once.
 
-### Claude Code
+#### Claude Code
 
 ```bash
 claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
   --header "Authorization: Bearer tular_ak_..."
 ```
 
-### Cursor
+#### Cursor
 
 `.cursor/mcp.json`:
 
@@ -54,7 +61,7 @@ claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
 }
 ```
 
-### VS Code
+#### VS Code
 
 `.vscode/mcp.json`:
 

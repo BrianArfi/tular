@@ -1,6 +1,6 @@
 # Tular MCP
 
-Tular punya server MCP (Model Context Protocol) bawaan. Dengan itu AI lo (Claude Code, Cursor, VS Code, dan klien MCP lain) bisa bikin promo, kode, dan program referral, mencatat order, dan baca statistik, semuanya lewat chat.
+Tular punya server MCP (Model Context Protocol) bawaan. Dengan itu AI apa aja yang bisa MCP (Claude, ChatGPT, Claude Code, Cursor, VS Code, dan lainnya) bisa bikin promo, kode, dan program referral, mencatat order, dan baca statistik, semuanya lewat chat.
 
 Alamat server: `https://tular.brianarfi.com/mcp` (Streamable HTTP, stateless). Kalau self-host, ganti dengan `https://domain-lo/mcp`.
 
@@ -15,31 +15,38 @@ Kunci akun dibikin di panel, menu **Sambungin agent** (satu tombol, langsung mun
 
 ## Pasang
 
-### Claude Desktop, claude.ai, ChatGPT (link connector)
+### AI apa aja (prompt siap tempel)
 
-App ini cuma nerima satu URL tanpa header. Pakai link connector, isinya kunci lo:
+Di menu **Sambungin agent** ada prompt siap tempel berisi URL, header, link connector, dan panduan REST. Tempel ke chat AI mana pun, AI-nya yang nyambung sendiri.
+
+### Link connector
+
+App AI yang punya menu tambah connector custom cuma nerima satu URL tanpa header. Pakai link connector, isinya kunci lo:
 
 ```
 https://tular.brianarfi.com/mcp/k/tular_ak_...
 ```
 
-- Claude: Settings, Connectors, Add custom connector. Tempel link-nya.
-- ChatGPT: Settings, Apps and Connectors, Advanced settings, nyalain Developer mode, lalu Create. Tempel link-nya, Authentication: No authentication.
+1. Buka pengaturan di app AI lo, cari menu Connector, MCP, atau Tools.
+2. Pilih tambah connector custom. Isi nama: Tular.
+3. Tempel link di atas di kolom URL. Kalau ditanya soal login atau autentikasi, pilih tanpa autentikasi.
+
+Contoh: Claude (Settings, Connectors, Add custom connector).
 
 Link ini sama dengan kunci. Kalau bocor, cabut kuncinya di panel dan bikin baru.
 
-### Agent lain
+### Editor kode
 
-Di menu **Sambungin agent** ada prompt siap tempel berisi URL, header, link connector, dan panduan REST. Tempel ke chat agent mana pun.
+Buat yang ngoding pakai AI di editor. Pilih yang sesuai, sekali pasang.
 
-### Claude Code
+#### Claude Code
 
 ```bash
 claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
   --header "Authorization: Bearer tular_ak_..."
 ```
 
-### Cursor
+#### Cursor
 
 `.cursor/mcp.json`:
 
@@ -54,7 +61,7 @@ claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
 }
 ```
 
-### VS Code
+#### VS Code
 
 `.vscode/mcp.json`:
 

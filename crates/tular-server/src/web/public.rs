@@ -311,7 +311,7 @@ async fn docs_mcp(State(st): State<AppState>) -> AppResult<Response> {
     let page = Doc {
         m: Meta::new(&st, "id", "/docs/mcp", "/en/docs/mcp"),
         title: "Panduan MCP",
-        description: "Sambungkan Claude Code, Cursor, atau VS Code ke Tular lewat MCP.",
+        description: "Sambungin AI apa aja ke Tular lewat MCP: link connector, prompt siap tempel, atau konfigurasi editor.",
         active: "mcp",
         body: mcp_html(),
     };
@@ -333,7 +333,7 @@ async fn docs_mcp_en(State(st): State<AppState>) -> AppResult<Response> {
     let page = Doc {
         m: Meta::new(&st, "en", "/docs/mcp", "/en/docs/mcp"),
         title: "MCP guide",
-        description: "Connect Claude Code, Cursor or VS Code to Tular through MCP.",
+        description: "Connect any AI to Tular through MCP: a connector link, a paste-in prompt, or an editor config.",
         active: "mcp",
         body: mcp_en_html(),
     };

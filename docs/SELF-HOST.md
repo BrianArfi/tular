@@ -31,6 +31,8 @@ docker exec tular tular admin create-account --email lo@mail.com --name Lo --pla
 docker exec tular tular admin login-link --email lo@mail.com
 ```
 
+Habis masuk, buka menu **Sambungin agent**, tekan **Bikin kunci agent**, lalu tempel ke AI lo. Ganti `tular.brianarfi.com` di link atau prompt dengan domain lo.
+
 Perintah `docker run` di atas membuka port 8080 ke semua interface. Buat akses publik, pakai compose di bawah (hanya loopback) dan taruh Caddy di depan.
 
 Cek: `curl http://localhost:8080/healthz` harus membalas `{"ok":true,...}`. Docker juga menjalankan `tular healthcheck` otomatis.
@@ -102,7 +104,7 @@ Soal email: satu alamat maksimal 3 email login per 15 menit (sisanya tidak dikir
 Tanpa konfigurasi, `/demo` adalah halaman statis tempat pengunjung menempel public key sendiri. Biar demo langsung jalan:
 
 1. Buat situs demo (nama `demo` jadi slug `demo`), tambah produk dengan SKU `kelas-ai` harga 499000 (opsional), aktifkan program referral, dan bikin satu promo "X orang pertama".
-2. Ambil public key situs itu (halaman Integrasi atau `tular admin create-key --kind pk --site demo`) dan ID promonya.
+2. Ambil public key situs itu (menu Key dan widget, atau `tular admin create-key --kind pk --site demo`) dan ID promonya.
 3. Isi `TULAR_DEMO_SITE`, `TULAR_DEMO_PK`, `TULAR_DEMO_PROMO` di file env, lalu `docker compose up -d`.
 
 Sekarang `/demo` sudah terisi, dan form belinya memanggil `POST /demo/checkout`: server mencatat satu pembelian contoh (email `buyer-xxxx@demo.invalid`, gak ada email yang dikirim), memakai slot promo, lalu mengarahkan ke kartu ajak teman. Pembeli berikutnya yang datang lewat link ajak pembeli sebelumnya menghasilkan komisi lapis 1 buat si pengajak, jadi seluruh alurnya bisa dicoba tanpa setup tambahan.
@@ -141,4 +143,4 @@ Dengan compose: `docker compose pull && docker compose up -d`. Data ada di volum
 
 ## Lisensi
 
-Server: AGPL-3.0. Kalau lo mengubah Tular dan menawarkannya sebagai layanan lewat jaringan, lo wajib membuka kode perubahan itu. Widget dan contoh kode: MIT.
+Server: AGPL-3.0. Widget dan contoh kode: MIT. Kalau lo cuma jalanin sendiri atau pakai layanan hosted, lo gak perlu mikirin lisensi. AGPL baru berlaku kalau lo jalanin server yang udah lo ubah buat dipakai orang lain: perubahannya wajib dibuka.

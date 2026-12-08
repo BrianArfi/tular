@@ -2,24 +2,25 @@
 
 > Tular is an agent-first promo and referral engine for websites: "first N buyers" promos with slots that never oversell, stackable promo codes, 2-level referral commissions, post-purchase reminders, an affiliate portal and payout ledger. It is a bookkeeping engine and never holds money. REST API, remote MCP server and web panel. Server is AGPL-3.0 (Rust + SQLite, self-hostable), widget is MIT.
 
-Tular is agent-first: you tell an AI agent (Claude, ChatGPT, Claude Code, Cursor, VS Code or any MCP client) which promo or referral program you want, and the agent sets it up through Tular's MCP server at https://tular.brianarfi.com/mcp (Streamable HTTP, 32 tools). To connect, sign up and press one button in the web panel (Connect agent menu) to get an account key `tular_ak_...`, then send it as `Authorization: Bearer <key>`. Clients that take only a URL (Claude Desktop, claude.ai, ChatGPT custom connectors) use the connector link `https://tular.brianarfi.com/mcp/k/<key>` instead; it is the same server and the link is the key. The panel is there for a human to check the result; everything it does is also available as MCP tools and REST endpoints.
+Tular is agent-first: you tell any AI agent (for example Claude, ChatGPT, Cursor or any MCP client) which promo or referral program you want, and the agent sets it up through Tular's MCP server at https://tular.brianarfi.com/mcp (Streamable HTTP, 32 tools). To connect, sign up and press one button in the web panel (Connect agent menu) to get an account key `tular_ak_...`, then send it as `Authorization: Bearer <key>`. Clients that take only a URL (AI apps with an add-custom-connector menu) use the connector link `https://tular.brianarfi.com/mcp/k/<key>` instead; it is the same server and the link is the key. The panel is there for a human to check the result; everything it does is also available as MCP tools and REST endpoints.
 
-Hosted base URL: https://tular.brianarfi.com . Auth: `Authorization: Bearer <key>`. Keys: `tular_pk_` (public, browser-safe), `tular_sk_` (secret, server only), `tular_ak_` (account key for MCP and automation, server only). Money is an integer in minor units (IDR: Rp199.000 = 199000). Percent values are basis points (1000 = 10%). Times are RFC 3339.
+Hosted base URL: https://tular.brianarfi.com . Auth: `Authorization: Bearer <key>`. Keys: `tular_pk_` (public, browser-safe), `tular_sk_` (secret, server only), `tular_ak_` (account key for MCP and automation, server only). Money is an integer in minor units (IDR: Rp199,000 = 199000). Percent values are basis points (1000 = 10%). Times are RFC 3339.
 
 ## Docs
 
 - [Full integration guide for agents](https://tular.brianarfi.com/llms-full.txt): everything below in one file, with API table and MCP tool list
 - [Integration guide (Indonesian)](https://tular.brianarfi.com/docs): step by step for website owners
-- [MCP setup (Indonesian)](https://tular.brianarfi.com/docs/mcp): Claude Code, Cursor, VS Code configs and tool list
+- [MCP setup (Indonesian)](https://tular.brianarfi.com/docs/mcp): connector link, paste-in prompt, editor configs and tool list
 - [Integration guide (English)](https://tular.brianarfi.com/en/docs): step by step for website owners
-- [MCP setup (English)](https://tular.brianarfi.com/en/docs/mcp): Claude Code, Cursor, VS Code configs and tool list
+- [MCP setup (English)](https://tular.brianarfi.com/en/docs/mcp): connector link, paste-in prompt, editor configs and tool list
 - [Pricing](https://tular.brianarfi.com/en#pricing): Free, Pro US$5/month, Business US$15/month, self-host free (IDR prices at https://tular.brianarfi.com/#harga)
 - [API reference](https://tular.brianarfi.com/docs/api): interactive reference
 - [OpenAPI spec](https://tular.brianarfi.com/openapi.json): machine-readable
 
 ## Source
 
-- [GitHub repository](https://github.com/BrianArfi/tular): code, self-host guide, widget, demo shop, Claude skill `tular-integrate`
+- [GitHub repository](https://github.com/BrianArfi/tular): code, self-host guide, widget, demo shop, agent skill `tular-integrate`
+- License: server AGPL-3.0, widget and examples MIT. Using the hosted service needs no license thinking; AGPL only matters if you run a modified server for other people (you must share those changes).
 
 ## Optional
 

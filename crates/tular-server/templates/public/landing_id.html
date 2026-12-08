@@ -1,7 +1,7 @@
 {% extends "public/layout.html" %}
 {% block title %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
 {% block ogtitle %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
-{% block description %}Tular itu mesin promo dan referral yang dibikin buat AI agent. Bilang ke Claude, ChatGPT, Cursor, atau agent apa pun, agent lo masang promo lewat server MCP. Slot gak jebol, komisi 2 lapis, gratis buat mulai.{% endblock %}
+{% block description %}Tular itu mesin promo dan referral yang dibikin buat AI agent. Bilang ke AI apa aja, agent lo masang promo lewat MCP. Slot gak jebol, komisi 2 lapis, gratis buat mulai.{% endblock %}
 {% block head %}<meta property="og:description" content="Bilang ke AI agent lo promo apa yang lo mau. Agent-nya masang lewat MCP Tular, lo ngecek di panel. Slot gak jebol, komisi 2 lapis, gratis buat mulai.">
 {% endblock %}
 {% block scripts %}
@@ -16,16 +16,16 @@
   <div class="lp-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container-t lp-hero-grid">
     <div class="min-w-0">
-      <p class="eyebrow rise">Agent-first, gratis buat mulai</p>
+      <p class="eyebrow rise">Dikerjain AI agent lo, gratis buat mulai</p>
       <h1 class="lp-h1 rise rise-2 mt-5">Promo dan referral yang <em>disetel AI agent lo.</em></h1>
-      <p class="lp-lede rise rise-3">Bilang ke <strong>Claude, ChatGPT, Cursor, atau agent apa pun</strong> lo mau promo apa. Agent-nya yang masang lewat server MCP Tular, dan lo tinggal ngecek hasilnya di panel.</p>
+      <p class="lp-lede rise rise-3">Bilang ke <strong>AI apa aja (Claude, ChatGPT, atau yang lain)</strong> lo mau promo apa. Agent-nya yang masang di Tular (lewat MCP, cara standar AI nyambung ke aplikasi), dan lo tinggal ngecek hasilnya di panel.</p>
       <div class="lp-cta-row rise rise-4">
         <a class="btn btn-primary btn-lg" href="#connect">Sambungin agent lo</a>
         <a class="btn btn-secondary btn-lg" href="/demo">Coba demo</a>
       </div>
       <p class="lp-fine rise rise-4">Gak perlu kartu kredit. Login pakai link email, tanpa password.</p>
       <ul class="lp-chips rise rise-4" aria-label="Isi singkat">
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>MCP bawaan</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Nyambung ke AI</li>
         <li class="lp-chip tech"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>REST API</li>
         <li class="lp-chip tech"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>llms.txt</li>
         <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Skill buat agent</li>
@@ -64,34 +64,34 @@
 <!-- WHY AGENT-FIRST -->
 <section class="lp-sec lp-alt" id="agent">
   <div class="container-t">
-    <p class="lp-kicker">Alasan agent-first</p>
+    <p class="lp-kicker">Kenapa agent yang kerja</p>
     <h2 class="lp-h2 section-title">Dibikin supaya agent bisa ngerjain semuanya, dan lo tetap pegang kendali.</h2>
     <p class="lp-lead">Gak cuma ada tombol MCP. Tiap angka di bawah ini bisa lo cek di kode dan dokumentasinya.</p>
     <div class="lp-why">
       <div class="lp-wcard lp-reveal">
-        <p class="lp-big">32<small>tool MCP</small></p>
-        <h3>Semua kerjaan ada tool-nya</h3>
-        <p>Promo, kode, program referral, affiliate, order, refund, sampai nandain pencairan udah dibayar. 14 tool cuma baca (ditandai read-only), 18 sisanya yang nulis.</p>
-        <p class="lp-wsrc"><a href="/docs/mcp">Daftar tool di dokumentasi MCP</a></p>
+        <p class="lp-big">32<small>aksi yang bisa dikerjain agent</small></p>
+        <h3>Semua kerjaan ada aksinya</h3>
+        <p>Promo, kode, program referral, affiliate, order, refund, sampai nandain pencairan udah dibayar. 14 aksi cuma baca, 18 sisanya yang nulis.</p>
+        <p class="lp-wsrc"><a href="/docs/mcp">Daftar aksi di dokumentasi MCP</a></p>
       </div>
       <div class="lp-wcard lp-reveal lp-d1">
-        <p class="lp-big">3<small>jenis key</small></p>
-        <h3>Key yang dibatasi</h3>
+        <p class="lp-big">3<small>jenis kunci</small></p>
+        <h3>Kunci yang dibatasi</h3>
         <ul><li><span class="lp-code">tular_ak_</span> buat agent lo: semua situs di akun lo</li><li><span class="lp-code">tular_sk_</span> kekunci ke satu situs</li><li><span class="lp-code">tular_pk_</span> publik: cuma boleh baca harga dan klik</li></ul>
-        <p>Key mentah cuma tampil sekali, dan bisa dicabut kapan aja.</p>
+        <p>Kunci mentah cuma tampil sekali, dan bisa dicabut kapan aja.</p>
         <p class="lp-wsrc"><a href="/docs/mcp">Soal autentikasi</a></p>
       </div>
       <div class="lp-wcard lp-reveal lp-d2">
         <p class="lp-big">15<small>menit slot dikunci</small></p>
         <h3>Aman kalau agent ngulang</h3>
-        <p>Slot promo dikunci server selama checkout, jadi gak bisa jebol. <span class="lp-code">record_conversion</span> idempotent lewat <span class="lp-code">order_id</span>, jadi order gak kecatat dobel. Bikin atau ubah promo, bikin kode, dan bikin key masuk audit log bareng key MCP yang dipakai.</p>
-        <p class="lp-wsrc"><a href="/docs/integrasi">Panduan integrasi</a></p>
+        <p>Slot promo dikunci server selama checkout, jadi gak bisa jebol. Kalau agent atau server lo ngirim order yang sama dua kali, order-nya tetap kecatat sekali. Tiap perubahan penting dicatat, lengkap dengan kunci yang dipakai.</p>
+        <p class="lp-wsrc"><a href="/docs">Panduan integrasi</a></p>
       </div>
       <div class="lp-wcard lp-reveal lp-d3">
         <p class="lp-big">5<small>jalur baca buat mesin</small></p>
         <h3>Agent baca sendiri</h3>
-        <ul><li><a href="/llms.txt">/llms.txt</a> dan <a href="/llms-full.txt">/llms-full.txt</a></li><li><a href="/openapi.json">/openapi.json</a></li><li>skill <span class="lp-code">tular-integrate</span> buat agent coding</li><li>resource MCP <span class="lp-code">tular://docs/integration</span></li></ul>
-        <p>Plus prompt MCP <span class="lp-code">launch_promo</span> buat setup promo early bird.</p>
+        <ul><li><a href="/llms.txt">/llms.txt</a> dan <a href="/llms-full.txt">/llms-full.txt</a></li><li><a href="/openapi.json">/openapi.json</a></li></ul>
+        <p class="lp-fine">Buat developer: skill <span class="lp-code">tular-integrate</span> buat agent coding, resource MCP <span class="lp-code">tular://docs/integration</span>, dan prompt MCP <span class="lp-code">launch_promo</span> buat setup promo early bird.</p>
         <p class="lp-wsrc"><a href="https://github.com/BrianArfi/tular/tree/main/skills/tular-integrate" rel="noopener">Skill di GitHub</a></p>
       </div>
     </div>
@@ -103,33 +103,45 @@
   <div class="container-t">
     <p class="lp-kicker">Sambungin agent lo</p>
     <h2 class="lp-h2 section-title">Sambungin sekali, lalu tinggal ngomong.</h2>
-    <p class="lp-lead">Cuma tiga langkah. Setelah itu agent lo punya 32 tool Tular, dan lo gak perlu buka panel buat masang promo.</p>
+    <p class="lp-lead">Cuma tiga langkah. Setelah itu agent lo bisa ngerjain 32 aksi di Tular, dan lo gak perlu buka panel buat masang promo.</p>
     <div class="lp-conn">
       <ol class="lp-ol">
         <li><b>Daftar, klik satu tombol</b><a href="/login">Daftar pakai email</a>, lalu tekan <i>Bikin kunci agent</i>. Gak ada form lain, situsnya nanti dibikinin agent.</li>
-        <li><b>Tempel ke agent lo</b>Claude Desktop, claude.ai, dan ChatGPT cukup satu link connector. Agent lain dapet prompt siap tempel, Claude Code, Cursor, dan VS Code dapet konfigurasinya.</li>
+        <li><b>Tempel ke agent lo</b>App AI yang punya menu 'tambah connector custom' cukup satu link. AI apa aja bisa pakai prompt siap tempel. Pengguna editor (Claude Code, Cursor, VS Code) juga dapet konfigurasinya.</li>
         <li><b>Ngomong aja</b>Ketik permintaan lo kayak ngobrol. Contoh yang siap disalin ada tepat di bawah.</li>
       </ol>
       <div class="lp-ai-side lp-install min-w-0" data-tabs>
-          <div class="tabs-list" role="tablist" aria-label="Pilih editor">
-            <button type="button" role="tab" class="tab" id="tab-link" data-tab="link" aria-selected="true" aria-controls="panel-link">Claude, ChatGPT</button>
-            <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="false" tabindex="-1" aria-controls="panel-cc">Claude Code</button>
-            <button type="button" role="tab" class="tab" id="tab-cursor" data-tab="cursor" aria-selected="false" tabindex="-1" aria-controls="panel-cursor">Cursor</button>
-            <button type="button" role="tab" class="tab" id="tab-vscode" data-tab="vscode" aria-selected="false" tabindex="-1" aria-controls="panel-vscode">VS Code</button>
+          <div class="tabs-list" role="tablist" aria-label="Pilih cara nyambung">
+            <button type="button" role="tab" class="tab" id="tab-prompt" data-tab="prompt" aria-selected="true" aria-controls="panel-prompt">AI apa aja</button>
+            <button type="button" role="tab" class="tab" id="tab-link" data-tab="link" aria-selected="false" tabindex="-1" aria-controls="panel-link">Link connector</button>
+            <button type="button" role="tab" class="tab" id="tab-editor" data-tab="editor" aria-selected="false" tabindex="-1" aria-controls="panel-editor">Editor kode</button>
           </div>
-          <div class="min-w-0" role="tabpanel" id="panel-link" data-panel="link" aria-labelledby="tab-link">
+          <div class="min-w-0" role="tabpanel" id="panel-prompt" data-panel="prompt" aria-labelledby="tab-prompt">
+            <p class="mb-3 text-sm text-slate-300">Salin, tempel ke chat AI lo, beres:</p>
+            <div class="code"><pre id="snip-prompt"><code>Tolong sambungin diri lo ke Tular, mesin promo dan referral gw, lewat MCP.
+URL server MCP: https://tular.brianarfi.com/mcp
+Header: Authorization: Bearer tular_ak_...
+Panduan lengkap: https://tular.brianarfi.com/llms-full.txt</code></pre><button type="button" class="copy" data-copy-target="snip-prompt" aria-label="Salin prompt">Salin</button></div>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-link" data-panel="link" aria-labelledby="tab-link" hidden>
             <p class="mb-3 text-sm text-slate-300">Satu link, tanpa terminal:</p>
             <div class="code"><pre id="snip-link"><code>https://tular.brianarfi.com/mcp/k/tular_ak_...</code></pre><button type="button" class="copy" data-copy-target="snip-link" aria-label="Salin link">Salin</button></div>
-            <p class="mt-3 text-sm text-slate-300">Claude: Settings, Connectors, Add custom connector. ChatGPT: Settings, Apps and Connectors, Developer mode, Create, Authentication: No authentication. Tempel link-nya, beres.</p>
+            <ol class="mt-3 grid list-decimal gap-1 pl-5 text-sm text-slate-300">
+              <li>Buka pengaturan di app AI lo, cari menu Connector, MCP, atau Tools.</li>
+              <li>Pilih tambah connector custom. Isi nama: Tular.</li>
+              <li>Tempel link di atas di kolom URL. Kalau ditanya soal login atau autentikasi, pilih tanpa autentikasi.</li>
+            </ol>
+            <p class="mt-3 text-sm text-slate-300">Contoh: Claude (Settings, Connectors, Add custom connector).</p>
           </div>
-          <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc" hidden>
-            <p class="mb-3 text-sm text-slate-300">Satu perintah di terminal:</p>
-            <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
+          <div class="min-w-0 grid gap-4" role="tabpanel" id="panel-editor" data-panel="editor" aria-labelledby="tab-editor" hidden>
+            <div>
+              <p class="mb-2 text-sm text-slate-300">Perintah terminal (Claude Code):</p>
+              <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
     --header "Authorization: Bearer tular_ak_..."</code></pre><button type="button" class="copy" data-copy-target="snip-cc" aria-label="Salin perintah">Salin</button></div>
-          </div>
-          <div class="min-w-0" role="tabpanel" id="panel-cursor" data-panel="cursor" aria-labelledby="tab-cursor" hidden>
-            <p class="mb-3 text-sm text-slate-300">Taruh di <span class="lp-code">.cursor/mcp.json</span>:</p>
-            <div class="code"><pre id="snip-cursor"><code>{
+            </div>
+            <div>
+              <p class="mb-2 text-sm text-slate-300"><span class="lp-code">.cursor/mcp.json</span> (Cursor)</p>
+              <div class="code"><pre id="snip-cursor"><code>{
     "mcpServers": {
       "tular": {
         "url": "https://tular.brianarfi.com/mcp",
@@ -137,10 +149,10 @@
       }
     }
   }</code></pre><button type="button" class="copy" data-copy-target="snip-cursor" aria-label="Salin konfigurasi">Salin</button></div>
-          </div>
-          <div class="min-w-0" role="tabpanel" id="panel-vscode" data-panel="vscode" aria-labelledby="tab-vscode" hidden>
-            <p class="mb-3 text-sm text-slate-300">Taruh di <span class="lp-code">.vscode/mcp.json</span>:</p>
-            <div class="code"><pre id="snip-vscode"><code>{
+            </div>
+            <div>
+              <p class="mb-2 text-sm text-slate-300"><span class="lp-code">.vscode/mcp.json</span> (VS Code)</p>
+              <div class="code"><pre id="snip-vscode"><code>{
     "servers": {
       "tular": {
         "type": "http",
@@ -149,6 +161,7 @@
       }
     }
   }</code></pre><button type="button" class="copy" data-copy-target="snip-vscode" aria-label="Salin konfigurasi">Salin</button></div>
+            </div>
           </div>
           <p class="text-sm text-slate-300">Link, prompt, dan konfigurasi yang udah keisi kunci asli lo ada di panel, menu <i>Sambungin agent</i>. Panduan lengkap ada di <a href="/docs/mcp">dokumentasi MCP</a>, dan ada <a href="/llms.txt">llms.txt</a> buat agent lain.</p>
         </div>
@@ -208,7 +221,7 @@
   <div class="container-t">
     <p class="lp-kicker">Rekaman asli</p>
     <h2 class="lp-h2 section-title">Lihat agent ngerjain, bukan lo yang klik-klik.</h2>
-    <p class="lp-lead">Ini rekaman beneran dari 6 Desember 2026: Claude Code nyambung ke server MCP Tular dan masang promo di toko demo. Satu permintaan, tujuh jenis tool, dan hasilnya langsung bisa dipakai.</p>
+    <p class="lp-lead">Ini rekaman beneran dari 6 Desember 2026: sebuah AI agent (di sini Claude Code, tapi AI apa aja yang bisa MCP jalan sama) nyambung ke Tular dan masang promo di toko demo. Satu permintaan, tujuh jenis aksi, dan hasilnya langsung bisa dipakai.</p>
 
     <div class="lp-ai-grid">
       <div class="lp-term" data-replay>
@@ -358,6 +371,7 @@
   <div class="container-t">
     <p class="lp-kicker">Cara kerja</p>
     <h2 class="lp-h2 section-title">Empat langkah dari "pengen ada promo" ke "komisi cair".</h2>
+    <p class="lp-lead">Bagian checkout ini dikerjain developer atau agent coding lo. Gak punya backend? Catat order lewat panel atau suruh agent.</p>
     <ol class="lp-flow">
       <li class="lp-step-card lp-reveal">
         <h3>Atur lewat agent</h3>
@@ -365,11 +379,11 @@
       </li>
       <li class="lp-step-card lp-reveal lp-d1">
         <h3>Hitung saat checkout</h3>
-        <p>Server lo tanya <span class="lp-code">/v1/quote</span>. Tular balikin harga akhir dan kunci slotnya.</p>
+        <p>Server checkout lo nanya Tular harga akhirnya, dan Tular nahan slotnya.</p>
       </li>
       <li class="lp-step-card lp-reveal lp-d2">
         <h3>Catat setelah bayar</h3>
-        <p>Payment gateway kabarin server lo, server lo kabarin <span class="lp-code">/v1/conversions</span>. Komisi kecatat.</p>
+        <p>Habis bayar sukses, server lo ngabarin Tular. Komisi kecatat.</p>
       </li>
       <li class="lp-step-card hot lp-reveal lp-d3">
         <h3>Pembeli ikut ngajak</h3>
@@ -505,15 +519,15 @@
         <h3>Bikin sendiri</h3>
         <p class="sub">Yang bakal lo tulis, tes, dan rawat</p>
         <ul class="lp-list">
-          <li><b>Kuota yang gak jebol</b> waktu banyak orang checkout barengan, termasuk ngelepas slot yang gak jadi dibayar</li>
+          <li><b>Slot yang gak jebol</b> waktu banyak orang checkout barengan, termasuk ngelepas slot yang gak jadi dibayar</li>
           <li><b>Aturan tumpuk:</b> early bird, kode, diskon teman, urutan hitungnya, dan pembulatannya</li>
-          <li><b>Atribusi 2 lapis:</b> siapa ngajak siapa, dan nolak orang yang ngajak dirinya sendiri</li>
+          <li><b>Referral 2 lapis:</b> nyatet siapa ngajak siapa, dan nolak orang yang ngajak dirinya sendiri</li>
           <li><b>Refund:</b> komisi dibatalin, dan yang udah dibayar dikoreksi</li>
-          <li><b>Buku pencairan:</b> komisi tertahan, siap cair, dan udah dibayar</li>
+          <li><b>Catatan pencairan:</b> komisi tertahan, siap cair, dan udah dibayar</li>
           <li><b>Email:</b> ucapan terima kasih, pengingat, link portal, kabar komisi dibayar</li>
           <li><b>Panel</b> buat lihat dan ngatur semua itu</li>
-          <li><b>API</b> biar website lo bisa manggil</li>
-          <li><b>MCP</b> biar AI lo bisa ngatur tanpa buka panel</li>
+          <li><b>Koneksi ke website lo</b> (REST API) biar checkout lo bisa manggil Tular</li>
+          <li><b>Koneksi ke AI lo</b> (MCP) biar bisa ngatur tanpa buka panel</li>
         </ul>
       </div>
       <div class="lp-col us lp-reveal lp-d1">
@@ -528,7 +542,7 @@
           <li>Template email yang bisa lo ubah dan dites dulu</li>
           <li>Panel dan portal affiliate, siap dipakai</li>
           <li>REST API dengan spesifikasi OpenAPI</li>
-          <li>Server MCP bawaan buat Claude Code, Cursor, dan VS Code</li>
+          <li>Server MCP bawaan, nyambung ke AI apa aja</li>
         </ul>
       </div>
     </div>
@@ -552,8 +566,8 @@
         </div>
         <ul class="price-list">
           <li>Tanpa batas apa pun</li>
-          <li>docker run, satu perintah</li>
-          <li>Satu binary Rust + SQLite</li>
+          <li>Satu perintah buat jalanin</li>
+          <li>Satu program, database SQLite</li>
           <li>Data ada di server lo</li>
         </ul>
         <a class="btn btn-secondary mt-auto" href="https://github.com/BrianArfi/tular/blob/main/docs/SELF-HOST.md" rel="noopener">Baca panduan self-host</a>
@@ -568,10 +582,10 @@
         <ul class="price-list">
           <li>1 situs</li>
           <li>5 promo aktif</li>
-          <li>200 konversi per bulan</li>
+          <li>200 order per bulan</li>
           <li>100 email per bulan lewat server Tular</li>
           <li>API + MCP penuh</li>
-          <li>Ada branding Tular</li>
+          <li>Badge Tular tampil di portal dan widget</li>
         </ul>
         <a class="btn btn-secondary mt-auto" href="/login">Mulai gratis</a>
       </div>
@@ -586,9 +600,9 @@
         <ul class="price-list">
           <li>3 situs</li>
           <li>Promo tanpa batas</li>
-          <li>2.000 konversi per bulan</li>
+          <li>2.000 order per bulan</li>
           <li>1.000 email per bulan</li>
-          <li>Branding Tular bisa dimatikan</li>
+          <li>Badge Tular bisa dimatikan</li>
           <li>Kode unik massal</li>
           <li>Ekspor CSV</li>
         </ul>
@@ -604,7 +618,7 @@
         <ul class="price-list">
           <li>10 situs</li>
           <li>Promo tanpa batas</li>
-          <li>20.000 konversi per bulan</li>
+          <li>20.000 order per bulan</li>
           <li>5.000 email per bulan</li>
           <li>Semua fitur Pro</li>
           <li class="soon">Segera: anggota tim</li>
@@ -617,8 +631,8 @@
     </div>
     <div class="lp-price-note">
       <p><b class="text-slate-900">Soal email:</b> yang dihitung cuma email otomatis dari Tular buat pembeli dan affiliate situs lo (ucapan terima kasih plus link ajak, pengingat hari ke-3, link portal, komisi dibayar). Email login gak dihitung.</p>
-      <p><span class="lp-smtp">SMTP sendiri: tanpa batas</span> Di paket mana pun lo bisa pasang SMTP sendiri per situs. Email situs itu jadi tanpa batas dan gak dihitung (paket Gratis tetap ada footer branding).</p>
-      <p>Lewat batas konversi bulanan? Penjualan lo tetap kecatat, gak ada data yang hilang. Cuma email yang berhenti sampai bulan depan atau sampai lo upgrade. Upgrade sekarang lewat WhatsApp, bayar otomatis menyusul.</p>
+      <p><span class="lp-smtp">SMTP sendiri: tanpa batas</span> Email lewat server email lo sendiri (SMTP): di paket mana pun bisa dipasang per situs, tanpa batas dan gak dihitung. Paket Gratis tetap menampilkan badge Tular.</p>
+      <p>Lewat batas order bulanan? Penjualan lo tetap kecatat, gak ada data yang hilang. Cuma email yang berhenti sampai bulan depan atau sampai lo upgrade. Upgrade dibantu manual dulu, bayar otomatis menyusul.</p>
       <p>Butuh harga dalam dolar? <a href="/en#pricing">Lihat harga dalam USD</a>.</p>
     </div>
   </div>
@@ -629,7 +643,7 @@
   <div class="container-t">
     <p class="lp-kicker">Open source</p>
     <h2 class="lp-h2 section-title">Gak mau data dipegang orang lain? Jalanin sendiri.</h2>
-    <p class="lp-lead">Server Tular itu AGPL-3.0, yaitu satu binary Rust dan satu file SQLite. Gak ada Redis, gak ada Postgres, gak ada antrean terpisah. Widget dan contoh kodenya MIT, jadi bebas lo pasang di mana aja.</p>
+    <p class="lp-lead">Kode server Tular terbuka dengan lisensi AGPL-3.0. Widget dan contoh kodenya MIT, bebas lo pasang di mana aja. Kalau lo cuma pakai layanan hosted, lo gak perlu mikirin lisensi. AGPL baru berlaku kalau lo jalanin server yang udah lo ubah buat dipakai orang lain: perubahannya wajib dibuka. Teknisnya cuma satu program dan satu file database, jadi gampang dipasang.</p>
     <div class="lp-sh">
       <div class="min-w-0">
         <div class="code"><pre id="snip-selfhost"><code>docker run -d --name tular -p 8080:8080 -v tular-data:/data ghcr.io/brianarfi/tular:latest</code></pre><button type="button" class="copy" data-copy-target="snip-selfhost" aria-label="Salin perintah">Salin</button></div>
@@ -640,7 +654,7 @@
           <span class="badge">AGPL-3.0 server</span>
           <span class="badge">MIT widget</span>
           <span class="badge">Rust + SQLite</span>
-          <span class="badge">Docker amd64 + arm64</span>
+          <span class="badge">Jalan di Docker</span>
         </div>
         <a class="btn btn-secondary mt-6" href="https://github.com/BrianArfi/tular" rel="noopener">Baca kodenya di GitHub</a>
       </div>
@@ -685,8 +699,8 @@
 <section class="pb-16 md:pb-20">
   <div class="container-t">
     <div class="lp-final lp-reveal">
-      <h2>Landing page jadi dalam sejam, promonya lo pasang dalam lima menit.</h2>
-      <p>Daftar, ambil key, suruh AI lo. Sisanya Tular yang urus.</p>
+      <h2>Landing page jadi dalam sejam. Promonya dipasang agent lo dalam hitungan menit.</h2>
+      <p>Daftar, bikin kunci agent, suruh AI lo. Sisanya Tular yang urus.</p>
       <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <a class="btn btn-lg bg-white text-brand-900" href="/login">Mulai gratis</a>
         <a class="btn btn-lg border-white/30 text-white" href="/docs">Baca panduan integrasi</a>

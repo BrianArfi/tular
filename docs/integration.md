@@ -1,6 +1,6 @@
 # Tular integration guide
 
-This guide is for you if you already have a website (built by hand or with AI) and want to add "first N buyers" pricing, promo codes and 2-level referrals. It takes about 15 minutes.
+This guide is for you if you already have a website (built by hand or with AI) and want to add "first N buyers" pricing, promo codes and 2-level referrals. Setting up promos through an agent takes a few minutes, and wiring your site's checkout takes about 15.
 
 The big picture:
 
@@ -12,13 +12,13 @@ Tular does not handle payments. You keep using the same payment gateway. Tular o
 
 ## 1. Sign up
 
-Open `https://tular.brianarfi.com/login`, type your email, then click the link sent to it. There is no password. After you sign in, fill in your name, WhatsApp number, and the name and address of your first site.
+Open `https://tular.brianarfi.com/login`, type your email, then click the link sent to it. There is no password. After you sign in you land on the Connect agent page. There are no other forms.
 
 If you self-host, see [SELF-HOST](https://github.com/BrianArfi/tular/blob/main/docs/SELF-HOST.md).
 
 ## 2. Get your keys
 
-The account key (`tular_ak_`) for AI is in the **Connect agent** menu, one button. Site keys are in your site panel, **Integration** menu. There are three kinds of key:
+The account key (`tular_ak_`) for AI is in the **Connect agent** menu, one button. Site keys are in your site panel, **Keys and widget** menu. There are three kinds of key:
 
 | Key | Prefix | Used in | Allowed in the browser? |
 |---|---|---|---|
@@ -28,16 +28,9 @@ The account key (`tular_ak_`) for AI is in the **Connect agent** menu, one butto
 
 A key is shown only once, when you create it. Keep it in your server's environment variables, not in code. If it leaks, revoke it in the panel and create a new one.
 
-## 3. Connect MCP (so your AI can manage promos)
+## 3. Connect your agent
 
-Claude Code:
-
-```bash
-claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
-  --header "Authorization: Bearer tular_ak_..."
-```
-
-Cursor (`.cursor/mcp.json`) and VS Code (`.vscode/mcp.json`) are in the [MCP guide](/en/docs/mcp). Once connected, try saying:
+In the **Connect agent** menu, press **Make agent key**, then paste it into any AI: a ready-to-paste prompt (works in any AI), a connector link (AI apps with an add-custom-connector menu), or an editor config (Claude Code, Cursor, VS Code). Details are in the [MCP guide](/en/docs/mcp). Your agent can also create the site and the site keys itself. Once connected, try saying:
 
 > Create a first-50-buyers promo for the product "AI Course for Beginners" at Rp499,000, price becomes Rp199,000. Add a stackable code KOMUNITAS10 for 10% off. Set up a 2-level referral, 20% and 5% commission.
 
@@ -192,7 +185,7 @@ The buyer sees a ready-to-send message and buttons for WhatsApp, Telegram, X and
 
 No backend? There are two ways:
 
-- **Panel**: the **Conversions** menu, fill in the manual order form (order number, amount, buyer email, code or ref if any).
+- **Panel**: the **Orders** menu, fill in the manual order form (order number, amount, buyer email, code or ref if any).
 - **AI through MCP**: say "record order INV-102, Rp199,000, for Budi, email budi@example.com, using code KOMUNITAS10". The AI calls `record_conversion`.
 
 ## 9. Test before going live

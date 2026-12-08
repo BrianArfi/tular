@@ -1,7 +1,7 @@
 {% extends "public/layout.html" %}
 {% block title %}Tular: the promo and referral engine your AI agent runs{% endblock %}
 {% block ogtitle %}Tular: the promo and referral engine your AI agent runs{% endblock %}
-{% block description %}Tular is a promo and referral engine built for AI agents. Tell Claude, ChatGPT, Cursor or any agent what you want, and your agent sets it up through the MCP server. Slots never oversell, 2-level commissions, free to start.{% endblock %}
+{% block description %}Tular is a promo and referral engine built for AI agents. Tell any AI which promo you want, and your agent sets it up through MCP. Slots never oversell, 2-level commissions, free to start.{% endblock %}
 {% block head %}<meta property="og:description" content="Tell your AI agent which promo you want. It sets it up through Tular's MCP server, and you double-check in the panel. Slots never oversell, 2-level commissions, free to start.">
 {% endblock %}
 {% block scripts %}
@@ -16,16 +16,16 @@
   <div class="lp-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container-t lp-hero-grid">
     <div class="min-w-0">
-      <p class="eyebrow rise">Agent-first, free to start</p>
+      <p class="eyebrow rise">Your AI does the work, free to start</p>
       <h1 class="lp-h1 rise rise-2 mt-5">The promo and referral engine your <em>AI agent runs.</em></h1>
-      <p class="lp-lede rise rise-3">Tell <strong>Claude, ChatGPT, Cursor or any agent</strong> which promo you want. Your agent sets it up through Tular's MCP server, and you double-check the result in the panel.</p>
+      <p class="lp-lede rise rise-3">Tell <strong>any AI (Claude, ChatGPT or another)</strong> which promo you want. Your agent sets it up in Tular (through MCP, the standard way AI connects to apps), and you double-check the result in the panel.</p>
       <div class="lp-cta-row rise rise-4">
         <a class="btn btn-primary btn-lg" href="#connect">Connect your agent</a>
         <a class="btn btn-secondary btn-lg" href="/en/demo">Try the demo</a>
       </div>
       <p class="lp-fine rise rise-4">No credit card. You sign in with an email link, no password.</p>
       <ul class="lp-chips rise rise-4" aria-label="At a glance">
-        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Built-in MCP</li>
+        <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Connects to any AI</li>
         <li class="lp-chip tech"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>REST API</li>
         <li class="lp-chip tech"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>llms.txt</li>
         <li class="lp-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Agent skill</li>
@@ -64,15 +64,15 @@
 <!-- WHY AGENT-FIRST -->
 <section class="lp-sec lp-alt" id="agent">
   <div class="container-t">
-    <p class="lp-kicker">Why agent-first</p>
+    <p class="lp-kicker">Why the agent does the work</p>
     <h2 class="lp-h2 section-title">Built so an agent can do all of it, while you stay in control.</h2>
     <p class="lp-lead">It is more than an MCP button. Every number below can be checked in the code and the docs.</p>
     <div class="lp-why">
       <div class="lp-wcard lp-reveal">
-        <p class="lp-big">32<small>MCP tools</small></p>
-        <h3>A tool for every job</h3>
-        <p>Promos, codes, the referral program, affiliates, orders, refunds, and marking a payout as paid. 14 tools only read (flagged read-only), the other 18 write.</p>
-        <p class="lp-wsrc"><a href="/en/docs/mcp">Tool list in the MCP docs</a></p>
+        <p class="lp-big">32<small>actions your agent can take</small></p>
+        <h3>An action for every job</h3>
+        <p>Promos, codes, the referral program, affiliates, orders, refunds, and marking a payout as paid. 14 actions only read, the other 18 write.</p>
+        <p class="lp-wsrc"><a href="/en/docs/mcp">Action list in the MCP docs</a></p>
       </div>
       <div class="lp-wcard lp-reveal lp-d1">
         <p class="lp-big">3<small>kinds of key</small></p>
@@ -84,14 +84,14 @@
       <div class="lp-wcard lp-reveal lp-d2">
         <p class="lp-big">15<small>minutes a slot is held</small></p>
         <h3>Safe when an agent retries</h3>
-        <p>The server holds a promo slot during checkout, so slots cannot oversell. <span class="lp-code">record_conversion</span> is idempotent on <span class="lp-code">order_id</span>, so an order is never recorded twice. Creating or changing a promo, creating a code and creating a key go to the audit log with the MCP key that was used.</p>
+        <p>The server holds a promo slot during checkout, so slots cannot oversell. If your agent or your server sends the same order twice, it is still recorded once. Every important change is logged, along with the key that was used.</p>
         <p class="lp-wsrc"><a href="/en/docs">Integration guide</a></p>
       </div>
       <div class="lp-wcard lp-reveal lp-d3">
         <p class="lp-big">5<small>ways to read it, for machines</small></p>
         <h3>Agents read it themselves</h3>
-        <ul><li><a href="/llms.txt">/llms.txt</a> and <a href="/llms-full.txt">/llms-full.txt</a></li><li><a href="/openapi.json">/openapi.json</a></li><li>the <span class="lp-code">tular-integrate</span> skill for coding agents</li><li>the MCP resource <span class="lp-code">tular://docs/integration</span></li></ul>
-        <p>Plus the MCP prompt <span class="lp-code">launch_promo</span> for setting up an early-bird promo.</p>
+        <ul><li><a href="/llms.txt">/llms.txt</a> and <a href="/llms-full.txt">/llms-full.txt</a></li><li><a href="/openapi.json">/openapi.json</a></li></ul>
+        <p class="lp-fine">For developers: the <span class="lp-code">tular-integrate</span> skill for coding agents, the MCP resource <span class="lp-code">tular://docs/integration</span>, and the MCP prompt <span class="lp-code">launch_promo</span> for setting up an early-bird promo.</p>
         <p class="lp-wsrc"><a href="https://github.com/BrianArfi/tular/tree/main/skills/tular-integrate" rel="noopener">Skill on GitHub</a></p>
       </div>
     </div>
@@ -103,33 +103,45 @@
   <div class="container-t">
     <p class="lp-kicker">Connect your agent</p>
     <h2 class="lp-h2 section-title">Connect once, then just talk to it.</h2>
-    <p class="lp-lead">Three steps. After that your agent has 32 Tular tools, and you never need to open the panel to set up a promo.</p>
+    <p class="lp-lead">Three steps. After that your agent can take 32 actions in Tular, and you never need to open the panel to set up a promo.</p>
     <div class="lp-conn">
       <ol class="lp-ol">
         <li><b>Sign up, press one button</b><a href="/login">Sign up with your email</a>, then press <i>Make agent key</i>. No other forms, your agent creates the site.</li>
-        <li><b>Paste it into your agent</b>Claude Desktop, claude.ai and ChatGPT take one connector link. Any other agent gets a ready-to-paste prompt, and Claude Code, Cursor and VS Code get their config.</li>
+        <li><b>Paste it into your agent</b>Any AI app with an 'add custom connector' menu takes one link. Any AI can use the ready-to-paste prompt. Editor users (Claude Code, Cursor, VS Code) also get a config.</li>
         <li><b>Just ask</b>Type your request like you would to a colleague. Copy-ready examples are right below.</li>
       </ol>
       <div class="lp-ai-side lp-install min-w-0" data-tabs>
-          <div class="tabs-list" role="tablist" aria-label="Choose your editor">
-            <button type="button" role="tab" class="tab" id="tab-link" data-tab="link" aria-selected="true" aria-controls="panel-link">Claude, ChatGPT</button>
-            <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="false" tabindex="-1" aria-controls="panel-cc">Claude Code</button>
-            <button type="button" role="tab" class="tab" id="tab-cursor" data-tab="cursor" aria-selected="false" tabindex="-1" aria-controls="panel-cursor">Cursor</button>
-            <button type="button" role="tab" class="tab" id="tab-vscode" data-tab="vscode" aria-selected="false" tabindex="-1" aria-controls="panel-vscode">VS Code</button>
+          <div class="tabs-list" role="tablist" aria-label="Pick how to connect">
+            <button type="button" role="tab" class="tab" id="tab-prompt" data-tab="prompt" aria-selected="true" aria-controls="panel-prompt">Any AI</button>
+            <button type="button" role="tab" class="tab" id="tab-link" data-tab="link" aria-selected="false" tabindex="-1" aria-controls="panel-link">Connector link</button>
+            <button type="button" role="tab" class="tab" id="tab-editor" data-tab="editor" aria-selected="false" tabindex="-1" aria-controls="panel-editor">Code editor</button>
           </div>
-          <div class="min-w-0" role="tabpanel" id="panel-link" data-panel="link" aria-labelledby="tab-link">
+          <div class="min-w-0" role="tabpanel" id="panel-prompt" data-panel="prompt" aria-labelledby="tab-prompt">
+            <p class="mb-3 text-sm text-slate-300">Copy it, paste it into your AI chat, done:</p>
+            <div class="code"><pre id="snip-prompt"><code>Please connect yourself to Tular, my promo and referral engine, over MCP.
+MCP server URL: https://tular.brianarfi.com/mcp
+Header: Authorization: Bearer tular_ak_...
+Full guide: https://tular.brianarfi.com/llms-full.txt</code></pre><button type="button" class="copy" data-copy-target="snip-prompt" aria-label="Copy prompt">Copy</button></div>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-link" data-panel="link" aria-labelledby="tab-link" hidden>
             <p class="mb-3 text-sm text-slate-300">One link, no terminal:</p>
             <div class="code"><pre id="snip-link"><code>https://tular.brianarfi.com/mcp/k/tular_ak_...</code></pre><button type="button" class="copy" data-copy-target="snip-link" aria-label="Copy link">Copy</button></div>
-            <p class="mt-3 text-sm text-slate-300">Claude: Settings, Connectors, Add custom connector. ChatGPT: Settings, Apps and Connectors, Developer mode, Create, Authentication: No authentication. Paste the link, done.</p>
+            <ol class="mt-3 grid list-decimal gap-1 pl-5 text-sm text-slate-300">
+              <li>Open your AI app's settings and find the Connectors, MCP or Tools menu.</li>
+              <li>Choose to add a custom connector. Name: Tular.</li>
+              <li>Paste the link above into the URL field. If it asks about sign-in or authentication, choose none.</li>
+            </ol>
+            <p class="mt-3 text-sm text-slate-300">Example: Claude (Settings, Connectors, Add custom connector).</p>
           </div>
-          <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc" hidden>
-            <p class="mb-3 text-sm text-slate-300">One command in the terminal:</p>
-            <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
+          <div class="min-w-0 grid gap-4" role="tabpanel" id="panel-editor" data-panel="editor" aria-labelledby="tab-editor" hidden>
+            <div>
+              <p class="mb-2 text-sm text-slate-300">Terminal command (Claude Code):</p>
+              <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
     --header "Authorization: Bearer tular_ak_..."</code></pre><button type="button" class="copy" data-copy-target="snip-cc" aria-label="Copy command">Copy</button></div>
-          </div>
-          <div class="min-w-0" role="tabpanel" id="panel-cursor" data-panel="cursor" aria-labelledby="tab-cursor" hidden>
-            <p class="mb-3 text-sm text-slate-300">Put this in <span class="lp-code">.cursor/mcp.json</span>:</p>
-            <div class="code"><pre id="snip-cursor"><code>{
+            </div>
+            <div>
+              <p class="mb-2 text-sm text-slate-300"><span class="lp-code">.cursor/mcp.json</span> (Cursor)</p>
+              <div class="code"><pre id="snip-cursor"><code>{
     "mcpServers": {
       "tular": {
         "url": "https://tular.brianarfi.com/mcp",
@@ -137,10 +149,10 @@
       }
     }
   }</code></pre><button type="button" class="copy" data-copy-target="snip-cursor" aria-label="Copy config">Copy</button></div>
-          </div>
-          <div class="min-w-0" role="tabpanel" id="panel-vscode" data-panel="vscode" aria-labelledby="tab-vscode" hidden>
-            <p class="mb-3 text-sm text-slate-300">Put this in <span class="lp-code">.vscode/mcp.json</span>:</p>
-            <div class="code"><pre id="snip-vscode"><code>{
+            </div>
+            <div>
+              <p class="mb-2 text-sm text-slate-300"><span class="lp-code">.vscode/mcp.json</span> (VS Code)</p>
+              <div class="code"><pre id="snip-vscode"><code>{
     "servers": {
       "tular": {
         "type": "http",
@@ -149,8 +161,9 @@
       }
     }
   }</code></pre><button type="button" class="copy" data-copy-target="snip-vscode" aria-label="Copy config">Copy</button></div>
+            </div>
           </div>
-          <p class="text-sm text-slate-300">The link, prompt and configs, already filled with your real key, are in the panel under <i>Connect agent</i>. The full guide is in the <a href="/en/docs/mcp">MCP docs</a>, and there is an <a href="/llms.txt">llms.txt</a> for other agents.</p>
+          <p class="text-sm text-slate-300">The link, prompt and configs, already filled with your real key, are in the panel, <i>Connect agent</i> menu. The full guide is in the <a href="/en/docs/mcp">MCP docs</a>, and there is <a href="/llms.txt">llms.txt</a> for other agents.</p>
         </div>
     </div>
   </div>
@@ -208,7 +221,7 @@
   <div class="container-t">
     <p class="lp-kicker">Real recording</p>
     <h2 class="lp-h2 section-title">Watch an agent do it instead of clicking around.</h2>
-    <p class="lp-lead">This is a real recording from 6 December 2026: Claude Code connects to the Tular MCP server and sets up a promo for the demo shop. One request, seven kinds of tool, and a result you can use right away.</p>
+    <p class="lp-lead">This is a real recording from 6 December 2026: an AI agent (here Claude Code, but any MCP-capable AI works the same) connects to Tular and sets up a promo in the demo shop. One request, seven kinds of action, and a result you can use right away.</p>
 
     <div class="lp-ai-grid">
       <div class="lp-term" data-replay>
@@ -358,6 +371,7 @@
   <div class="container-t">
     <p class="lp-kicker">How it works</p>
     <h2 class="lp-h2 section-title">Four steps from "I want a promo" to "commission paid".</h2>
+    <p class="lp-lead">The checkout part is done by a developer or your coding agent. No backend? Record orders in the panel or ask your agent.</p>
     <ol class="lp-flow">
       <li class="lp-step-card lp-reveal">
         <h3>Set it up through your agent</h3>
@@ -365,11 +379,11 @@
       </li>
       <li class="lp-step-card lp-reveal lp-d1">
         <h3>Price it at checkout</h3>
-        <p>Your server asks <span class="lp-code">/v1/quote</span>. Tular returns the final price and holds the slot.</p>
+        <p>Your checkout server asks Tular for the final price, and Tular holds the slot.</p>
       </li>
       <li class="lp-step-card lp-reveal lp-d2">
         <h3>Record it after payment</h3>
-        <p>The payment gateway tells your server, your server tells <span class="lp-code">/v1/conversions</span>. The commission is recorded.</p>
+        <p>After payment succeeds, your server tells Tular. The commission is recorded.</p>
       </li>
       <li class="lp-step-card hot lp-reveal lp-d3">
         <h3>Buyers invite others</h3>
@@ -460,7 +474,7 @@
         <div class="lp-bar"><i data-live-bar></i></div>
         <p class="lp-fine">This number comes from the Tular server through the same widget you would put on your own site.</p>
       </div>
-      <a class="btn btn-primary" href="/demo">Try buying in the demo shop</a>
+      <a class="btn btn-primary" href="/en/demo">Try buying in the demo shop</a>
     </div>
   </div>
 </section>
@@ -505,15 +519,15 @@
         <h3>Build it yourself</h3>
         <p class="sub">What you would write, test and maintain</p>
         <ul class="lp-list">
-          <li><b>A quota that does not oversell</b> when many people check out at once, including releasing slots that never get paid</li>
+          <li><b>Promo slots that do not oversell</b> when many people check out at once, including releasing slots that never get paid</li>
           <li><b>Stacking rules:</b> early bird, code, friend discount, the order they apply in, and rounding</li>
-          <li><b>2-level attribution:</b> who invited whom, and rejecting people who invite themselves</li>
+          <li><b>2-level referrals:</b> recording who invited whom, and rejecting people who invite themselves</li>
           <li><b>Refunds:</b> reverse the commission, and correct the ones already paid</li>
-          <li><b>A payouts ledger:</b> held, ready to pay, and paid commissions</li>
+          <li><b>A payout record:</b> held, ready to pay, and paid commissions</li>
           <li><b>Emails:</b> thank-you, reminder, portal link, commission paid</li>
           <li><b>A panel</b> to see and manage all of it</li>
-          <li><b>An API</b> so your website can call it</li>
-          <li><b>MCP</b> so your AI can manage it without opening the panel</li>
+          <li><b>A connection to your website</b> (REST API) so your checkout can call Tular</li>
+          <li><b>A connection to your AI</b> (MCP) so it can manage it without the panel</li>
         </ul>
       </div>
       <div class="lp-col us lp-reveal lp-d1">
@@ -528,7 +542,7 @@
           <li>Email templates you can edit and test first</li>
           <li>A panel and an affiliate portal, ready to use</li>
           <li>A REST API with an OpenAPI spec</li>
-          <li>A built-in MCP server for Claude Code, Cursor and VS Code</li>
+          <li>A built-in MCP server that works with any AI</li>
         </ul>
       </div>
     </div>
@@ -552,8 +566,8 @@
         </div>
         <ul class="price-list">
           <li>No limits at all</li>
-          <li>docker run, one command</li>
-          <li>One Rust binary + SQLite</li>
+          <li>One command to run it</li>
+          <li>One program with a SQLite database</li>
           <li>Your data stays on your server</li>
         </ul>
         <a class="btn btn-secondary mt-auto" href="https://github.com/BrianArfi/tular/blob/main/docs/SELF-HOST.md" rel="noopener">Read the self-host guide</a>
@@ -568,10 +582,10 @@
         <ul class="price-list">
           <li>1 site</li>
           <li>5 active promos</li>
-          <li>200 conversions per month</li>
+          <li>200 orders per month</li>
           <li>100 emails per month through Tular's mail server</li>
           <li>Full API + MCP</li>
-          <li>Tular branding on</li>
+          <li>Tular badge shown on portal and widget</li>
         </ul>
         <a class="btn btn-secondary mt-auto" href="/login">Start free</a>
       </div>
@@ -586,9 +600,9 @@
         <ul class="price-list">
           <li>3 sites</li>
           <li>Unlimited promos</li>
-          <li>2,000 conversions per month</li>
+          <li>2,000 orders per month</li>
           <li>1,000 emails per month</li>
-          <li>Tular branding can be removed</li>
+          <li>Tular badge can be removed</li>
           <li>Bulk unique codes</li>
           <li>CSV export</li>
         </ul>
@@ -604,7 +618,7 @@
         <ul class="price-list">
           <li>10 sites</li>
           <li>Unlimited promos</li>
-          <li>20,000 conversions per month</li>
+          <li>20,000 orders per month</li>
           <li>5,000 emails per month</li>
           <li>Everything in Pro</li>
           <li class="soon">Coming soon: team members</li>
@@ -617,8 +631,8 @@
     </div>
     <div class="lp-price-note">
       <p><b class="text-slate-900">About emails:</b> only the automatic emails Tular sends for your site to its buyers and affiliates are counted (a thank-you with a share link, the day-3 reminder, the affiliate portal link, commission paid). Login emails are never counted.</p>
-      <p><span class="lp-smtp">Own SMTP: unlimited</span> On any plan you can plug in your own SMTP per site. That site's emails then become unlimited and are not counted (the Free plan keeps the branding footer).</p>
-      <p>Over the monthly conversion limit? Your sales are still recorded and no data is lost. Only emails pause until next month or until you upgrade. Upgrades are handled by email for now, and automatic checkout comes later.</p>
+      <p><span class="lp-smtp">Own SMTP: unlimited</span> On any plan you can plug in your own mail server (SMTP) per site. That site's emails then become unlimited and are not counted. The Free plan still shows the Tular badge.</p>
+      <p>Over the monthly order limit? Your sales are still recorded and no data is lost. Only emails pause until next month or until you upgrade. Upgrades are handled by hand for now, and automatic checkout comes later.</p>
       <p>Prices in rupiah? <a href="/#harga">See the Indonesian pricing in IDR</a>.</p>
     </div>
   </div>
@@ -629,7 +643,7 @@
   <div class="container-t">
     <p class="lp-kicker">Open source</p>
     <h2 class="lp-h2 section-title">Don't want your data with someone else? Run it yourself.</h2>
-    <p class="lp-lead">The Tular server is AGPL-3.0: one Rust binary and one SQLite file. No Redis, no Postgres, no separate queue. The widget and code examples are MIT, so you can use them anywhere.</p>
+    <p class="lp-lead">The Tular server code is open under AGPL-3.0. The widget and code examples are MIT, free to use anywhere. If you just use the hosted service, you do not need to think about licenses. AGPL only matters if you run a modified server for other people: you must share those changes. Technically it is one program and one database file, so it is easy to host.</p>
     <div class="lp-sh">
       <div class="min-w-0">
         <div class="code"><pre id="snip-selfhost"><code>docker run -d --name tular -p 8080:8080 -v tular-data:/data ghcr.io/brianarfi/tular:latest</code></pre><button type="button" class="copy" data-copy-target="snip-selfhost" aria-label="Copy command">Copy</button></div>
@@ -640,7 +654,7 @@
           <span class="badge">AGPL-3.0 server</span>
           <span class="badge">MIT widget</span>
           <span class="badge">Rust + SQLite</span>
-          <span class="badge">Docker amd64 + arm64</span>
+          <span class="badge">Runs in Docker</span>
         </div>
         <a class="btn btn-secondary mt-6" href="https://github.com/BrianArfi/tular" rel="noopener">Read the code on GitHub</a>
       </div>
@@ -685,8 +699,8 @@
 <section class="pb-16 md:pb-20">
   <div class="container-t">
     <div class="lp-final lp-reveal">
-      <h2>The landing page took an hour. The promo takes five minutes.</h2>
-      <p>Sign up, get a key, tell your AI. Tular does the rest.</p>
+      <h2>The landing page took an hour. Your agent sets up the promo in minutes.</h2>
+      <p>Sign up, make an agent key, tell your AI. Tular does the rest.</p>
       <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <a class="btn btn-lg bg-white text-brand-900" href="/login">Start free</a>
         <a class="btn btn-lg border-white/30 text-white" href="/en/docs">Read the integration guide</a>

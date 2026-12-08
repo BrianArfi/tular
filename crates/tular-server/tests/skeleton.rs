@@ -150,7 +150,7 @@ async fn login_flow_end_to_end() {
 
     let res = send(&h.app, form_post("/login", "email=Budi%40example.com", &[])).await;
     assert_eq!(res.status(), StatusCode::OK);
-    assert!(text(res).await.contains("Cek email kamu"));
+    assert!(text(res).await.contains("Cek email lo"));
     let mails = h.mailer.take();
     assert_eq!(mails.len(), 1);
     assert_eq!(mails[0].to, "Budi@example.com");
@@ -233,7 +233,7 @@ async fn login_never_reveals_anything() {
     let h = harness().await;
     let res = send(&h.app, form_post("/login", "email=not-an-email", &[])).await;
     assert_eq!(res.status(), StatusCode::OK);
-    assert!(text(res).await.contains("Cek email kamu"));
+    assert!(text(res).await.contains("Cek email lo"));
     assert!(h.mailer.take().is_empty());
     let res = send(&h.app, get_req("/auth/verify?t=bogus")).await;
     assert_eq!(res.status(), StatusCode::BAD_REQUEST);
@@ -483,7 +483,7 @@ async fn login_is_throttled_per_address() {
         )
         .await;
         assert_eq!(res.status(), StatusCode::OK);
-        assert!(text(res).await.contains("Cek email kamu"));
+        assert!(text(res).await.contains("Cek email lo"));
     }
     assert_eq!(
         h.mailer.take().len(),

@@ -2,9 +2,9 @@
 
 Tular is a promo and referral engine for websites. It computes prices (promos, codes, referral discounts), reserves limited slots without overselling, records orders, and keeps a ledger of 2-level affiliate commissions and payout requests. It never holds or moves money: the site owner collects payment through their own gateway and pays commissions themselves.
 
-Tular is agent-first: you tell an AI agent (Claude, ChatGPT, Claude Code, Cursor, VS Code or any MCP client) which promo or referral program you want, and the agent sets it up through Tular's MCP server at https://tular.brianarfi.com/mcp (Streamable HTTP, 32 tools). To connect, sign up and press one button in the web panel (Connect agent menu) to get an account key `tular_ak_...`, then send it as `Authorization: Bearer <key>`. Clients that take only a URL (Claude Desktop, claude.ai, ChatGPT custom connectors) use the connector link `https://tular.brianarfi.com/mcp/k/<key>` instead; it is the same server and the link is the key. The panel is there for a human to check the result; everything it does is also available as MCP tools and REST endpoints.
+Tular is agent-first: you tell any AI agent (for example Claude, ChatGPT, Cursor or any MCP client) which promo or referral program you want, and the agent sets it up through Tular's MCP server at https://tular.brianarfi.com/mcp (Streamable HTTP, 32 tools). To connect, sign up and press one button in the web panel (Connect agent menu) to get an account key `tular_ak_...`, then send it as `Authorization: Bearer <key>`. Clients that take only a URL (AI apps with an add-custom-connector menu) use the connector link `https://tular.brianarfi.com/mcp/k/<key>` instead; it is the same server and the link is the key. The panel is there for a human to check the result; everything it does is also available as MCP tools and REST endpoints.
 
-Hosted at https://tular.brianarfi.com . Self-hosting is supported (single Rust binary + SQLite). Server license AGPL-3.0, widget and examples MIT. Repo: https://github.com/BrianArfi/tular
+Hosted at https://tular.brianarfi.com . Self-hosting is supported (single Rust binary + SQLite). Server license AGPL-3.0, widget and examples MIT. Using the hosted service needs no license thinking; AGPL only matters if you run a modified server for other people (you must share those changes). Repo: https://github.com/BrianArfi/tular
 
 ## Conventions
 
@@ -12,7 +12,7 @@ Hosted at https://tular.brianarfi.com . Self-hosting is supported (single Rust b
   - `tular_pk_...` public key: browser-safe, scoped to one site, limited to the public endpoints (`/v1/config`, `/v1/quote` without `reserve`, `/v1/promos/{id}/slots`, `/v1/track/click`, `/v1/share-kit`).
   - `tular_sk_...` secret key: scoped to one site, full site API. NEVER put it in browser code, HTML, mobile apps or public repos.
   - `tular_ak_...` account key: all sites of an account, used by MCP and automation. With an account key, pick the site with header `X-Tular-Site: <slug|id>` or query `site=`. NEVER expose it to a browser.
-- Money: integer minor units. IDR has exponent 0, so Rp199.000 is `199000`. Never send floats for money.
+- Money: integer minor units. IDR has exponent 0, so Rp199,000 is `199000`. Never send floats for money.
 - Percent: basis points. `1000` = 10%, `500` = 5%, max `10000`.
 - Times: RFC 3339 strings in the API, for example `2026-12-31T23:59:00+07:00`.
 - IDs: prefixed ULIDs: `prm_` promo, `cod_` code, `aff_` affiliate, `cnv_` conversion, `quo_` quote, `pay_` payout, `prd_` product.
@@ -32,7 +32,7 @@ An account owns sites. A site has products (optional catalog), promos (kind `aut
 3. Each discount applies sequentially to the running total. Types: `percent` (basis points, optional `max_discount`), `fixed` (off the order once), `fixed_price` (target unit price for eligible lines).
 4. Eligibility: status active, inside `starts_at`/`ends_at`, `min_subtotal`, product scope, slots left (total minus used minus active holds), per-customer limit, code max uses.
 5. Stacking: stackable discounts combine. If some are not stackable, the engine picks the single best combination for the buyer. Rejected codes come back in `rejected` with a reason (`not_found`, `expired`, `slots_full`, `min_subtotal`, `per_customer_limit`, `max_uses`, `self_referral`, `scope_mismatch`, `not_stackable`, `inactive`, `not_started`, `program_inactive`).
-6. Example: Rp499.000 early bird fixed price Rp199.000, then code 10% (stackable), then referral 5% (stackable): 199000 -> 179100 -> 170145.
+6. Example: Rp499,000 early bird fixed price Rp199,000, then code 10% (stackable), then referral 5% (stackable): 199000 -> 179100 -> 170145.
 7. `reserve: true` (secret or account key only) holds the promo slots for the quote until `expires_at` (15 minutes by default). Re-quoting with the same `checkout_ref` replaces the hold and never consumes a second slot. Preview (no `reserve`) never writes.
 
 ## Integration flow (what to build for a site)
@@ -122,6 +122,10 @@ Prices: Indonesian site in IDR (Pro Rp19.000/month, Business Rp49.000/month), En
 
 Endpoint: `POST/GET https://tular.brianarfi.com/mcp` (Streamable HTTP, stateless). Header `Authorization: Bearer tular_ak_...` (or `tular_sk_...`). Connector link for URL-only clients: `https://tular.brianarfi.com/mcp/k/tular_ak_...` (same server, key in the path). With an account key every tool takes a `site` argument (slug or id).
 
+URL-only clients: in the AI app open settings, find Connectors or MCP, add a custom connector, paste the connector link, and choose no authentication if asked. Example: Claude (Settings, Connectors, Add custom connector).
+
+Any MCP client works. Editor examples:
+
 Claude Code:
 
 ```bash
@@ -144,7 +148,7 @@ Tools: `whoami`, `list_sites`, `create_site`, `update_site`, `create_api_key` (k
 
 Resource: `tular://docs/integration` (this document). Prompt: `launch_promo` with arguments `product`, `normal_price`, `early_bird_price`, `early_bird_slots`, `community_code`, `community_discount_percent`.
 
-Typical prompt: "Create a first-50-buyers promo for Kelas AI at Rp199.000 (normal Rp499.000), a stackable code KOMUNITAS10 for 10% off, and a 2-level referral program with 20% and 5% commission."
+Typical prompt: "Create a first-50-buyers promo for Kelas AI at Rp199,000 (normal Rp499,000), a stackable code KOMUNITAS10 for 10% off, and a 2-level referral program with 20% and 5% commission."
 
 ## Message templates
 

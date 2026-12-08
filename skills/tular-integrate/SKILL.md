@@ -20,7 +20,7 @@ Reference: https://tular.brianarfi.com/llms-full.txt (fetch it if you need exact
 
 1. **Detect the stack.** Look for `package.json` (Next.js, Express, Nuxt, Astro), `composer.json` (Laravel, WordPress plugins), `requirements.txt` or `pyproject.toml`, `go.mod`, `Gemfile`, or plain `.html`. Find where checkout happens and where the payment gateway webhook is handled (Midtrans, Xendit, Mayar, or others). Tell the user in one or two lines what you found.
 2. **Ask for what you need**, only what is missing:
-   - the site's public key `tular_pk_...` (browser) and secret key `tular_sk_...` (server). They are in the Tular panel under Integrasi. If the user has no account, send them to https://tular.brianarfi.com/login.
+   - the site's public key `tular_pk_...` (browser) and secret key `tular_sk_...` (server). Ask the user for them, or create them yourself with the MCP tool `create_api_key` (kind pk or sk) if you are connected with an account key. They are also in the panel menu Key dan widget (Keys and widget). If the user has no account, send them to https://tular.brianarfi.com/login.
    - the promo ID (`prm_...`) if they want a slots counter.
    - if the Tular MCP is connected, you can call `whoami` and `list_promos` yourself instead of asking.
 3. **Widget (browser).** Add before `</body>` of the sales page:

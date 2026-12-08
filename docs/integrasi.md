@@ -1,6 +1,6 @@
 # Panduan integrasi Tular
 
-Panduan ini buat lo yang udah punya website (dibikin manual atau pakai AI) dan mau nambahin promo "X orang pertama", kode promo, dan referral 2 lapis. Total waktunya sekitar 15 menit.
+Panduan ini buat lo yang udah punya website (dibikin manual atau pakai AI) dan mau nambahin promo "X orang pertama", kode promo, dan referral 2 lapis. Pasang promo lewat agent cuma beberapa menit, nyambungin checkout situs lo sekitar 15 menit.
 
 Gambaran besarnya:
 
@@ -12,13 +12,13 @@ Tular gak ngurus pembayaran. Lo tetap pakai payment gateway yang sama, Tular cum
 
 ## 1. Daftar
 
-Buka `https://tular.brianarfi.com/login`, tulis email, lalu klik link yang dikirim ke email lo. Gak ada password. Setelah masuk, isi nama, nomor WA, dan nama plus alamat situs pertama lo.
+Buka `https://tular.brianarfi.com/login`, tulis email, lalu klik link yang dikirim ke email lo. Gak ada password. Setelah masuk, lo langsung sampai di halaman Sambungin agent. Gak ada form lain.
 
 Kalau lo self-host, lihat [SELF-HOST](https://github.com/BrianArfi/tular/blob/main/docs/SELF-HOST.md).
 
 ## 2. Ambil key
 
-Key akun (`tular_ak_`) buat AI ada di menu **Sambungin agent**, satu tombol. Key situs ada di panel situs lo, menu **Integrasi**. Ada tiga jenis key:
+Kunci akun (`tular_ak_`) buat AI ada di menu **Sambungin agent**, satu tombol. Key situs ada di panel situs lo, menu **Key dan widget**. Ada tiga jenis key:
 
 | Key | Awalan | Dipakai di | Boleh di browser? |
 |---|---|---|---|
@@ -28,16 +28,9 @@ Key akun (`tular_ak_`) buat AI ada di menu **Sambungin agent**, satu tombol. Key
 
 Key cuma muncul sekali saat dibuat. Simpan di environment variable server lo, bukan di kode. Kalau bocor, cabut di panel dan bikin yang baru.
 
-## 3. Pasang MCP (supaya AI lo bisa ngatur promo)
+## 3. Sambungin agent lo
 
-Claude Code:
-
-```bash
-claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
-  --header "Authorization: Bearer tular_ak_..."
-```
-
-Cursor (`.cursor/mcp.json`) dan VS Code (`.vscode/mcp.json`) ada di [panduan MCP](/docs/mcp). Setelah tersambung, coba bilang:
+Di menu **Sambungin agent**, tekan **Bikin kunci agent**, lalu tempel ke AI apa aja: prompt siap tempel (jalan di AI apa aja), link connector (app AI yang punya menu tambah connector custom), atau konfigurasi editor (Claude Code, Cursor, VS Code). Detailnya ada di [panduan MCP](/docs/mcp). Agent lo juga bisa bikin situs dan key situs sendiri. Setelah tersambung, coba bilang:
 
 > Bikinin promo 50 orang pertama buat produk "Kelas AI untuk Pemula" Rp499.000, harga jadi Rp199.000. Tambah kode KOMUNITAS10 diskon 10% yang bisa ditumpuk. Pasang referral 2 lapis, komisi 20% dan 5%.
 
@@ -192,7 +185,7 @@ Pembeli bakal lihat pesan siap kirim dan tombol WhatsApp, Telegram, X, dan Salin
 
 Gak punya backend? Ada dua cara:
 
-- **Panel**: menu **Konversi**, isi form order manual (nomor order, jumlah, email pembeli, kode atau ref kalau ada).
+- **Panel**: menu **Order**, isi form order manual (nomor order, jumlah, email pembeli, kode atau ref kalau ada).
 - **AI lewat MCP**: bilang "catat order INV-102, Rp199.000, atas nama Budi, email budi@example.com, pakai kode KOMUNITAS10". AI yang manggil `record_conversion`.
 
 ## 9. Tes sebelum live
@@ -219,6 +212,6 @@ Lalu catat satu order percobaan (nomor order `TEST-1`), cek muncul di panel, dan
 | Komisi gak muncul | order gak punya `ref` atau kode affiliate, atau program belum aktif |
 | Widget gak muncul | cek konsol browser; `data-key` kosong, atau asal situs belum masuk daftar origin yang diizinkan di Pengaturan |
 
-Referensi lengkap endpoint: [/docs/api](/docs/api). Buat agen AI: [/llms-full.txt](/llms-full.txt).
+Referensi lengkap endpoint: [/docs/api](/docs/api). Buat AI agent: [/llms-full.txt](/llms-full.txt).
 
 English version: [/en/docs](/en/docs).
