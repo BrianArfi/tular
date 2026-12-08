@@ -1,0 +1,87 @@
+{
+  "style": "terminal",
+  "scenes": [
+    {
+      "name": "hero",
+      "template": "hero",
+      "gif": "docs/readme/hero.gif",
+      "still": "docs/readme/hero.png",
+      "still_at": 7.6,
+      "seconds": 9,
+      "alt": "Animated. On the left, the headline \"Promos and referrals your AI agent sets up for you\". On the right, an AI chat connected to Tular types \"Give my course a price for the first 50 buyers, a community code, and referrals.\" Four work lines follow: whoami, connected as your account; create_site kelasrina.com; launch_promo with 50 early-bird slots and the code KOMUNITAS10; update_program with 2-level commission. A card lands: promo live on your site, with a slot counter that never oversells, a stackable community code, and a referral link for every buyer. Last line: works with any AI that can add a connector or read a prompt.",
+      "data": {
+        "app": "Any AI + Tular MCP",
+        "eyebrow": "Tular · promo and referral engine, agent-first",
+        "title": "Promos and referrals your **AI agent sets up** for you",
+        "subtitle": "Sign in with your email, make an agent key in one click, paste it into the AI you already use. The agent builds the promo, codes and referral program.",
+        "prompt": "Give my course a price for the first 50 buyers, a community code, and referrals.",
+        "lines": [
+          "whoami: connected to your Tular account",
+          "create_site: kelasrina.com",
+          "launch_promo: 50 early-bird slots, code KOMUNITAS10",
+          "update_program: 2-level referral commission"
+        ],
+        "result": {
+          "title": "Promo live on your site",
+          "items": [
+            "Slot counter that never oversells",
+            "Community code that stacks with the promo",
+            "A referral link for every buyer"
+          ]
+        },
+        "footnote": "Works with **any AI** that takes a connector link or a prompt."
+      }
+    },
+    {
+      "name": "before-after",
+      "template": "before-after",
+      "gif": "docs/readme/before-after.gif",
+      "seconds": 12,
+      "alt": "Animated before and after. Before: six cards pile up. You built the landing page with AI in an hour. First 50 buyers pricing means a slot counter that can oversell. The community code and the early-bird price fight each other. Referral means tracking two levels of commission by hand. Payouts live in a spreadsheet. The hour has turned into a week. A green wipe turns the label to After: an AI chat runs \"Set up a first-50 promo, a community code and referrals.\" and five outcomes appear: slots counted and held on the server, codes stacked in a fixed order with an explanation, 2-level commission only from real sales, a payout ledger where you mark commissions paid, and the same data in the panel, REST API and MCP.",
+      "data": {
+        "app": "Any AI + Tular MCP",
+        "title": "Adding promos by hand",
+        "time": "the 1-hour landing page becomes a week",
+        "caption": "Illustration of a typical launch.",
+        "before": [
+          { "tag": "1 hour", "text": "You built the landing page with AI. Then you want a launch promo." },
+          { "tag": "oversell", "text": "\"First 50 buyers\" needs a slot counter that holds during checkout." },
+          { "tag": "stacking", "text": "Early-bird price and community code fight. Which goes first?" },
+          { "tag": "2 levels", "text": "Referral means tracking commission for two levels, by hand." },
+          { "tag": "spreadsheet", "text": "Payouts live in a spreadsheet nobody trusts." },
+          { "tag": "1 week", "text": "The hour turned into a week of plumbing." }
+        ],
+        "prompt": "Set up a first-50 promo, a community code and referrals.",
+        "lines": [
+          "connected to Tular over MCP",
+          "launch_promo, create_codes, update_program",
+          { "text": "Done. Paste the widget snippet into your page.", "ok": true }
+        ],
+        "after": [
+          "Slots are counted and held on the server.",
+          "Codes stack in a fixed order, with an explanation.",
+          "2-level commission, only from real sales.",
+          "A payout ledger. You pay, then mark it paid.",
+          "Same data in the panel, REST API and MCP."
+        ]
+      }
+    },
+    {
+      "name": "how-it-works",
+      "template": "how-it-works",
+      "gif": "docs/readme/how-it-works.gif",
+      "seconds": 12,
+      "alt": "Animated diagram of four steps, left to right. 1, sign in: an email magic link, no password, no form. 2, make an agent key: one button on the Connect agent page gives a tular_ak_ key. 3, highlighted, paste it into your AI: a connector link /mcp/k/ followed by the key for Claude or ChatGPT, a ready-made prompt for any AI, or a config for Claude Code, Cursor and VS Code. 4, your agent works: it creates the site, the promos and codes, and the referral program. Below, a loop line: want to click yourself? Everything the agent does is also in the panel.",
+      "data": {
+        "title": "How it works",
+        "steps": [
+          { "title": "Sign in", "items": ["Email magic link", "No password, no form"] },
+          { "title": "Make an agent key", "items": ["One button on Connect agent", "You get `tular_ak_...`"] },
+          { "title": "Paste it into your AI", "highlight": true, "items": ["Connector link `/mcp/k/<key>`", "Or a prompt for any AI", "Or an editor config"] },
+          { "title": "Your agent works", "items": ["Creates the site", "Promos and codes", "Referral program"] }
+        ],
+        "loop": "Prefer to click yourself? Everything the agent does is also in the panel."
+      }
+    }
+  ]
+}

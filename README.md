@@ -1,17 +1,48 @@
 # Tular
 
-**Promo and referral engine for websites built with AI. Agent-first.**
+**Promos and referrals for your website, set up by the AI you already use.**
 
-You built a landing page with AI in an hour. Now you want "first 50 buyers" pricing, a community promo code and referrals, and you realise you are about to hand-build slot counters, stackable codes, 2-level commissions and payouts. Tell your AI agent instead. Tular does it.
+Sign in with your email, make an agent key in one click, and paste it into Claude, ChatGPT or any AI that takes a connector link or a prompt. The agent creates the promo, the codes and the referral program. Hosted is free to start, and the server is open source.
+
+![Animated. On the left, the headline "Promos and referrals your AI agent sets up for you". On the right, an AI chat connected to Tular types "Give my course a price for the first 50 buyers, a community code, and referrals." Four work lines follow: whoami, connected as your account; create_site kelasrina.com; launch_promo with 50 early-bird slots and the code KOMUNITAS10; update_program with 2-level commission. A card lands: promo live on your site, with a slot counter that never oversells, a stackable community code, and a referral link for every buyer. Last line: works with any AI that can add a connector or read a prompt.](docs/readme/hero.gif)
+
+## Sound familiar?
+
+- You built the landing page with AI in an hour. Then you want "first 50 buyers" pricing.
+- Slot 51 sells anyway, because two people checked out at the same second.
+- The early-bird price and the community code both apply, and nobody can say which goes first.
+- A buyer shares the link with a friend, and you track who earned what in a spreadsheet.
+- Payday for affiliates means scrolling WhatsApp to rebuild who sold what.
+
+## Who it is for
+
+- You sell a course, a class, an ebook or a small product from a site you built with AI.
+- You want launch pricing, promo codes and referrals without building them yourself.
+- You would rather ask an agent than click through settings. The panel is there if you prefer clicking.
+
+**Not for you if** you need Tular to collect money. It never holds money: your payment provider takes the payment, Tular prices the order, holds the slot and keeps the commission ledger. You pay affiliates yourself and mark them paid.
+
+![Animated before and after. Before: six cards pile up. You built the landing page with AI in an hour. First 50 buyers pricing means a slot counter that can oversell. The community code and the early-bird price fight each other. Referral means tracking two levels of commission by hand. Payouts live in a spreadsheet. The hour has turned into a week. A green wipe turns the label to After: an AI chat runs "Set up a first-50 promo, a community code and referrals." and five outcomes appear: slots counted and held on the server, codes stacked in a fixed order with an explanation, 2-level commission only from real sales, a payout ledger where you mark commissions paid, and the same data in the panel, REST API and MCP.](docs/readme/before-after.gif)
+
+## How it works
+
+![Animated diagram of four steps, left to right. 1, sign in: an email magic link, no password, no form. 2, make an agent key: one button on the Connect agent page gives a tular_ak_ key. 3, highlighted, paste it into your AI: a connector link /mcp/k/ followed by the key for Claude or ChatGPT, a ready-made prompt for any AI, or a config for Claude Code, Cursor and VS Code. 4, your agent works: it creates the site, the promos and codes, and the referral program. Below, a loop line: want to click yourself? Everything the agent does is also in the panel.](docs/readme/how-it-works.gif)
+
+1. **Sign in** at https://tular.brianarfi.com/login with an email magic link. No password, no form.
+2. **Make an agent key.** On the **Connect agent** page, one button gives you a `tular_ak_...` key.
+3. **Paste it into your AI.** Use the connector link `https://tular.brianarfi.com/mcp/k/<key>` in apps with an "add custom connector" menu (Claude, ChatGPT), the ready-made prompt for any other AI, or a config for Claude Code, Cursor and VS Code.
+4. **Ask for what you want.** For example: "Give my course a price for the first 50 buyers, a community code, and referrals." The agent calls Tular's MCP tools (`create_site`, `launch_promo`, `create_codes`, `update_program`) and gives you the widget snippet for your page.
+
+## What you get
 
 - **First-N promos with slots that never oversell.** Slots are counted on the server and held during checkout.
 - **Stackable promo codes.** Early-bird price, community code and referral discount are computed in a defined order, and every result can be explained.
 - **2-level referral.** Affiliates and buyers get links, commissions are recorded for 2 levels, only from real sales.
 - **Post-purchase reminders** with your own message templates, and a share card on the thank-you page.
-- **Affiliate portal and payout ledger.** Tular never holds money. It is a bookkeeping engine; you pay commissions yourself and mark them paid.
+- **Affiliate portal and payout ledger.** You pay commissions yourself and mark them paid.
 - **Panel, REST API and MCP server** over the same data.
 
-Hosted: https://tular.brianarfi.com (free plan available). Self-host: one Rust binary plus one SQLite file.
+Self-host: one Rust binary plus one SQLite file.
 
 ## Quickstart (hosted)
 
