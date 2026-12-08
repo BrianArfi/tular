@@ -1,0 +1,74 @@
+{% extends "panel/layout.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}{{ tr.t("panel.agent.title") }} - Tular{% endblock %}
+{% block page %}
+<div class="page-head"><div><h1 class="page-title">{{ tr.t("panel.agent.h1") }}</h1><p class="page-sub">{{ tr.t("panel.agent.sub") }}</p></div></div>
+
+<section class="{% if new_key.is_some() %}secret-box{% else %}card{% endif %}" aria-labelledby="step1-h">
+  <p class="eyebrow">{{ tr.t("panel.agent.step1") }}</p>
+  {% if let Some(k) = new_key %}
+  <h2 id="step1-h" class="card-title mt-1">{{ tr.t("panel.agent.made_h") }}</h2>
+  <p class="mt-1 text-sm text-slate-700">{{ tr.t("panel.agent.made_text") }}</p>
+  <div class="mt-3">{{ ui::code("agent-key", k) }}</div>
+  {% else %}
+  <h2 id="step1-h" class="card-title mt-1">{{ tr.t("panel.agent.make_h") }}</h2>
+  <p class="mt-1 text-sm text-slate-600">{% if keys.is_empty() %}{{ tr.t("panel.agent.make_text") }}{% else %}{{ tr.t("panel.agent.make_again") }}{% endif %}</p>
+  <form class="mt-4" method="post" action="/panel/agent/key">
+    <input type="hidden" name="_csrf" value="{% if let Some(t) = csrf %}{{ t }}{% endif %}">
+    <button class="btn btn-primary btn-lg" type="submit">{{ tr.t("panel.agent.make_btn") }}</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card mt-5" aria-labelledby="step2-h">
+  <p class="eyebrow">{{ tr.t("panel.agent.step2") }}</p>
+  <h2 id="step2-h" class="card-title mt-1">{{ tr.t("panel.agent.paste_h") }}</h2>
+  <p class="page-sub">{% if new_key.is_some() %}{{ tr.t("panel.agent.paste_sub") }}{% else %}{{ tr.t("panel.agent.paste_sub_empty") }}{% endif %}</p>
+  <div class="mt-4" data-tabs>
+    <div class="tabs-list" role="tablist" aria-label="{{ tr.t("panel.agent.pick") }}">
+      <button type="button" class="tab" role="tab" data-tab="link" aria-selected="true">{{ tr.t("panel.agent.tab_link") }}</button>
+      <button type="button" class="tab" role="tab" data-tab="prompt" aria-selected="false" tabindex="-1">{{ tr.t("panel.agent.tab_prompt") }}</button>
+      <button type="button" class="tab" role="tab" data-tab="claude" aria-selected="false" tabindex="-1">Claude Code</button>
+      <button type="button" class="tab" role="tab" data-tab="cursor" aria-selected="false" tabindex="-1">Cursor</button>
+      <button type="button" class="tab" role="tab" data-tab="vscode" aria-selected="false" tabindex="-1">VS Code</button>
+    </div>
+    <div class="mt-3" data-panel="link">
+      {{ ui::code("agent-link", snippets.link) }}
+      <ol class="mt-3 grid list-decimal gap-1 pl-5 text-sm text-slate-600">
+        <li>{{ tr.t("panel.agent.link_claude") }}</li>
+        <li>{{ tr.t("panel.agent.link_chatgpt") }}</li>
+        <li>{{ tr.t("panel.agent.link_other") }}</li>
+      </ol>
+      <p class="field-hint mt-2">{{ tr.t("panel.agent.link_warn") }}</p>
+    </div>
+    <div class="mt-3" data-panel="prompt" hidden>
+      {{ ui::code("agent-prompt", snippets.prompt) }}
+      <p class="field-hint mt-2">{{ tr.t("panel.agent.prompt_hint") }}</p>
+    </div>
+    <div class="mt-3" data-panel="claude" hidden>{{ ui::code("agent-claude", snippets.claude) }}<p class="field-hint mt-2">{{ tr.t("panel.agent.claude_hint") }}</p></div>
+    <div class="mt-3" data-panel="cursor" hidden>{{ ui::code("agent-cursor", snippets.cursor) }}<p class="field-hint mt-2">{{ tr.tf1("panel.int.save_in", "path", "<code>.cursor/mcp.json</code>")|safe }}</p></div>
+    <div class="mt-3" data-panel="vscode" hidden>{{ ui::code("agent-vscode", snippets.vscode) }}<p class="field-hint mt-2">{{ tr.tf1("panel.int.save_in", "path", "<code>.vscode/mcp.json</code>")|safe }}</p></div>
+  </div>
+</section>
+
+<section class="card mt-5" aria-labelledby="step3-h">
+  <p class="eyebrow">{{ tr.t("panel.agent.step3") }}</p>
+  <h2 id="step3-h" class="card-title mt-1">{{ tr.t("panel.agent.talk_h") }}</h2>
+  <p class="page-sub">{{ tr.t("panel.agent.talk_sub") }}</p>
+  <div class="mt-3 grid gap-2">
+    {% for (id, e) in examples %}{{ ui::code(id, e) }}{% endfor %}
+  </div>
+</section>
+
+{% if !keys.is_empty() %}
+<section class="card mt-5" aria-labelledby="keys-h">
+  <h2 id="keys-h" class="card-title">{{ tr.t("panel.agent.keys_h") }}</h2>
+  <div class="table-wrap mt-3"><table class="table">
+    <thead><tr><th>{{ tr.t("panel.col.name") }}</th><th>{{ tr.t("panel.col.prefix") }}</th><th>{{ tr.t("panel.col.last_used") }}</th><th></th></tr></thead>
+    <tbody>{% for k in keys %}<tr><td>{{ k.name }}</td><td><code>{{ k.prefix }}...</code></td><td class="text-sm text-slate-600">{{ k.last_used }}</td><td class="text-right">{{ ui::confirm_button(tr.t("panel.int.revoke"), tr.t("panel.int.revoke_confirm"), k.revoke_action, csrf.as_deref().unwrap_or("")) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<p class="field-hint mt-5">{{ manual_html|safe }}</p>
+{% endblock %}

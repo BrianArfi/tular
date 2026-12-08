@@ -291,6 +291,9 @@
   @media (min-width: 64rem) { .panel-nav { flex-direction: column; overflow: visible; } }
   .panel-link { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.4rem 0.8rem; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; color: var(--color-slate-600); text-decoration: none; border-radius: 0.6rem; transition: color var(--dur-press) ease, background-color var(--dur-press) ease; }
   .panel-link[aria-current="page"] { color: var(--color-slate-900); background: white; box-shadow: var(--shadow-soft); }
+  /* The agent link is the main door: brand colored, icon before the label. */
+  .panel-link-agent { gap: 0.5rem; color: var(--color-brand-700); }
+  .panel-link-agent[aria-current="page"] { color: var(--color-brand-700); }
   @media (hover: hover) and (pointer: fine) { .panel-link:hover { color: var(--color-slate-900); background: var(--color-slate-100); } }
   .lang-switch { display: inline-flex; gap: 0.125rem; padding: 0.125rem; border: 1px solid var(--color-slate-200); border-radius: 0.6rem; width: fit-content; }
   .lang-switch button { min-height: 2rem; min-width: 2.5rem; padding: 0 0.6rem; font-size: 0.8125rem; font-weight: 700; color: var(--color-slate-600); background: transparent; border: 0; border-radius: 0.45rem; cursor: pointer; transition: color var(--dur-press) ease, background-color var(--dur-press) ease; }

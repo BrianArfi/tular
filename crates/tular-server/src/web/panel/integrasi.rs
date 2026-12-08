@@ -1,4 +1,5 @@
-//! `/panel/s/{slug}/integrasi`: API keys, MCP config, widget and server snippets.
+//! `/panel/s/{slug}/integrasi`: site keys (pk, sk), widget and server snippets. Agent keys and
+//! MCP configs live on `/panel/agent`.
 use super::{Cx, Nav, Opt, Q, csrf, done, failed, opt, show_ts};
 use crate::{
     app::AppState,
@@ -30,9 +31,6 @@ pub struct NewKey {
 }
 
 pub struct Snippets {
-    pub claude: String,
-    pub cursor: String,
-    pub vscode: String,
     pub widget: String,
     pub curl: String,
     pub node: String,
@@ -45,7 +43,6 @@ struct IntegrasiPage {
     csrf: Option<String>,
     nav: Nav,
     tr: Tr,
-    mcp_sub: String,
     docs_html: String,
     keys: Vec<KeyRow>,
     new_key: Option<NewKey>,
@@ -56,22 +53,12 @@ struct IntegrasiPage {
 }
 
 fn snippets(tr: Tr, base: &str, pk: &str) -> Snippets {
-    let key = tr.t("panel.int.snip.key");
     let sk = tr.t("panel.int.snip.sk");
     let t = |k: &str| tr.t(&format!("panel.int.snip.{k}"));
     let (c_quote, c_record, c_start, c_after) = (t("quote"), t("record"), t("start"), t("after"));
     let (email, name) = (t("email"), t("name"));
     let code = tr.t("panel.ph.code");
     Snippets {
-        claude: format!(
-            "claude mcp add --transport http tular {base}/mcp \\\n  --header \"Authorization: Bearer {key}\""
-        ),
-        cursor: format!(
-            "{{\n  \"mcpServers\": {{\n    \"tular\": {{\n      \"url\": \"{base}/mcp\",\n      \"headers\": {{ \"Authorization\": \"Bearer {key}\" }}\n    }}\n  }}\n}}"
-        ),
-        vscode: format!(
-            "{{\n  \"servers\": {{\n    \"tular\": {{\n      \"type\": \"http\",\n      \"url\": \"{base}/mcp\",\n      \"headers\": {{ \"Authorization\": \"Bearer {key}\" }}\n    }}\n  }}\n}}"
-        ),
         widget: format!("<script src=\"{base}/w.js\" data-key=\"{pk}\" defer></script>"),
         curl: format!(
             "# {c_quote}\ncurl -X POST {base}/v1/quote \\\n  -H \"Authorization: Bearer {sk}\" -H \"Content-Type: application/json\" \\\n  -d '{{\"subtotal\": 499000, \"code\": \"{code}\", \"ref\": \"RINA\", \"checkout_ref\": \"cart-123\", \"reserve\": true}}'\n\n# {c_record}\ncurl -X POST {base}/v1/conversions \\\n  -H \"Authorization: Bearer {sk}\" -H \"Content-Type: application/json\" \\\n  -d '{{\"order_id\": \"INV-1001\", \"quote_id\": \"quo_...\", \"amount_paid\": 179100, \"customer\": {{\"email\": \"{email}\", \"name\": \"{name}\"}}}}'"
@@ -97,7 +84,7 @@ async fn build(
     let all = auth::list_keys(&state.db, &cx.ctx.account.id, None).await?;
     let keys: Vec<KeyRow> = all
         .iter()
-        .filter(|k| k.kind == KeyKind::Ak || k.site_id.as_deref() == Some(site.id.as_str()))
+        .filter(|k| k.kind != KeyKind::Ak && k.site_id.as_deref() == Some(site.id.as_str()))
         .map(|k| KeyRow {
             name: if k.name.is_empty() {
                 tr.t("panel.int.unnamed")
@@ -134,13 +121,6 @@ async fn build(
         csrf: cx.csrf.clone(),
         nav: cx.nav,
         tr,
-        mcp_sub: tr.tf2(
-            "panel.int.mcp_sub",
-            "placeholder",
-            &format!("<code>{}</code>", tr.t("panel.int.snip.key")),
-            "slug",
-            &format!("<code>{}</code>", site.slug),
-        ),
         docs_html: tr.tf2(
             "panel.int.docs",
             "docs",
@@ -153,7 +133,6 @@ async fn build(
         kinds: vec![
             opt("pk", &tr.t("panel.int.kind_pk")),
             opt("sk", &tr.t("panel.int.kind_sk")),
-            opt("ak", &tr.t("panel.int.kind_ak")),
         ],
         form_name,
         key_error,
@@ -203,7 +182,6 @@ pub async fn create_key(
     }
     let (kind, site_id) = match p.kind.as_str() {
         "sk" => (KeyKind::Sk, Some(cx.site().id.clone())),
-        "ak" => (KeyKind::Ak, None),
         _ => (KeyKind::Pk, Some(cx.site().id.clone())),
     };
     let (_info, raw) = auth::create_key(

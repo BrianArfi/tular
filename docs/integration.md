@@ -18,7 +18,7 @@ If you self-host, see [SELF-HOST](https://github.com/BrianArfi/tular/blob/main/d
 
 ## 2. Get your keys
 
-In the panel, open your site, then the **Integration** menu. There are three kinds of key:
+The account key (`tular_ak_`) for AI is in the **Connect agent** menu, one button. Site keys are in your site panel, **Integration** menu. There are three kinds of key:
 
 | Key | Prefix | Used in | Allowed in the browser? |
 |---|---|---|---|

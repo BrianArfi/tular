@@ -25,6 +25,7 @@
       </div>
     </details>
     <nav class="panel-nav" aria-label="{{ tr.t("panel.nav.aria") }}">
+      <a class="panel-link panel-link-agent" href="/panel/agent"{% if nav.active == "agent" %} aria-current="page"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a3 3 0 1 1-2.8 4.1L5 18v-3h3v-3h2.2"/></svg>{{ tr.t("panel.nav.agent") }}</a>
       <a class="panel-link" href="/panel/s/{{ nav.site_slug }}"{% if nav.active == "overview" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.overview") }}</a>
       <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/promos"{% if nav.active == "promos" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.promos") }}</a>
       <a class="panel-link" href="/panel/s/{{ nav.site_slug }}/codes"{% if nav.active == "codes" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.codes") }}</a>
@@ -41,6 +42,7 @@
     </nav>
     {% else %}
     <nav class="panel-nav" aria-label="{{ tr.t("panel.nav.aria") }}">
+      <a class="panel-link panel-link-agent" href="/panel/agent"{% if nav.active == "agent" %} aria-current="page"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a3 3 0 1 1-2.8 4.1L5 18v-3h3v-3h2.2"/></svg>{{ tr.t("panel.nav.agent") }}</a>
       <a class="panel-link" href="/panel"{% if nav.active == "sites" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.sites") }}</a>
       <a class="panel-link" href="/panel/account"{% if nav.active == "account" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.account") }}</a>
       {% if nav.is_admin %}<a class="panel-link" href="/admin"{% if nav.active == "admin" %} aria-current="page"{% endif %}>{{ tr.t("panel.nav.admin") }}</a>{% endif %}

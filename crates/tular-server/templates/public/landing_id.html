@@ -1,7 +1,7 @@
 {% extends "public/layout.html" %}
 {% block title %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
 {% block ogtitle %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
-{% block description %}Tular itu mesin promo dan referral yang dibikin buat AI agent. Bilang ke Claude Code, Cursor, atau VS Code, agent lo masang promo lewat server MCP. Slot gak jebol, komisi 2 lapis, gratis buat mulai.{% endblock %}
+{% block description %}Tular itu mesin promo dan referral yang dibikin buat AI agent. Bilang ke Claude, ChatGPT, Cursor, atau agent apa pun, agent lo masang promo lewat server MCP. Slot gak jebol, komisi 2 lapis, gratis buat mulai.{% endblock %}
 {% block head %}<meta property="og:description" content="Bilang ke AI agent lo promo apa yang lo mau. Agent-nya masang lewat MCP Tular, lo ngecek di panel. Slot gak jebol, komisi 2 lapis, gratis buat mulai.">
 {% endblock %}
 {% block scripts %}
@@ -18,7 +18,7 @@
     <div class="min-w-0">
       <p class="eyebrow rise">Agent-first, gratis buat mulai</p>
       <h1 class="lp-h1 rise rise-2 mt-5">Promo dan referral yang <em>disetel AI agent lo.</em></h1>
-      <p class="lp-lede rise rise-3">Bilang ke <strong>Claude Code, Cursor, atau VS Code</strong> (klien MCP apa pun) lo mau promo apa. Agent-nya yang masang lewat server MCP Tular, dan lo tinggal ngecek hasilnya di panel.</p>
+      <p class="lp-lede rise rise-3">Bilang ke <strong>Claude, ChatGPT, Cursor, atau agent apa pun</strong> lo mau promo apa. Agent-nya yang masang lewat server MCP Tular, dan lo tinggal ngecek hasilnya di panel.</p>
       <div class="lp-cta-row rise rise-4">
         <a class="btn btn-primary btn-lg" href="#connect">Sambungin agent lo</a>
         <a class="btn btn-secondary btn-lg" href="/demo">Coba demo</a>
@@ -106,17 +106,23 @@
     <p class="lp-lead">Cuma tiga langkah. Setelah itu agent lo punya 32 tool Tular, dan lo gak perlu buka panel buat masang promo.</p>
     <div class="lp-conn">
       <ol class="lp-ol">
-        <li><b>Daftar dan ambil key</b>Login pakai link email, lalu ambil key akun <span class="lp-code">tular_ak_...</span> di panel, menu Integrasi.</li>
-        <li><b>Tempel ke agent lo</b>Satu perintah buat Claude Code, atau satu file JSON buat Cursor dan VS Code.</li>
+        <li><b>Daftar, klik satu tombol</b><a href="/login">Daftar pakai email</a>, lalu tekan <i>Bikin kunci agent</i>. Gak ada form lain, situsnya nanti dibikinin agent.</li>
+        <li><b>Tempel ke agent lo</b>Claude Desktop, claude.ai, dan ChatGPT cukup satu link connector. Agent lain dapet prompt siap tempel, Claude Code, Cursor, dan VS Code dapet konfigurasinya.</li>
         <li><b>Ngomong aja</b>Ketik permintaan lo kayak ngobrol. Contoh yang siap disalin ada tepat di bawah.</li>
       </ol>
       <div class="lp-ai-side lp-install min-w-0" data-tabs>
           <div class="tabs-list" role="tablist" aria-label="Pilih editor">
-            <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="true" aria-controls="panel-cc">Claude Code</button>
+            <button type="button" role="tab" class="tab" id="tab-link" data-tab="link" aria-selected="true" aria-controls="panel-link">Claude, ChatGPT</button>
+            <button type="button" role="tab" class="tab" id="tab-cc" data-tab="cc" aria-selected="false" tabindex="-1" aria-controls="panel-cc">Claude Code</button>
             <button type="button" role="tab" class="tab" id="tab-cursor" data-tab="cursor" aria-selected="false" tabindex="-1" aria-controls="panel-cursor">Cursor</button>
             <button type="button" role="tab" class="tab" id="tab-vscode" data-tab="vscode" aria-selected="false" tabindex="-1" aria-controls="panel-vscode">VS Code</button>
           </div>
-          <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc">
+          <div class="min-w-0" role="tabpanel" id="panel-link" data-panel="link" aria-labelledby="tab-link">
+            <p class="mb-3 text-sm text-slate-300">Satu link, tanpa terminal:</p>
+            <div class="code"><pre id="snip-link"><code>https://tular.brianarfi.com/mcp/k/tular_ak_...</code></pre><button type="button" class="copy" data-copy-target="snip-link" aria-label="Salin link">Salin</button></div>
+            <p class="mt-3 text-sm text-slate-300">Claude: Settings, Connectors, Add custom connector. ChatGPT: Settings, Apps and Connectors, Developer mode, Create, Authentication: No authentication. Tempel link-nya, beres.</p>
+          </div>
+          <div class="min-w-0" role="tabpanel" id="panel-cc" data-panel="cc" aria-labelledby="tab-cc" hidden>
             <p class="mb-3 text-sm text-slate-300">Satu perintah di terminal:</p>
             <div class="code"><pre id="snip-cc"><code>claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
     --header "Authorization: Bearer tular_ak_..."</code></pre><button type="button" class="copy" data-copy-target="snip-cc" aria-label="Salin perintah">Salin</button></div>
@@ -144,7 +150,7 @@
     }
   }</code></pre><button type="button" class="copy" data-copy-target="snip-vscode" aria-label="Salin konfigurasi">Salin</button></div>
           </div>
-          <p class="text-sm text-slate-300">Ambil key <span class="lp-code">tular_ak_...</span> di panel setelah daftar. Panduan lengkap ada di <a href="/docs/mcp">dokumentasi MCP</a>, dan ada <a href="/llms.txt">llms.txt</a> buat agent lain.</p>
+          <p class="text-sm text-slate-300">Link, prompt, dan konfigurasi yang udah keisi kunci asli lo ada di panel, menu <i>Sambungin agent</i>. Panduan lengkap ada di <a href="/docs/mcp">dokumentasi MCP</a>, dan ada <a href="/llms.txt">llms.txt</a> buat agent lain.</p>
         </div>
     </div>
   </div>

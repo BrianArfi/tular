@@ -362,12 +362,8 @@ async fn verify_submit(
         Err(e) => return Err(e.into()),
     };
     let (raw, _csrf) = auth::create_session(&state.db, &account.id).await?;
-    let to = if account.onboarded {
-        "/panel"
-    } else {
-        "/onboarding"
-    };
-    let mut res = Redirect::to(to).into_response();
+    // Signing up is the whole onboarding: `/panel` lands a new account on the agent page.
+    let mut res = Redirect::to("/panel").into_response();
     res = with_cookie(res, &session_cookie(&raw, state.cfg.is_https()))?;
     Ok(res)
 }

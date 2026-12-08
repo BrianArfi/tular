@@ -11,9 +11,26 @@ Kirim header `Authorization: Bearer <key>`:
 - `tular_ak_...` (key akun): bisa kelola semua situs di akun lo. Wajib isi parameter `site` di tiap tool.
 - `tular_sk_...` (key rahasia situs): terkunci ke satu situs.
 
-Key diambil dari panel, menu **Integrasi**. Perlakukan seperti password. Jangan masukkan ke repo.
+Kunci akun dibikin di panel, menu **Sambungin agent** (satu tombol, langsung muncul setelah daftar). Perlakukan seperti password. Jangan masukkan ke repo.
 
 ## Pasang
+
+### Claude Desktop, claude.ai, ChatGPT (link connector)
+
+App ini cuma nerima satu URL tanpa header. Pakai link connector, isinya kunci lo:
+
+```
+https://tular.brianarfi.com/mcp/k/tular_ak_...
+```
+
+- Claude: Settings, Connectors, Add custom connector. Tempel link-nya.
+- ChatGPT: Settings, Apps and Connectors, Advanced settings, nyalain Developer mode, lalu Create. Tempel link-nya, Authentication: No authentication.
+
+Link ini sama dengan kunci. Kalau bocor, cabut kuncinya di panel dan bikin baru.
+
+### Agent lain
+
+Di menu **Sambungin agent** ada prompt siap tempel berisi URL, header, link connector, dan panduan REST. Tempel ke chat agent mana pun.
 
 ### Claude Code
 

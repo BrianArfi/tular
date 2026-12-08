@@ -11,9 +11,26 @@ Send the header `Authorization: Bearer <key>`:
 - `tular_ak_...` (account key): can manage every site in your account. Every tool needs the `site` parameter.
 - `tular_sk_...` (site secret key): locked to one site.
 
-Get keys from the panel, **Integration** menu. Treat them like passwords. Never commit them to a repo.
+Make the account key in the panel, **Connect agent** menu (one button, shown right after sign up). Treat it like a password. Never commit it to a repo.
 
 ## Install
+
+### Claude Desktop, claude.ai, ChatGPT (connector link)
+
+These apps take one URL with no headers. Use the connector link, which carries your key:
+
+```
+https://tular.brianarfi.com/mcp/k/tular_ak_...
+```
+
+- Claude: Settings, Connectors, Add custom connector. Paste the link.
+- ChatGPT: Settings, Apps and Connectors, Advanced settings, turn on Developer mode, then Create. Paste the link, Authentication: No authentication.
+
+The link is the key. If it leaks, revoke the key in the panel and make a new one.
+
+### Any other agent
+
+The **Connect agent** menu has a ready-to-paste prompt with the URL, header, connector link and the REST guide. Paste it into any agent chat.
 
 ### Claude Code
 

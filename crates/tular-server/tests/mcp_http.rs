@@ -542,3 +542,52 @@ fn allowed_hosts_follow_the_base_url() {
     let hosts = tular_server::mcp::allowed_hosts(&cfg);
     assert_eq!(hosts.iter().filter(|h| *h == "localhost").count(), 1);
 }
+
+/// The connector link `/mcp/k/{key}` (Claude Desktop, claude.ai, ChatGPT: URL only, no headers)
+/// is the same server; a bad, unknown or public key in the path is refused.
+#[tokio::test]
+async fn connector_link_carries_the_key_in_the_path() {
+    let e = env(Plan::Pro).await;
+    let link = |key: &str| format!("/mcp/k/{key}");
+    let send = |path: String| {
+        let app = e.app.clone();
+        async move {
+            call(
+                &app,
+                Method::POST,
+                &path,
+                None,
+                &[
+                    ("host", "localhost"),
+                    ("accept", "application/json, text/event-stream"),
+                    ("mcp-protocol-version", "2025-06-18"),
+                ],
+                Some(json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": "whoami", "arguments": {}}})),
+            )
+            .await
+        }
+    };
+    let r = send(link(&e.ak)).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert!(
+        r.body["result"]["isError"].as_bool() != Some(true),
+        "{:?}",
+        r.body
+    );
+    let text = r.body["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("\"plan\""), "{text}");
+    let r = send(link(&e.sk)).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+
+    for bad in ["tular_ak_bogus", "nope", "tular_ak_a%20b"] {
+        let r = send(link(bad)).await;
+        assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{bad}");
+    }
+    let r = send(link(&e.pk)).await;
+    assert_eq!(
+        r.status,
+        StatusCode::UNAUTHORIZED,
+        "pk never works as a link"
+    );
+}

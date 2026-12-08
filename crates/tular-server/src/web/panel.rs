@@ -15,29 +15,34 @@ use tular_core::{Actor, Error, Site, SiteCtx, Tr, money, sites};
 
 mod account;
 mod affiliates;
+mod agent;
 mod codes;
 mod conversions;
 mod integrasi;
 mod messages;
-mod onboarding;
 mod overview;
 mod payouts;
 mod program;
 mod promos;
 mod settings;
+mod sites_new;
 pub(crate) mod status;
 mod webhooks;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
+        // The old profile + first site form; the agent page replaced it.
         .route(
             "/onboarding",
-            get(onboarding::page).post(onboarding::submit),
+            get(|| async { Redirect::to("/panel/agent") }),
         )
         .route("/panel", get(home))
+        .route("/panel/agent", get(agent::page))
+        .route("/panel/agent/key", post(agent::create_key))
+        .route("/panel/agent/keys/{id}/revoke", post(agent::revoke_key))
         .route(
             "/panel/sites/new",
-            get(onboarding::new_site_page).post(onboarding::new_site_submit),
+            get(sites_new::new_site_page).post(sites_new::new_site_submit),
         )
         .route("/panel/lang", post(set_lang))
         .route("/panel/account", get(account::page))
@@ -142,18 +147,16 @@ pub fn routes() -> Router<AppState> {
         )
 }
 
-/// `/panel`: first site, or the onboarding / new-site form.
+/// `/panel`: the first site, or the agent page while the account has no site yet (the agent
+/// creates the site, so a new account needs nothing but a key).
 async fn home(
     axum::extract::State(state): axum::extract::State<AppState>,
     user: SessionUser,
 ) -> AppResult<Response> {
-    if !user.account.onboarded {
-        return Ok(Redirect::to("/onboarding").into_response());
-    }
     let list = sites::list(&state.db, &user.account.id).await?;
     Ok(match list.first() {
         Some(s) => Redirect::to(&format!("/panel/s/{}", s.slug)).into_response(),
-        None => Redirect::to("/panel/sites/new").into_response(),
+        None => Redirect::to("/panel/agent").into_response(),
     })
 }
 

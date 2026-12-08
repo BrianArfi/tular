@@ -18,7 +18,7 @@ Kalau lo self-host, lihat [SELF-HOST](https://github.com/BrianArfi/tular/blob/ma
 
 ## 2. Ambil key
 
-Di panel, buka situs lo, lalu menu **Integrasi**. Ada tiga jenis key:
+Key akun (`tular_ak_`) buat AI ada di menu **Sambungin agent**, satu tombol. Key situs ada di panel situs lo, menu **Integrasi**. Ada tiga jenis key:
 
 | Key | Awalan | Dipakai di | Boleh di browser? |
 |---|---|---|---|

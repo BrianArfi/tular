@@ -168,7 +168,7 @@ async fn login_flow_end_to_end() {
 
     let res = press_login_link(&h, &path).await;
     assert_eq!(res.status(), StatusCode::SEE_OTHER);
-    assert_eq!(header_of(&res, "location"), "/onboarding");
+    assert_eq!(header_of(&res, "location"), "/panel");
     let cookie = header_of(&res, "set-cookie");
     assert!(cookie.starts_with("tular_s="));
     assert!(cookie.contains("HttpOnly"));

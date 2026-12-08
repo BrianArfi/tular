@@ -128,7 +128,6 @@ pub const FILES: &[(&str, &str, &str)] = &[
     ns!("panel"),
     ns!("admin"),
     ns!("auth"),
-    ns!("onboarding"),
     ns!("portal"),
     ns!("email"),
     ns!("widget"),

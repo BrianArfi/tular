@@ -38,9 +38,10 @@ fn new_aff(name: &str, email: &str, code: &str) -> NewAffiliate {
     }
 }
 
-/// Magic link to onboarding to the first site, the way a real person does it.
+/// Signing up is the whole onboarding: magic link, then the agent page with one button that
+/// makes an account key and fills every snippet with it. The agent creates the site.
 #[tokio::test]
-async fn onboarding_flow() {
+async fn signup_lands_on_agent_page() {
     let h = harness().await;
     let res = h
         .post("/login", None, None, &[("email", "rina@example.com")])
@@ -54,13 +55,10 @@ async fn onboarding_flow() {
         .unwrap()
         .trim()
         .replace("http://localhost:8080", "");
-    // GET only shows the confirm page; the button POSTs the token.
-    let res = h.get(&link, None).await;
-    assert_eq!(res.status(), StatusCode::OK);
     let token = link.split("t=").nth(1).unwrap().to_string();
     let res = h.post("/auth/verify", None, None, &[("t", &token)]).await;
     assert_eq!(res.status(), StatusCode::SEE_OTHER);
-    assert_eq!(location(&res), "/onboarding");
+    assert_eq!(location(&res), "/panel");
     let cookie = res
         .headers()
         .get(header::SET_COOKIE)
@@ -82,58 +80,82 @@ async fn onboarding_flow() {
         csrf,
     };
 
-    // /panel sends a new account to onboarding.
-    let res = h.get("/panel", Some(&u)).await;
-    assert_eq!(location(&res), "/onboarding");
+    // No site yet: /panel and the old onboarding URL both go to the agent page.
+    assert_eq!(location(&h.get("/panel", Some(&u)).await), "/panel/agent");
+    assert_eq!(
+        location(&h.get("/onboarding", Some(&u)).await),
+        "/panel/agent"
+    );
 
-    let page = body(h.get("/onboarding", Some(&u)).await).await;
-    assert!(page.contains("Kenalan dulu"));
-    assert!(page.contains("Boleh kirim kabar produk"));
+    let page = body(h.get("/panel/agent", Some(&u)).await).await;
+    assert!(page.contains("Sambungin agent lo"), "{page}");
+    assert!(page.contains("Bikin kunci agent"));
+    assert!(
+        page.contains("tular_ak_KUNCI_LO"),
+        "placeholder until a key exists"
+    );
+    assert!(
+        page.contains("/panel/sites/new"),
+        "manual route stays reachable"
+    );
 
-    // Inline errors, nothing saved.
-    let res = h
-        .post_as(
-            "/onboarding",
-            &u,
-            &[
-                ("name", "Rina"),
-                ("site_name", "Kelas Rina"),
-                ("site_url", "ftp://nope"),
-            ],
-        )
-        .await;
-    assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    // One click, no form: the raw key shows once and fills the link, prompt and configs.
+    let res = h.post_as("/panel/agent/key", &u, &[]).await;
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(res.headers()[header::CACHE_CONTROL], "no-store");
     let page = body(res).await;
-    assert!(page.contains("URL harus diawali http"), "{page}");
+    let key = page
+        .split("tular_ak_")
+        .nth(1)
+        .map(|r| {
+            format!(
+                "tular_ak_{}",
+                r.split(|c: char| !c.is_ascii_alphanumeric())
+                    .next()
+                    .unwrap()
+            )
+        })
+        .unwrap();
+    assert_eq!(key.len(), "tular_ak_".len() + 32, "{key}");
+    assert!(page.contains(&format!("/mcp/k/{key}")), "connector link");
+    assert!(
+        page.contains(&format!("Bearer {key}")),
+        "prompt and configs"
+    );
+    assert!(!page.contains("tular_ak_KUNCI_LO"));
+    assert!(page.contains("Kunci agent 1"));
 
-    let res = h
-        .post_as(
-            "/onboarding",
-            &u,
-            &[
-                ("name", "Rina"),
-                ("wa", "0812345678"),
-                ("consent", "on"),
-                ("site_name", "Kelas Rina"),
-                ("site_url", "https://kelasrina.com"),
-            ],
-        )
-        .await;
-    assert_eq!(res.status(), StatusCode::SEE_OTHER);
-    let to = location(&res);
-    assert!(to.starts_with("/panel/s/kelas-rina"), "{to}");
-    let acc = tular_core::accounts::get(&h.state.db, &u.account.id)
+    // Stored as an account key, not tied to a site.
+    let keys = auth::list_keys(&h.state.db, &u.account.id, None)
         .await
         .unwrap();
-    assert!(acc.onboarded && acc.marketing_consent);
-    assert_eq!(acc.wa, "62812345678");
+    assert_eq!(keys.len(), 1);
+    assert_eq!(keys[0].kind, tular_core::KeyKind::Ak);
 
-    let page = body(h.get(&to, Some(&u)).await).await;
-    assert!(page.contains("Ringkasan"));
-    assert!(page.contains("Mulai dari sini"));
-    assert!(page.contains("<svg class=\"chart\""));
-    // /panel now goes straight to the site.
-    assert_eq!(location(&h.get("/panel", Some(&u)).await), to);
+    // Coming back later: the key is no longer shown, only its prefix with a revoke button.
+    let page = body(h.get("/panel/agent", Some(&u)).await).await;
+    assert!(!page.contains(&key));
+    assert!(page.contains(&keys[0].prefix));
+    let res = h
+        .post_as(&format!("/panel/agent/keys/{}/revoke", keys[0].id), &u, &[])
+        .await;
+    assert_eq!(location(&res), "/panel/agent?ok=revoked");
+    assert!(
+        auth::list_keys(&h.state.db, &u.account.id, None)
+            .await
+            .unwrap()
+            .iter()
+            .all(|k| k.revoked_at.is_some() || k.kind != tular_core::KeyKind::Ak)
+    );
+
+    // Once the agent made a site, /panel goes to it and the nav still leads with the agent page.
+    let site = h.site_for(&u, "Kelas Rina").await.0;
+    assert_eq!(
+        location(&h.get("/panel", Some(&u)).await),
+        format!("/panel/s/{}", site.slug)
+    );
+    let page = body(h.get(&format!("/panel/s/{}", site.slug), Some(&u)).await).await;
+    assert!(page.contains("href=\"/panel/agent\""));
 }
 
 #[tokio::test]
@@ -154,7 +176,8 @@ async fn every_panel_post_needs_csrf() {
         .await
         .unwrap();
     let posts = [
-        "/onboarding".to_string(),
+        "/panel/agent/key".to_string(),
+        "/panel/agent/keys/key_x/revoke".to_string(),
         "/panel/sites/new".to_string(),
         "/panel/account/profile".to_string(),
         "/panel/account/delete".to_string(),
@@ -645,7 +668,8 @@ async fn pages_render_for_the_owner() {
         (format!("/panel/s/{s}/conversions"), "Belum ada order"),
         (format!("/panel/s/{s}/payouts"), "Belum ada permintaan cair"),
         (format!("/panel/s/{s}/messages"), "Pesan ajak"),
-        (format!("/panel/s/{s}/integrasi"), "claude mcp add"),
+        (format!("/panel/s/{s}/integrasi"), "/panel/agent"),
+        ("/panel/agent".to_string(), "claude mcp add"),
         (format!("/panel/s/{s}/webhooks"), "Belum ada webhook"),
         (format!("/panel/s/{s}/settings"), "Zona waktu"),
         ("/panel/account".to_string(), "Ekspor JSON"),

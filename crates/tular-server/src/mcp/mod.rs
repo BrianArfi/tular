@@ -2,13 +2,17 @@
 //! responses. A bearer middleware authenticates `tular_ak_` / `tular_sk_` keys before rmcp sees
 //! the request and puts the principal into the request extensions; tools read it back from the
 //! `http::request::Parts` that rmcp injects into the request context.
+//!
+//! `/mcp/k/{key}` is the connector link: the same server with the key in the path, for apps
+//! whose "add custom connector" box takes only a URL (Claude Desktop, claude.ai, ChatGPT).
+//! The link is the key: it is shown once in the panel and revoked like any key.
 mod tools;
 
 use crate::{api::extract::authenticate, app::AppState, error::AppError};
 use axum::{
     Extension, Router,
     body::Body,
-    extract::{Request, State},
+    extract::{Path, Request, State},
     http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
     routing::any,
@@ -194,6 +198,27 @@ async fn entry(
     }
 }
 
+/// `/mcp/k/{key}`: copy the key from the path into the `Authorization` header and continue as
+/// [`entry`]. Only account and secret keys qualify; anything else is a plain 401.
+async fn entry_link(
+    State(state): State<AppState>,
+    Extension(service): Extension<Mcp>,
+    Path(key): Path<String>,
+    mut req: Request,
+) -> Response {
+    let ok = (key.starts_with("tular_ak_") || key.starts_with("tular_sk_"))
+        && key.len() < 200
+        && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    let value = ok
+        .then(|| HeaderValue::from_str(&format!("Bearer {key}")).ok())
+        .flatten();
+    let Some(value) = value else {
+        return AppError::from(tular_core::Error::Unauthorized).into_response();
+    };
+    req.headers_mut().insert(header::AUTHORIZATION, value);
+    entry(State(state), Extension(service), req).await
+}
+
 /// Host names the MCP transport accepts: the host of `TULAR_BASE_URL` (any port, so a proxy
 /// that keeps or drops the port both work) plus the loopback names for local use and the
 /// Docker healthcheck. This is rmcp's DNS-rebinding guard.
@@ -227,5 +252,6 @@ pub fn routes(cfg: &tular_core::Config) -> Router<AppState> {
     );
     Router::new()
         .route("/mcp", any(entry))
+        .route("/mcp/k/{key}", any(entry_link))
         .layer(Extension(service))
 }

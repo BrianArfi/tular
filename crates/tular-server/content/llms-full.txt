@@ -2,7 +2,7 @@
 
 Tular is a promo and referral engine for websites. It computes prices (promos, codes, referral discounts), reserves limited slots without overselling, records orders, and keeps a ledger of 2-level affiliate commissions and payout requests. It never holds or moves money: the site owner collects payment through their own gateway and pays commissions themselves.
 
-Tular is agent-first: you tell an AI agent (Claude Code, Cursor, VS Code or any MCP client) which promo or referral program you want, and the agent sets it up through Tular's MCP server at https://tular.brianarfi.com/mcp (Streamable HTTP, 32 tools). To connect, create an account key `tular_ak_...` in the web panel (Integration menu) and send it as `Authorization: Bearer <key>`. The panel is there for a human to check the result; everything it does is also available as MCP tools and REST endpoints.
+Tular is agent-first: you tell an AI agent (Claude, ChatGPT, Claude Code, Cursor, VS Code or any MCP client) which promo or referral program you want, and the agent sets it up through Tular's MCP server at https://tular.brianarfi.com/mcp (Streamable HTTP, 32 tools). To connect, sign up and press one button in the web panel (Connect agent menu) to get an account key `tular_ak_...`, then send it as `Authorization: Bearer <key>`. Clients that take only a URL (Claude Desktop, claude.ai, ChatGPT custom connectors) use the connector link `https://tular.brianarfi.com/mcp/k/<key>` instead; it is the same server and the link is the key. The panel is there for a human to check the result; everything it does is also available as MCP tools and REST endpoints.
 
 Hosted at https://tular.brianarfi.com . Self-hosting is supported (single Rust binary + SQLite). Server license AGPL-3.0, widget and examples MIT. Repo: https://github.com/BrianArfi/tular
 
@@ -120,7 +120,7 @@ Prices: Indonesian site in IDR (Pro Rp19.000/month, Business Rp49.000/month), En
 
 ## MCP
 
-Endpoint: `POST/GET https://tular.brianarfi.com/mcp` (Streamable HTTP, stateless). Header `Authorization: Bearer tular_ak_...` (or `tular_sk_...`). With an account key every tool takes a `site` argument (slug or id).
+Endpoint: `POST/GET https://tular.brianarfi.com/mcp` (Streamable HTTP, stateless). Header `Authorization: Bearer tular_ak_...` (or `tular_sk_...`). Connector link for URL-only clients: `https://tular.brianarfi.com/mcp/k/tular_ak_...` (same server, key in the path). With an account key every tool takes a `site` argument (slug or id).
 
 Claude Code:
 
