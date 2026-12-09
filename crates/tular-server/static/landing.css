@@ -373,3 +373,5 @@
 
 .lp-nav-extra { display: none; }
 @media (min-width: 64rem) { .lp-nav-extra { display: inline-flex; } }
+.lp-term-bar span, .lp-term-bar button { white-space: nowrap; }
+@media (max-width: 30rem) { .lp-term-bar .lp-live-dot { font-size: 0; gap: 0; } .lp-term-bar .lp-live-dot + button { margin-left: 0.5rem; } }

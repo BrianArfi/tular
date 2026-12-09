@@ -248,6 +248,11 @@
   .tabs-list { display: flex; gap: 0.25rem; padding: 0.25rem; overflow-x: auto; background: var(--color-slate-100); border-radius: var(--radius-control); width: fit-content; max-width: 100%; }
   .tab { min-height: 2.25rem; padding: 0.35rem 0.9rem; font: inherit; font-size: 0.875rem; font-weight: 700; white-space: nowrap; color: var(--color-slate-600); background: transparent; border: 0; border-radius: 0.55rem; cursor: pointer; transition: background-color var(--dur-press) ease, color var(--dur-press) ease; }
   a.tab { display: inline-flex; align-items: center; }
+  .grid > * { min-width: 0; }
+  .code { min-width: 0; max-width: 100%; }
+  .code-wrap .code pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 30rem) { .tabs-list { flex-wrap: wrap; width: 100%; } .tab { flex: 1 1 auto; padding-inline: 0.6rem; } }
+  @media (max-width: 30rem) { .col-opt { display: none; } }
   .tab[aria-selected="true"], .tab[aria-current="page"] { color: var(--color-slate-900); background: white; box-shadow: var(--shadow-soft); }
   @media (hover: hover) and (pointer: fine) { .tab:hover { color: var(--color-slate-900); } }
 

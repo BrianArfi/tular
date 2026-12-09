@@ -4,6 +4,11 @@
   "use strict";
 
   var EN = document.documentElement.lang === "en";
+  if (EN) {
+    document.querySelectorAll(".code .copy").forEach(function (b) {
+      if (b.textContent === "Salin") { b.textContent = "Copy"; b.setAttribute("aria-label", "Copy code"); }
+    });
+  }
 
   function flashLabel(el, text, attr) {
     if (!el.dataset.label) el.dataset.label = el.textContent;
