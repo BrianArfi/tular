@@ -148,12 +148,9 @@ async fn signup_lands_on_agent_page() {
             .all(|k| k.revoked_at.is_some() || k.kind != tular_core::KeyKind::Ak)
     );
 
-    // Once the agent made a site, /panel goes to it and the nav still leads with the agent page.
+    // Agent-first: even with a site, /panel lands on the agent page; the site stays in the nav.
     let site = h.site_for(&u, "Kelas Rina").await.0;
-    assert_eq!(
-        location(&h.get("/panel", Some(&u)).await),
-        format!("/panel/s/{}", site.slug)
-    );
+    assert_eq!(location(&h.get("/panel", Some(&u)).await), "/panel/agent");
     let page = body(h.get(&format!("/panel/s/{}", site.slug), Some(&u)).await).await;
     assert!(page.contains("href=\"/panel/agent\""));
 }

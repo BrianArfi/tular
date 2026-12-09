@@ -147,17 +147,9 @@ pub fn routes() -> Router<AppState> {
         )
 }
 
-/// `/panel`: the first site, or the agent page while the account has no site yet (the agent
-/// creates the site, so a new account needs nothing but a key).
-async fn home(
-    axum::extract::State(state): axum::extract::State<AppState>,
-    user: SessionUser,
-) -> AppResult<Response> {
-    let list = sites::list(&state.db, &user.account.id).await?;
-    Ok(match list.first() {
-        Some(s) => Redirect::to(&format!("/panel/s/{}", s.slug)).into_response(),
-        None => Redirect::to("/panel/agent").into_response(),
-    })
+/// `/panel`: always the agent page (agent-first). Sites are one click away in the nav.
+async fn home(_user: SessionUser) -> Response {
+    Redirect::to("/panel/agent").into_response()
 }
 
 #[derive(Deserialize, Default)]
