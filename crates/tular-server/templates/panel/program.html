@@ -37,6 +37,7 @@
     {{ f::input(tr.t("panel.program.f.min_payout"), "min_payout", "text", "numeric", form.min_payout, errors.of("min_payout"), tr.t("panel.program.f.min_payout_hint"), "50000") }}
   </div>
   {{ f::input(tr.t("panel.program.f.landing"), "landing_url", "url", "", form.landing_url, errors.of("landing_url"), tr.t("panel.program.f.landing_hint"), "https://kelasrina.com/promo") }}
+  {{ f::select(tr.t("panel.program.f.link_mode"), "link_mode", form.link_mode, errors.of("link_mode"), tr.t("panel.program.f.link_mode_hint"), link_modes) }}
   {{ f::check(tr.t("panel.program.f.auto_enroll"), "auto_enroll_buyers", form.auto_enroll_buyers, tr.t("panel.program.f.auto_enroll_hint")) }}
   {{ f::check(tr.t("panel.program.f.open_signup"), "open_signup", form.open_signup, tr.t("panel.program.f.open_signup_hint")) }}
   {{ f::check(tr.t("panel.program.f.needs_approval"), "signup_requires_approval", form.signup_requires_approval, tr.t("panel.program.f.needs_approval_hint")) }}

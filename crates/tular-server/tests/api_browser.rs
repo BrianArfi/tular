@@ -254,3 +254,77 @@ async fn cors_for_pk_endpoints_only() {
     .await;
     assert!(!r.headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
 }
+
+/// Affiliate links move to the site's own domain when the widget shows up on the landing page.
+#[tokio::test]
+async fn widget_on_landing_switches_links_to_own_domain() {
+    let e = env(Plan::Pro).await;
+    let site = e.site.url.trim_end_matches('/').to_string();
+    let r = e
+        .put("/v1/program", &e.sk, json!({"status": "active"}))
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["link_mode"], "auto");
+    let r = e
+        .post(
+            "/v1/affiliates",
+            &e.sk,
+            json!({"name": "Rina", "email": "rina@x.dev", "code": "RINA"}),
+        )
+        .await;
+    assert!(r.status.is_success(), "{:?}", r.body);
+    let id = r.body["id"]
+        .as_str()
+        .or(r.body["affiliate"]["id"].as_str())
+        .unwrap()
+        .to_string();
+    let path = format!("/v1/affiliates/{id}");
+    let tular = format!("http://localhost:8080/r/{}/RINA", e.site.slug);
+    let own = format!("{site}/?ref=RINA");
+    let link = async || e.get(&path, &e.sk).await.body["link"].clone();
+    let ping = async |key: &str, origin: &str, page: &str| {
+        let uri = format!("/v1/config?page={page}");
+        let r = call(
+            &e.app,
+            Method::GET,
+            &uri,
+            Some(key),
+            &[("origin", origin)],
+            None,
+        )
+        .await;
+        r.status
+    };
+    assert_eq!(link().await, tular);
+
+    // Another page, another host, a page that does not match the Origin: no switch.
+    ping(&e.pk, &site, &format!("{site}/checkout")).await;
+    ping(&e.pk, "https://evil.test", "https://evil.test/").await;
+    ping(&e.pk, "https://evil.test", &format!("{site}/")).await;
+    ping(&e.pk, &site, "not-a-url").await;
+    assert_eq!(link().await, tular);
+
+    assert_eq!(
+        ping(&e.pk, &site, &format!("{site}/")).await,
+        StatusCode::OK
+    );
+    assert_eq!(link().await, own);
+    let list = e.get("/v1/affiliates", &e.sk).await;
+    assert_eq!(list.body["data"][0]["link"], own);
+
+    // New landing page without the widget: back to the redirect, unless the owner forces it.
+    let landing = format!("{site}/promo?utm=ig");
+    e.put("/v1/program", &e.sk, json!({"landing_url": landing}))
+        .await;
+    assert_eq!(link().await, tular);
+    e.put("/v1/program", &e.sk, json!({"link_mode": "direct"}))
+        .await;
+    assert_eq!(link().await, format!("{site}/promo?utm=ig&ref=RINA"));
+    e.put(
+        "/v1/program",
+        &e.sk,
+        json!({"landing_url": null, "link_mode": "tular"}),
+    )
+    .await;
+    assert_eq!(link().await, tular);
+}

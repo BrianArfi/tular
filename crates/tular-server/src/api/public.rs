@@ -17,16 +17,41 @@ use utoipa::{IntoParams, ToSchema};
 
 use super::errors::Errors;
 
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ConfigQuery {
+    /// Page the widget runs on (origin and path, no query). Sent by `w.js`.
+    pub page: Option<String>,
+}
+
+/// `page` counts only from a browser on that same origin.
+fn page_of_origin<'a>(headers: &HeaderMap, page: Option<&'a str>) -> Option<&'a str> {
+    let page = page?;
+    let origin = headers.get(header::ORIGIN)?.to_str().ok()?;
+    let own = url::Url::parse(page).ok()?.origin().ascii_serialization();
+    own.eq_ignore_ascii_case(origin.trim()).then_some(page)
+}
+
 #[utoipa::path(
     get, path = "/v1/config", tag = "browser",
     summary = "Public site and program settings for the widget",
+    params(ConfigQuery),
     responses((status = 200, body = ConfigResponse), Errors),
     security(("bearer" = []))
 )]
 pub async fn config(
     State(state): State<AppState>,
     PkSite(ctx): PkSite,
+    headers: HeaderMap,
+    ApiQuery(q): ApiQuery<ConfigQuery>,
 ) -> AppResult<Json<ConfigResponse>> {
+    if ctx.key_kind == Some(tular_core::KeyKind::Pk)
+        && let Some(page) = page_of_origin(&headers, q.page.as_deref())
+        && let Err(e) = tular_referral::program::note_widget(&state.db, &ctx, page).await
+    {
+        // Never fail the widget over bookkeeping.
+        tracing::warn!("note_widget failed: {e}");
+    }
     Ok(Json(svc::config(&state, &ctx).await?))
 }
 

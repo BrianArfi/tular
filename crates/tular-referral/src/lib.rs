@@ -5,6 +5,7 @@ pub mod affiliates;
 pub mod clicks;
 pub mod commissions;
 pub mod conversions;
+pub(crate) mod links;
 pub mod payouts;
 pub mod program;
 pub mod stats;

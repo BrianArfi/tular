@@ -45,7 +45,16 @@ Taruh satu baris ini di halaman penjualan lo:
 Widget ini otomatis:
 
 - nyimpan kode referral dari `?ref=` di link (localStorage dan cookie `tular_ref`) selama masa atribusi;
-- ngitung klik referral.
+- ngitung klik referral;
+- ngasih tau Tular kalau dia kepasang di halaman tujuan. Sejak itu link affiliate pakai domain lo sendiri, contohnya `https://situslo.com/?ref=KODE`.
+
+Bentuk link diatur di menu **Program**, bagian **Alamat link referral** (`link_mode` di API):
+
+- `auto` (bawaan): domain lo begitu widget kebaca di halaman tujuan, sebelum itu lewat `tular.brianarfi.com/r/...`;
+- `direct`: selalu domain lo. Tanpa widget, situs lo harus nyimpen kode dari `?ref=` sendiri, dan jumlah klik gak kehitung;
+- `tular`: selalu lewat Tular.
+
+Link `/r/...` yang udah kesebar tetap jalan di semua pilihan.
 
 Lalu tempel elemen yang lo butuhin:
 

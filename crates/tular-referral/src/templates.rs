@@ -374,13 +374,17 @@ pub async fn preview(
         tpl = apply(tpl, &i)?;
     }
     let site = &ctx.site;
+    let prog = crate::program::load(&db.read, &site.id).await?;
     let exp = u32::try_from(site.currency_exponent).unwrap_or(0);
     let mut vars = Vars::new();
     for (k, v) in [
         ("nama", "Budi".to_string()),
         ("produk", site.name.clone()),
         ("situs", site.name.clone()),
-        ("link", format!("{}/r/{}/BUDI7K2", cfg.base_url, site.slug)),
+        (
+            "link",
+            crate::links::link(&cfg.base_url, site, prog.as_ref(), "BUDI7K2"),
+        ),
         ("kode", "BUDI7K2".to_string()),
         ("diskon_teman", "10%".to_string()),
         ("komisi", "20%".to_string()),

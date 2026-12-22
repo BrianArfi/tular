@@ -92,7 +92,7 @@ impl Modify for SecurityAddon {
         tular_promo::DiscountSource, tular_promo::AppliedDiscount, tular_promo::RejectReason,
         tular_promo::RejectedCode, tular_promo::QuoteLine, tular_promo::QuoteResult,
         tular_referral::Program, tular_referral::ProgramInput, tular_referral::ProgramStatus,
-        tular_referral::RateType, tular_referral::Attribution,
+        tular_referral::RateType, tular_referral::Attribution, tular_referral::LinkMode,
         tular_referral::Affiliate, tular_referral::NewAffiliate, tular_referral::AffiliatePatch,
         tular_referral::CreatedAffiliate, tular_referral::AffiliateStats, tular_referral::AffiliateStatus,
         tular_referral::AffiliateSource, tular_referral::Referral, tular_referral::ShareKit,

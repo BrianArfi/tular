@@ -17,7 +17,9 @@ use axum::{
 };
 use serde::Deserialize;
 use tular_core::{Site, Tr};
-use tular_referral::{Attribution, Program, ProgramInput, ProgramStatus, RateType, program};
+use tular_referral::{
+    Attribution, LinkMode, Program, ProgramInput, ProgramStatus, RateType, program,
+};
 
 #[derive(Default, Clone)]
 pub struct ProgramForm {
@@ -38,6 +40,7 @@ pub struct ProgramForm {
     pub open_signup: bool,
     pub signup_requires_approval: bool,
     pub landing_url: String,
+    pub link_mode: String,
 }
 
 fn rate_str(t: RateType) -> &'static str {
@@ -69,6 +72,7 @@ impl ProgramForm {
             hold_days: "14".into(),
             cookie_days: "30".into(),
             attribution: "last_click".into(),
+            link_mode: "auto".into(),
             min_payout: "50000".into(),
             auto_enroll_buyers: true,
             open_signup: true,
@@ -111,6 +115,12 @@ impl ProgramForm {
             open_signup: p.open_signup,
             signup_requires_approval: p.signup_requires_approval,
             landing_url: p.landing_url.clone().unwrap_or_default(),
+            link_mode: match p.link_mode {
+                LinkMode::Auto => "auto",
+                LinkMode::Direct => "direct",
+                LinkMode::Tular => "tular",
+            }
+            .into(),
         }
     }
 }
@@ -126,6 +136,7 @@ struct ProgramPage {
     statuses: Vec<Opt>,
     rate_types: Vec<Opt>,
     attributions: Vec<Opt>,
+    link_modes: Vec<Opt>,
 }
 
 fn page_of(cx: Cx, form: ProgramForm, errors: Errors) -> ProgramPage {
@@ -147,6 +158,11 @@ fn page_of(cx: Cx, form: ProgramForm, errors: Errors) -> ProgramPage {
         attributions: vec![
             opt("last_click", &tr.t("panel.program.attr.last_click")),
             opt("first_click", &tr.t("panel.program.attr.first_click")),
+        ],
+        link_modes: vec![
+            opt("auto", &tr.t("panel.program.link.auto")),
+            opt("direct", &tr.t("panel.program.link.direct")),
+            opt("tular", &tr.t("panel.program.link.tular")),
         ],
     }
 }
@@ -200,6 +216,8 @@ pub struct ProgramPost {
     signup_requires_approval: Option<String>,
     #[serde(default)]
     landing_url: String,
+    #[serde(default)]
+    link_mode: String,
 }
 
 fn rate_type(s: &str) -> RateType {
@@ -269,6 +287,7 @@ pub async fn save(
         open_signup: p.open_signup.is_some(),
         signup_requires_approval: p.signup_requires_approval.is_some(),
         landing_url: p.landing_url.trim().into(),
+        link_mode: p.link_mode.clone(),
     };
     let mut errors = Errors::new(tr);
     let (l1t, l2t, bt) = (
@@ -345,6 +364,13 @@ pub async fn save(
             open_signup: Some(form.open_signup),
             signup_requires_approval: Some(form.signup_requires_approval),
             landing_url: Some(opt_str(&form.landing_url)),
+            // A form without the field (old tab) keeps the stored mode.
+            link_mode: match form.link_mode.as_str() {
+                "auto" => Some(LinkMode::Auto),
+                "direct" => Some(LinkMode::Direct),
+                "tular" => Some(LinkMode::Tular),
+                _ => None,
+            },
         };
         match program::upsert(&state.db, &cx.ctx, input).await {
             Ok(_) => {

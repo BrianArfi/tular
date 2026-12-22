@@ -407,7 +407,7 @@ tools! {
     }
 
     "update_program", false,
-    "Create or update the referral program. l1_value and l2_value: percent is basis points (2000 = 20%), fixed is minor units. Also buyer_discount_type/value/max (what the referred buyer saves), hold_days (days before a commission is approved), cookie_days, attribution (last_click or first_click), min_payout (minor units), auto_enroll_buyers, open_signup, signup_requires_approval, landing_url.",
+    "Create or update the referral program. l1_value and l2_value: percent is basis points (2000 = 20%), fixed is minor units. Also buyer_discount_type/value/max (what the referred buyer saves), hold_days (days before a commission is approved), cookie_days, attribution (last_click or first_click), min_payout (minor units), auto_enroll_buyers, open_signup, signup_requires_approval, landing_url, link_mode (auto = links on the site's own domain, landing?ref=CODE, once the widget is seen on the landing page; direct = always the own domain, the site must read ?ref= itself if it has no widget; tular = always the /r/ redirect).",
     UpdateProgramArgs, |cx, a| {
         let ctx = site_ctx(cx, a.site.as_deref()).await?;
         to_json(&program::upsert(&cx.state.db, &ctx, a.input).await?)
