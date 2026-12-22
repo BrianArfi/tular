@@ -22,6 +22,8 @@ pub(crate) struct ProgramRow {
     pub open_signup: bool,
     pub signup_requires_approval: bool,
     pub landing_url: Option<String>,
+    pub link_mode: LinkMode,
+    pub widget_page: Option<String>,
     pub updated_at: i64,
 }
 
@@ -46,6 +48,8 @@ impl From<ProgramRow> for Program {
             open_signup: r.open_signup,
             signup_requires_approval: r.signup_requires_approval,
             landing_url: r.landing_url,
+            link_mode: r.link_mode,
+            widget_page: r.widget_page,
             updated_at: time::to_rfc3339(r.updated_at),
         }
     }
@@ -75,6 +79,28 @@ fn check_rate(field: &str, t: RateType, v: i64) -> Result<()> {
             "percent values are basis points (0 to 10000), fixed values must be zero or more",
         ));
     }
+    Ok(())
+}
+
+/// The widget reported itself on `page`. Remembered only when that is the program's landing page:
+/// from then on `link_mode = auto` hands out links on the site's own domain.
+pub async fn note_widget(db: &Db, ctx: &SiteCtx, page: &str) -> Result<()> {
+    let page = page.trim();
+    if page.is_empty() || page.len() > 2000 {
+        return Ok(());
+    }
+    let Some(p) = load(&db.read, &ctx.site.id).await? else {
+        return Ok(());
+    };
+    if p.widget_page.as_deref() == Some(page) || !crate::links::is_landing(&ctx.site, &p, page) {
+        return Ok(());
+    }
+    sqlx::query("UPDATE programs SET widget_page = ? WHERE id = ? AND site_id = ?")
+        .bind(page)
+        .bind(&p.id)
+        .bind(&ctx.site.id)
+        .execute(&db.write)
+        .await?;
     Ok(())
 }
 
@@ -143,6 +169,9 @@ pub async fn upsert(db: &Db, ctx: &SiteCtx, input: ProgramInput) -> Result<Progr
     if let Some(v) = input.signup_requires_approval {
         p.signup_requires_approval = v;
     }
+    if let Some(v) = input.link_mode {
+        p.link_mode = v;
+    }
     if let Some(v) = input.landing_url {
         p.landing_url = match v {
             Some(s) if s.trim().is_empty() => None,
@@ -200,7 +229,7 @@ pub async fn upsert(db: &Db, ctx: &SiteCtx, input: ProgramInput) -> Result<Progr
         "UPDATE programs SET status=?, l1_type=?, l1_value=?, l2_type=?, l2_value=?,
            buyer_discount_type=?, buyer_discount_value=?, buyer_discount_max=?, buyer_discount_stackable=?,
            hold_days=?, cookie_days=?, attribution=?, min_payout=?, auto_enroll_buyers=?, open_signup=?,
-           signup_requires_approval=?, landing_url=?, updated_at=?
+           signup_requires_approval=?, landing_url=?, link_mode=?, updated_at=?
          WHERE id=? AND site_id=?",
     )
     .bind(p.status)
@@ -220,6 +249,7 @@ pub async fn upsert(db: &Db, ctx: &SiteCtx, input: ProgramInput) -> Result<Progr
     .bind(p.open_signup)
     .bind(p.signup_requires_approval)
     .bind(&p.landing_url)
+    .bind(p.link_mode)
     .bind(p.updated_at)
     .bind(&p.id)
     .bind(&ctx.site.id)

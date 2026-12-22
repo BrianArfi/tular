@@ -669,7 +669,7 @@ pub async fn record(
     )
     .await?;
     if enrolled_now && let Some(b) = &buyer {
-        let d = affiliates::dto(b.clone(), &site.slug, Some(&cfg.base_url), None);
+        let d = affiliates::dto(b.clone(), site, prog.as_ref(), Some(&cfg.base_url), None);
         webhooks::emit(
             &mut tx,
             &site.id,

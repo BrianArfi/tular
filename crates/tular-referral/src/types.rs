@@ -23,6 +23,12 @@ string_enum!(Attribution {
     LastClick,
     FirstClick
 });
+string_enum!(
+    /// Where affiliate links point. `auto`: the site's own domain once the widget has been seen on
+    /// the landing page, else the Tular redirect. `direct`: always the own domain (`?ref=CODE`).
+    /// `tular`: always the redirect (`/r/{slug}/{code}`).
+    LinkMode { Auto, Direct, Tular }
+);
 string_enum!(AffiliateStatus {
     Pending,
     Active,
@@ -105,6 +111,9 @@ pub struct Program {
     pub open_signup: bool,
     pub signup_requires_approval: bool,
     pub landing_url: Option<String>,
+    pub link_mode: LinkMode,
+    /// Landing page where the widget last reported itself (`null` = not seen yet).
+    pub widget_page: Option<String>,
     pub updated_at: String,
 }
 
@@ -139,6 +148,7 @@ pub struct ProgramInput {
         deserialize_with = "tular_core::double_option"
     )]
     pub landing_url: Option<Option<String>>,
+    pub link_mode: Option<LinkMode>,
 }
 
 // ------------------------------------------------------------- affiliates
@@ -151,7 +161,7 @@ pub struct Affiliate {
     pub phone: Option<String>,
     pub status: AffiliateStatus,
     pub code: String,
-    /// `{base_url}/r/{site_slug}/{code}`
+    /// `{landing}?ref={code}` or `{base_url}/r/{site_slug}/{code}`, see `Program.link_mode`.
     pub link: String,
     pub parent_id: Option<String>,
     pub parent_name: Option<String>,

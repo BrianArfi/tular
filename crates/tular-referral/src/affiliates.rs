@@ -1,4 +1,5 @@
 use crate::{
+    links,
     program::{self, ProgramRow},
     templates,
     types::*,
@@ -17,7 +18,7 @@ use tular_core::{
     phone, time,
 };
 
-// portal_url = {base_url}/a/{raw_portal_token}; link = {base_url}/r/{site_slug}/{code}
+// portal_url = {base_url}/a/{raw_portal_token}; link: see `links`
 
 pub(crate) const AFF_SELECT: &str = "SELECT a.*,
     (SELECT code FROM codes WHERE affiliate_id = a.id AND kind = 'affiliate' ORDER BY created_at, id LIMIT 1) AS code,
@@ -46,13 +47,14 @@ pub(crate) struct AffRow {
 
 pub(crate) fn dto(
     r: AffRow,
-    slug: &str,
+    site: &Site,
+    prog: Option<&ProgramRow>,
     base: Option<&str>,
     stats: Option<AffiliateStats>,
 ) -> Affiliate {
     let code = r.code.unwrap_or_default();
     Affiliate {
-        link: format!("{}/r/{slug}/{code}", base.unwrap_or("")),
+        link: links::link(base.unwrap_or(""), site, prog, &code),
         id: r.id,
         name: r.name,
         email: r.email,
@@ -71,7 +73,7 @@ pub(crate) fn dto(
 }
 
 /// Make the `link` of an affiliate returned by `get`/`list`/`update`/`by_portal_token`
-/// absolute (those functions have no `Config`, so they return `/r/{slug}/{code}`).
+/// absolute (those functions have no `Config`, so a redirect link is `/r/{slug}/{code}` there).
 pub fn with_base(cfg: &Config, mut a: Affiliate) -> Affiliate {
     if a.link.starts_with('/') {
         a.link = format!("{}{}", cfg.base_url, a.link);
@@ -274,10 +276,6 @@ pub(crate) fn portal_url(cfg: &Config, raw: &str) -> String {
     format!("{}/a/{raw}", cfg.base_url)
 }
 
-fn link_of(cfg: &Config, slug: &str, code: &str) -> String {
-    format!("{}/r/{slug}/{code}", cfg.base_url)
-}
-
 fn eff_l1(a: &AffRow, p: Option<&ProgramRow>) -> Option<(RateType, i64)> {
     p.map(|p| (p.l1_type, a.l1_value_override.unwrap_or(p.l1_value)))
 }
@@ -309,7 +307,7 @@ pub(crate) fn affiliate_vars(
     v.insert("nama".into(), a.name.clone());
     v.insert("produk".into(), site.name.clone());
     v.insert("situs".into(), site.name.clone());
-    v.insert("link".into(), link_of(cfg, &site.slug, &code));
+    v.insert("link".into(), links::link(&cfg.base_url, site, p, &code));
     v.insert("kode".into(), code);
     v.insert("diskon_teman".into(), discount);
     v.insert("komisi".into(), komisi);
@@ -382,7 +380,13 @@ pub async fn create(
     )
     .await?;
     let prog = program::load(&mut *tx, &ctx.site.id).await?;
-    let d = dto(made.row.clone(), &ctx.site.slug, Some(&cfg.base_url), None);
+    let d = dto(
+        made.row.clone(),
+        &ctx.site,
+        prog.as_ref(),
+        Some(&cfg.base_url),
+        None,
+    );
     webhooks::emit(
         &mut tx,
         &ctx.site.id,
@@ -458,19 +462,21 @@ pub async fn list(
     } else {
         None
     };
+    let prog = program::load(&db.read, &ctx.site.id).await?;
     Ok(Page::new(
         rows.into_iter()
-            .map(|r| dto(r, &ctx.site.slug, None, None))
+            .map(|r| dto(r, &ctx.site, prog.as_ref(), None, None))
             .collect(),
         next,
     ))
 }
 
-/// With stats. `link` is relative (`/r/{slug}/{code}`), see `with_base`.
+/// With stats. A redirect `link` is relative, see `with_base`.
 pub async fn get(db: &Db, ctx: &SiteCtx, id: &str) -> Result<Affiliate> {
     let row = load_row(&db.read, &ctx.site.id, id).await?;
     let st = stats(db, &ctx.site.id, id).await?;
-    Ok(dto(row, &ctx.site.slug, None, Some(st)))
+    let prog = program::load(&db.read, &ctx.site.id).await?;
+    Ok(dto(row, &ctx.site, prog.as_ref(), None, Some(st)))
 }
 
 pub async fn update(db: &Db, ctx: &SiteCtx, id: &str, patch: AffiliatePatch) -> Result<Affiliate> {
@@ -534,7 +540,7 @@ pub async fn update(db: &Db, ctx: &SiteCtx, id: &str, patch: AffiliatePatch) -> 
     let fresh = load_row(&mut *tx, &ctx.site.id, id).await?;
     tx.commit().await?;
     let st = stats(db, &ctx.site.id, id).await?;
-    Ok(dto(fresh, &ctx.site.slug, None, Some(st)))
+    Ok(dto(fresh, &ctx.site, prog.as_ref(), None, Some(st)))
 }
 
 /// Returns the new `portal_url`.
@@ -649,7 +655,7 @@ pub async fn referrals(
         .collect())
 }
 
-/// Public portal lookup by raw token. `link` is relative, see `with_base`.
+/// Public portal lookup by raw token. A redirect `link` is relative, see `with_base`.
 pub async fn by_portal_token(db: &Db, raw: &str) -> Result<(Site, Affiliate)> {
     let row = sqlx::query_as::<_, AffRow>(sqlx::AssertSqlSafe(format!(
         "{AFF_SELECT} WHERE a.portal_token_hash = ?"
@@ -659,7 +665,8 @@ pub async fn by_portal_token(db: &Db, raw: &str) -> Result<(Site, Affiliate)> {
     .await?;
     let site = util::load_site(&db.read, &row.site_id).await?;
     let st = stats(db, &site.id, &row.id).await?;
-    let a = dto(row, &site.slug, None, Some(st));
+    let prog = program::load(&db.read, &site.id).await?;
+    let a = dto(row, &site, prog.as_ref(), None, Some(st));
     Ok((site, a))
 }
 
@@ -750,7 +757,13 @@ pub async fn signup(
         },
     )
     .await?;
-    let d = dto(made.row.clone(), &site.slug, Some(&cfg.base_url), None);
+    let d = dto(
+        made.row.clone(),
+        &site,
+        Some(&prog),
+        Some(&cfg.base_url),
+        None,
+    );
     webhooks::emit(
         &mut tx,
         &site.id,

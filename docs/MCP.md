@@ -94,7 +94,7 @@ claude mcp add --transport http tular https://tular.brianarfi.com/mcp \
 | `list_promos`, `create_promo`, `update_promo`, `promo_stats` | promo otomatis dan promo kode, slot, jadwal |
 | `create_codes`, `list_codes` | kode promo, termasuk kode massal (paket Pro ke atas) |
 | `quote` | hitung harga akhir tanpa ngunci slot |
-| `get_program`, `update_program` | aturan referral: komisi 2 lapis, diskon pembeli, masa tahan |
+| `get_program`, `update_program` | aturan referral: komisi 2 lapis, diskon pembeli, masa tahan, bentuk link (`link_mode`) |
 | `list_affiliates`, `create_affiliate`, `update_affiliate` | kelola affiliate |
 | `record_conversion`, `refund_conversion`, `list_conversions` | catat, refund, dan lihat order |
 | `list_payouts`, `mark_payout_paid`, `reject_payout` | pencairan komisi |

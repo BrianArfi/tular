@@ -36,7 +36,7 @@ These endpoints send CORS headers. A preflight (`OPTIONS`) carries no key, so it
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/v1/config` | Site name, currency, `cookie_days`, `attribution`, `branding`, public program bits (buyer discount) |
+| GET | `/v1/config` | Site name, currency, `cookie_days`, `attribution`, `branding`, public program bits (buyer discount). `?page=` (sent by `w.js`) reports the page the widget runs on; when it is the landing page, `link_mode: auto` switches affiliate links to the site's own domain |
 | POST | `/v1/quote` | Price an order. `reserve: true` needs sk/ak (pk gets 403 `reserve_requires_secret_key`) |
 | GET | `/v1/promos/{id}/slots` | Live counter: `slots_total`, `slots_used`, `slots_held`, `remaining` |
 | POST | `/v1/track/click` | `{"ref":"CODE","referer":"..."}` -> 204. Unknown codes are ignored silently |

@@ -378,7 +378,7 @@
     return api("/v1/quote", { method: "POST", body: body }).then(unwrap);
   }
 
-  var ready = api("/v1/config").then(function (r) { config = unwrap(r); return config; }, function () { return null; }).then(function (c) {
+  var ready = api("/v1/config?page=" + encodeURIComponent(location.origin + location.pathname)).then(function (r) { config = unwrap(r); return config; }, function () { return null; }).then(function (c) {
     handleLanding();
     emit("ready", c);
     return c;
