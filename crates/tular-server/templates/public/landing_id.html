@@ -1,7 +1,7 @@
 {% extends "public/layout.html" %}
 {% block title %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
 {% block ogtitle %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
-{% block description %}Mesin promo dan referral buat AI agent. Tinggal bilang ke AI lo mau promo apa, agent yang masang lewat MCP. Slot gak jebol, komisi 2 level, gratis.{% endblock %}
+{% block description %}Mesin promo dan referral buat AI agent. Bilang ke AI lo mau promo apa, agent yang masang lewat MCP. Slot gak bakal jebol, komisinya 2 level, mulai gratis.{% endblock %}
 {% block head %}<meta property="og:description" content="Bilang ke AI agent lo promo apa yang lo mau. Agent-nya masang lewat MCP Tular, lo ngecek di panel. Slot gak jebol, komisi 2 lapis, gratis buat mulai.">
 <meta property="og:image" content="{{ m.base_url }}/static/img/landing/panel-overview-id.webp">
 <meta property="og:image:type" content="image/webp">
@@ -13,7 +13,7 @@
 <meta name="twitter:description" content="Bilang ke AI agent lo promo apa yang lo mau. Agent-nya masang lewat MCP Tular, lo ngecek di panel. Slot gak jebol, komisi 2 lapis, gratis buat mulai.">
 <meta name="twitter:image" content="{{ m.base_url }}/static/img/landing/panel-overview-id.webp">
 <meta name="twitter:image:alt" content="Ringkasan panel Tular pakai data contoh: omzet, order, komisi, dan sisa slot promo">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Tular","url":"{{ m.base_url }}{{ m.path_id }}","inLanguage":"id","description":"Mesin promo dan referral buat AI agent. Tinggal bilang ke AI lo mau promo apa, agent yang masang lewat MCP. Slot gak jebol, komisi 2 level, gratis."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Tular","url":"{{ m.base_url }}{{ m.path_id }}","inLanguage":"id","description":"Mesin promo dan referral buat AI agent. Bilang ke AI lo mau promo apa, agent yang masang lewat MCP. Slot gak bakal jebol, komisinya 2 level, mulai gratis."}</script>
 {% endblock %}
 {% block scripts %}
 {% if demo_pk != "" %}<script src="/w.js" data-key="{{ demo_pk }}" defer></script>
