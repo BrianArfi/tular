@@ -1,8 +1,19 @@
 {% extends "public/layout.html" %}
 {% block title %}Tular: the promo and referral engine your AI agent runs{% endblock %}
 {% block ogtitle %}Tular: the promo and referral engine your AI agent runs{% endblock %}
-{% block description %}Tular is a promo and referral engine built for AI agents. Tell any AI which promo you want, and your agent sets it up through MCP. Slots never oversell, 2-level commissions, free to start.{% endblock %}
+{% block description %}A promo and referral engine for AI agents. Your agent sets up promos through MCP. Slots never oversell, 2-level commissions, free to start.{% endblock %}
 {% block head %}<meta property="og:description" content="Tell your AI agent which promo you want. It sets it up through Tular's MCP server, and you double-check in the panel. Slots never oversell, 2-level commissions, free to start.">
+<meta property="og:image" content="{{ m.base_url }}/static/img/landing/panel-overview-en.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="Tular panel overview with sample data: revenue, orders, commissions and promo slots left">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tular: the promo and referral engine your AI agent runs">
+<meta name="twitter:description" content="Tell your AI agent which promo you want. It sets it up through Tular's MCP server, and you double-check in the panel. Slots never oversell, 2-level commissions, free to start.">
+<meta name="twitter:image" content="{{ m.base_url }}/static/img/landing/panel-overview-en.webp">
+<meta name="twitter:image:alt" content="Tular panel overview with sample data: revenue, orders, commissions and promo slots left">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Tular","url":"{{ m.base_url }}{{ m.path_en }}","inLanguage":"en","description":"A promo and referral engine for AI agents. Your agent sets up promos through MCP. Slots never oversell, 2-level commissions, free to start."}</script>
 {% endblock %}
 {% block scripts %}
 {% if demo_pk != "" %}<script src="/w.js" data-key="{{ demo_pk }}" defer></script>
@@ -410,8 +421,8 @@ Full guide: https://tular.brianarfi.com/llms-full.txt</code></pre><button type="
       <div class="lp-frame">
               <div class="lp-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
               <div class="lp-video-box">
-                <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/static/video/tular-hero-en-poster.webp" aria-label="Short video: Tular working out a promo price, slots and referral commissions">
-                  <source src="/static/video/tular-hero-en.mp4" type="video/mp4">
+                <video data-hero-video muted loop playsinline preload="none" poster="/static/video/tular-hero-en-poster.webp" aria-label="Short video: Tular working out a promo price, slots and referral commissions">
+                  <source data-src="/static/video/tular-hero-en.mp4" type="video/mp4">
                 </video>
                 <button type="button" class="lp-play" data-video-play hidden>Play video</button>
               </div>

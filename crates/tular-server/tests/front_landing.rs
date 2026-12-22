@@ -316,3 +316,29 @@ async fn landing_connect_tabs_mirror_the_panel_agent_page() {
         assert!(!html.contains("Developer mode"), "{path}");
     }
 }
+
+#[tokio::test]
+async fn landing_has_share_tags_and_a_video_that_waits() {
+    let (app, _d) = app().await;
+    for (path, lang) in [("/", "id"), ("/en", "en")] {
+        let (_, html) = get(&app, path).await;
+        let img = format!("http://localhost:8080/static/img/landing/panel-overview-{lang}.webp");
+        assert!(
+            html.contains(&format!("property=\"og:image\" content=\"{img}\"")),
+            "{path} og:image"
+        );
+        assert!(html.contains("name=\"twitter:card\""), "{path} twitter");
+        assert!(html.contains("application/ld+json"), "{path} json-ld");
+        let desc = html
+            .split("name=\"description\" content=\"")
+            .nth(1)
+            .unwrap();
+        let desc = &desc[..desc.find('"').unwrap()];
+        assert!(desc.chars().count() <= 155, "{path} description too long");
+        assert!(!html.contains(" autoplay"), "{path} autoplay");
+        assert!(
+            html.contains(&format!("data-src=\"/static/video/tular-hero-{lang}.mp4\"")),
+            "{path} deferred source"
+        );
+    }
+}

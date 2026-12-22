@@ -421,25 +421,36 @@
   }
 
   /* ---------- hero video ---------- */
+  // The <source> has only data-src, so no video bytes move until start() runs: on its own when the
+  // video is in view on a wide screen, otherwise only after a tap on the play button.
   function initVideo(v) {
-    var wrap = v.parentNode;
-    var play = $("[data-video-play]", wrap);
+    var src = $("source", v), play = $("[data-video-play]", v.parentNode);
+    var wide = window.matchMedia("(min-width: 768px)");
+    var saveData = !!(navigator.connection && navigator.connection.saveData);
+    var inView = false, tapped = false, blocked = false;
     function showPlay(on) { if (play) play.hidden = !on; }
-    if (reduced) {
-      v.removeAttribute("autoplay");
-      v.pause();
-      showPlay(true);
-    } else {
+    function allowed() { return tapped || (wide.matches && !reduced && !saveData); }
+    function start() {
+      if (!src.getAttribute("src")) { src.setAttribute("src", src.getAttribute("data-src")); v.load(); }
+      showPlay(false);
       var pr = v.play();
-      if (pr && pr.catch) pr.catch(function () { showPlay(true); });
+      if (pr && pr.catch) pr.catch(function (e) {
+        if (e && e.name === "AbortError") return; // scrolled away while loading
+        blocked = true; showPlay(true);
+      });
     }
-    if (play) play.addEventListener("click", function () { v.play(); showPlay(false); });
-    if ("IntersectionObserver" in window && !reduced) {
+    function update() {
+      if (!inView) { v.pause(); return; }
+      if (allowed() && !blocked) start(); else if (v.paused) showPlay(true);
+    }
+    if (play) play.addEventListener("click", function () { tapped = true; blocked = false; start(); });
+    if (wide.addEventListener) wide.addEventListener("change", update);
+    if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (en) {
-        if (en[0].isIntersecting) { if (v.paused && (!play || play.hidden)) v.play().catch(function () {}); }
-        else v.pause();
+        inView = en[en.length - 1].isIntersecting;
+        update();
       }, { threshold: 0.1 }).observe(v);
-    }
+    } else { inView = true; update(); }
   }
 
   /* ---------- live strip (widget slots event) ---------- */

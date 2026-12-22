@@ -1,8 +1,19 @@
 {% extends "public/layout.html" %}
 {% block title %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
 {% block ogtitle %}Tular: promo dan referral yang disetel AI agent lo{% endblock %}
-{% block description %}Tular itu mesin promo dan referral yang dibikin buat AI agent. Bilang ke AI apa aja, agent lo masang promo lewat MCP. Slot gak jebol, komisi 2 lapis, gratis buat mulai.{% endblock %}
+{% block description %}Mesin promo dan referral buat AI agent. Tinggal bilang ke AI lo mau promo apa, agent yang masang lewat MCP. Slot gak jebol, komisi 2 level, gratis.{% endblock %}
 {% block head %}<meta property="og:description" content="Bilang ke AI agent lo promo apa yang lo mau. Agent-nya masang lewat MCP Tular, lo ngecek di panel. Slot gak jebol, komisi 2 lapis, gratis buat mulai.">
+<meta property="og:image" content="{{ m.base_url }}/static/img/landing/panel-overview-id.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="Ringkasan panel Tular pakai data contoh: omzet, order, komisi, dan sisa slot promo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tular: promo dan referral yang disetel AI agent lo">
+<meta name="twitter:description" content="Bilang ke AI agent lo promo apa yang lo mau. Agent-nya masang lewat MCP Tular, lo ngecek di panel. Slot gak jebol, komisi 2 lapis, gratis buat mulai.">
+<meta name="twitter:image" content="{{ m.base_url }}/static/img/landing/panel-overview-id.webp">
+<meta name="twitter:image:alt" content="Ringkasan panel Tular pakai data contoh: omzet, order, komisi, dan sisa slot promo">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Tular","url":"{{ m.base_url }}{{ m.path_id }}","inLanguage":"id","description":"Mesin promo dan referral buat AI agent. Tinggal bilang ke AI lo mau promo apa, agent yang masang lewat MCP. Slot gak jebol, komisi 2 level, gratis."}</script>
 {% endblock %}
 {% block scripts %}
 {% if demo_pk != "" %}<script src="/w.js" data-key="{{ demo_pk }}" defer></script>
@@ -410,8 +421,8 @@ Panduan lengkap: https://tular.brianarfi.com/llms-full.txt</code></pre><button t
       <div class="lp-frame">
               <div class="lp-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
               <div class="lp-video-box">
-                <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/static/video/tular-hero-id-poster.webp" aria-label="Video singkat: Tular ngitung promo, slot, dan komisi referral">
-                  <source src="/static/video/tular-hero-id.mp4" type="video/mp4">
+                <video data-hero-video muted loop playsinline preload="none" poster="/static/video/tular-hero-id-poster.webp" aria-label="Video singkat: Tular ngitung promo, slot, dan komisi referral">
+                  <source data-src="/static/video/tular-hero-id.mp4" type="video/mp4">
                 </video>
                 <button type="button" class="lp-play" data-video-play hidden>Putar video</button>
               </div>
